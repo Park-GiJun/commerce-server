@@ -1,0 +1,11 @@
+# commerce-server 백엔드 공용 런타임 이미지. 모듈마다 Dockerfile 을 두지 않고 deploy/deploy.sh 가 --build-arg APP 으로 고른다.
+#   APP: bootJar 이름 = 모듈 이름 (예: order-service → deploy/jars/order-service.jar)
+# jar 는 이미지 안에서 빌드하지 않는다. deploy/deploy.sh 가 Gradle 한 번으로 deploy/jars/ 에 만들어 둔다 (ADR-0009).
+# 이미지는 git.gijun.net/gijunpark/commerce-<APP>:<커밋 해시> 로 push 되고, 배포는 그 태그를 pull 한다.
+# 홈서버 Docker 에는 buildx 가 없어 classic builder 로 빌드된다. BuildKit 전용 문법(RUN --mount 등)을 쓰지 않는다.
+FROM eclipse-temurin:25-jre
+ARG APP
+WORKDIR /app
+COPY deploy/jars/${APP}.jar app.jar
+USER 65534:65534
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+UseSerialGC", "-jar", "/app/app.jar"]

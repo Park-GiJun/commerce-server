@@ -26,3 +26,8 @@ Thumbs.db
 
 # 로컬 개발 env (./dev, .env.dev.example)
 .env.dev
+
+# 배포 (deploy/deploy.sh, ADR-0009)
+deploy/jars/
+/DEPLOYED_COMMIT
+/.docker-ci/

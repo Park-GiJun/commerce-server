@@ -1,0 +1,171 @@
+# commerce-server 홈서버 배포. Jenkins 잡 commerce-server 와 수동 배포가 모두 deploy/deploy.sh 로 pull · up 한다 (deploy/README.md, ADR-0009).
+#
+# 이미지는 빌드하지 않는다 (build: 가 없다). deploy.sh 가 git.gijun.net 레지스트리에 push 해 둔 이미지를 커밋 해시 태그로 pull 한다.
+#   IMAGE_PREFIX 와 모듈별 TAG_<MODULE> 은 deploy.sh 가 만든 env 파일로 들어온다. compose 를 직접 부르면 값이 없어 멈춘다 (의도한 것이다).
+# 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
+# 호스트에 포트를 여는 것은 gateway(127.0.0.1:19601, 컨테이너 안은 19600)뿐이다. 공개 주소 sub.gijun.net 은 호스트 nginx 가 여기로 넘긴다.
+# DB · Kafka 는 홈서버 공유 인프라다 (external 망 infra-net 의 postgres:5432 · kafka:9092). 토픽 · 그룹 이름은 commerce 접두사로 가른다 (ADR-0008).
+# 런타임 이미지(eclipse-temurin jre)에 curl · wget 이 없어 healthcheck 는 bash /dev/tcp 로 health 를 읽는다.
+# 기동 순서: config-server · discovery-server 가 healthy 가 된 뒤 gateway 와 서비스가 뜬다.
+#   서비스는 Config Server 에서 설정을 받지 못하면 부팅에 실패하고 restart 정책으로 다시 뜬다.
+# 관측은 lab-server 가 소유한 lab-otlp 망으로 잇는다. trace 는 Alloy 로 보내고(OTLP), 지표는 lab-server Alloy 가
+#   컨테이너 이름으로 /actuator/prometheus 를 긁어 간다. 그래서 Spring 앱 9개가 모두 lab-otlp 에 붙는다. 로그는 stdout JSON 이다.
+name: commerce
+
+x-service-env: &service-env
+  CONFIG_SERVER_URL: http://config-server:19604
+  EUREKA_URL: http://discovery-server:19602/eureka/
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  DB_USERNAME: ${DB_USERNAME:?DB_USERNAME 이 필요하다}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 가 필요하다}
+  OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+
+x-platform-ready: &platform-ready
+  config-server:
+    condition: service_healthy
+  discovery-server:
+    condition: service_healthy
+
+services:
+  config-server:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-config-server:${TAG_CONFIG_SERVER:?TAG_CONFIG_SERVER 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-config-server
+    restart: unless-stopped
+    mem_limit: 256m
+    networks: [commerce-net, lab-otlp]
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/19604 && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  discovery-server:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-discovery-server:${TAG_DISCOVERY_SERVER:?TAG_DISCOVERY_SERVER 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-discovery-server
+    restart: unless-stopped
+    mem_limit: 384m
+    networks: [commerce-net, lab-otlp]
+    environment:
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/19602 && printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  api-gateway:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-api-gateway:${TAG_API_GATEWAY:?TAG_API_GATEWAY 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-api-gateway
+    restart: unless-stopped
+    mem_limit: 384m
+    networks: [commerce-net, lab-otlp]
+    depends_on: *platform-ready
+    ports:
+      - "127.0.0.1:19601:19600"
+    environment:
+      CONFIG_SERVER_URL: http://config-server:19604
+      EUREKA_URL: http://discovery-server:19602/eureka/
+      EUREKA_INSTANCE_HOSTNAME: commerce-api-gateway
+      OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY 가 필요하다}
+
+  user-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-user-service:${TAG_USER_SERVICE:?TAG_USER_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-user-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-user-service
+      USER_DB: ${USER_DB:?USER_DB 가 필요하다}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY 가 필요하다}
+
+  catalog-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-catalog-service:${TAG_CATALOG_SERVICE:?TAG_CATALOG_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-catalog-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-catalog-service
+      CATALOG_DB: ${CATALOG_DB:?CATALOG_DB 가 필요하다}
+
+  inventory-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-inventory-service:${TAG_INVENTORY_SERVICE:?TAG_INVENTORY_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-inventory-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-inventory-service
+      INVENTORY_DB: ${INVENTORY_DB:?INVENTORY_DB 가 필요하다}
+
+  cart-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-cart-service:${TAG_CART_SERVICE:?TAG_CART_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-cart-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-cart-service
+      CART_DB: ${CART_DB:?CART_DB 가 필요하다}
+
+  order-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-order-service:${TAG_ORDER_SERVICE:?TAG_ORDER_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-order-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-order-service
+      ORDER_DB: ${ORDER_DB:?ORDER_DB 가 필요하다}
+
+  payment-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-payment-service:${TAG_PAYMENT_SERVICE:?TAG_PAYMENT_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-payment-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-payment-service
+      PAYMENT_DB: ${PAYMENT_DB:?PAYMENT_DB 가 필요하다}
+
+  shipping-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-shipping-service:${TAG_SHIPPING_SERVICE:?TAG_SHIPPING_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-shipping-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-shipping-service
+      SHIPPING_DB: ${SHIPPING_DB:?SHIPPING_DB 가 필요하다}
+
+networks:
+  commerce-net:
+    name: commerce-net
+  infra-net:
+    name: infra-net
+    external: true
+  lab-otlp:
+    name: lab-otlp
+    external: true

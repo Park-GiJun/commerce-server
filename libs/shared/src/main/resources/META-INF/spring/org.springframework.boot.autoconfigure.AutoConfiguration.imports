@@ -1,0 +1,4 @@
+com.gijun.commerce.shared.infrastructure.config.CommercePersistenceAutoConfiguration
+com.gijun.commerce.shared.infrastructure.config.CommerceKafkaAutoConfiguration
+com.gijun.commerce.shared.infrastructure.config.CommerceWebAutoConfiguration
+com.gijun.commerce.shared.infrastructure.config.CommerceOutboxAutoConfiguration

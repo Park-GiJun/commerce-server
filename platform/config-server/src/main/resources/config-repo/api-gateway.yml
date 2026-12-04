@@ -1,0 +1,46 @@
+# 라우트는 F001 §6 진입점 API 표를 따른다. 서비스 내부 조회(/internal/**)는 gateway 에 열지 않는다.
+server:
+  port: ${SERVER_PORT:19600}
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          metrics:
+            enabled: true
+          routes:
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/api/users/**,/api/auth/**
+            - id: catalog-service
+              uri: lb://catalog-service
+              predicates:
+                - Path=/api/products/**,/api/admin/products/**
+            - id: inventory-service
+              uri: lb://inventory-service
+              predicates:
+                - Path=/api/admin/inventory/**
+            - id: cart-service
+              uri: lb://cart-service
+              predicates:
+                - Path=/api/carts/**
+            - id: order-service
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders/**
+            - id: payment-service
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/payments/**
+            - id: shipping-service
+              uri: lb://shipping-service
+              predicates:
+                - Path=/api/shipments/**,/api/admin/shipments/**
+
+commerce:
+  jwt:
+    issuer: commerce-user
+    public-key: ${JWT_PUBLIC_KEY}
+    clock-skew: 30s

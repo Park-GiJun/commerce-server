@@ -1,0 +1,81 @@
+# commerce-server
+
+모의 커머스 MSA. 상품 · 재고 · 장바구니 · 주문 · 결제 · 배송을 내 서비스가 소유하고, 주문은 Kafka 이벤트 사가로 흐른다. 학습 · 포트폴리오 프로젝트다. 실제 PG · 택배사에 요청을 보내지 않는다.
+
+> **상태: 골격과 설계가 있다.** 핵심 루프 설계는 [F001](docs/design/F001-core-commerce-loop.md)이고, 도메인 코드는 M1에서 쓴다. 진행 상황은 [docs/plan](docs/plan/M0-bootstrap.md).
+
+## 구성
+
+| 모듈 | 포트 | DB | 역할 |
+|---|---|---|---|
+| `api-gateway` | 19600 | - | 진입점. JWT 검증, `X-User-*` 헤더 주입, 관리자 경로 차단, `lb://` 라우팅 |
+| `discovery-server` | 19602 | - | Eureka 서버 |
+| `config-server` | 19604 | - | Config Server(native). 설정 저장소는 이 모듈의 `config-repo/` |
+| `user-service` | 19610 | `commerce_user` | 회원, 로그인, 토큰 발급 |
+| `catalog-service` | 19612 | `commerce_catalog` | 상품 등록 · 공개 |
+| `inventory-service` | 19614 | `commerce_inventory` | 재고, 입고, 주문별 재고 예약 |
+| `cart-service` | 19616 | `commerce_cart` | 장바구니 |
+| `order-service` | 19618 | `commerce_order` | 주문 접수 · 상태, 결제 시한 · 만료 |
+| `payment-service` | 19620 | `commerce_payment` | 결제, 모의 PG |
+| `shipping-service` | 19622 | `commerce_shipping` | 배송 |
+
+## 주문 흐름
+
+```
+장바구니 → POST /api/orders ─ order.placed ─▶ inventory (재고 예약)
+                                              │ reservation.reserved / rejected
+        ◀──────────── order (AWAITING_PAYMENT / REJECTED) ◀┘
+  POST /api/payments ─▶ payment (모의 PG) ─ payment.approved ─▶ order (PAID) ─ order.paid ─▶ inventory (확정) · shipping (배송)
+                                                                 ◀─ shipment.shipped / delivered ─┘
+결제 시한(30분) 만료 · 회원 취소 ─ order.cancelled ─▶ inventory (해제) · payment (결제 대상 닫기)
+```
+
+## 스택
+
+Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gateway · Eureka · Config Server) · Exposed DSL(R2DBC) · PostgreSQL · Kafka(`spring-kafka`) · Micrometer Tracing(OTel)
+
+골격은 `trading-server`에서 승계했다 ([ADR-0001](docs/adr/0001-inherit-trading-server-skeleton.md)).
+
+## 빌드 · 실행
+
+```
+./gradlew build
+```
+
+JDK 25가 필요하다 (`JAVA_HOME`).
+
+### 로컬 개발 환경
+
+docker만 있으면 된다. Postgres(DB 7개 + 롤 `commerce_app`) · Kafka(단일 브로커)를 띄우고 마이그레이션(Flyway, [ADR-0007](docs/adr/0007-flyway-container-outside-apps.md))과 토픽 생성까지 한 번에 한다.
+
+```
+./dev up       # 처음엔 .env.dev 를 .env.dev.example 에서 만든다. 여러 번 해도 안전하다
+./dev down     # 내린다 (데이터는 남는다)
+./dev reset    # 데이터까지 지우고 다시 up
+./dev migrate  # 새 V*.sql 을 더했을 때 · ./dev topics: CommerceTopics 를 고쳤을 때 · ./dev status · ./dev psql <svc>
+```
+
+Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
+
+띄우는 순서는 `config-server`(19604) · `discovery-server`(19602) → gateway · 서비스다.
+
+| env | 누가 쓰나 | 내용 |
+|---|---|---|
+| `CONFIG_SERVER_URL` | gateway · 모든 서비스 | 예: `http://localhost:19604` |
+| `EUREKA_URL` | gateway · 모든 서비스 | 예: `http://localhost:19602/eureka/` |
+| `EUREKA_INSTANCE_HOSTNAME` | gateway · 모든 서비스 | Eureka 에 등록할 호스트 이름. 로컬은 `localhost` |
+| `OTLP_TRACING_ENDPOINT` | gateway · 모든 서비스 | trace 수집 주소 |
+| `KAFKA_BOOTSTRAP_SERVERS` | 모든 서비스 | Kafka 주소 |
+| `DB_USERNAME` · `DB_PASSWORD` | 모든 서비스 | 앱 롤 `commerce_app` |
+| `USER_DB` … `SHIPPING_DB` | 해당 서비스 | `host:port/database` |
+| `JWT_PUBLIC_KEY` | gateway | ES256 공개키 (X.509 PEM, [ADR-0004](docs/adr/0004-jwt-es256-gateway-verification.md)) |
+
+값이 없거나 Config Server · DB에 붙지 못하면 부팅이 실패한다.
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [docs/design/F001](docs/design/F001-core-commerce-loop.md) | 판매 규칙, 용어, 서비스 경계, 데이터, API, 이벤트 계약, 흐름, 불변식 |
+| [docs/adr](docs/adr/README.md) | 되돌리기 어려운 결정 |
+| [docs/plan](docs/plan/M0-bootstrap.md) | 마일스톤과 단계 |

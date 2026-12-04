@@ -1,0 +1,19 @@
+server:
+  port: ${SERVER_PORT:19616}
+
+spring:
+  webflux:
+    apiversion:
+      use:
+        header: X-API-Version
+      default: 1
+      supported: 1
+  kafka:
+    consumer:
+      group-id: ${KAFKA_GROUP_CART:cart-service}
+
+commerce:
+  db:
+    url: r2dbc:postgresql://${CART_DB}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}

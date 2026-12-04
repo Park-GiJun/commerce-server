@@ -1,0 +1,15 @@
+# ADR 목록
+
+| # | 제목 | 상태 |
+|---|---|---|
+| [0001](0001-inherit-trading-server-skeleton.md) | 스택 · 컨벤션 · 골격은 trading-server를 승계한다 | Accepted |
+| [0002](0002-discovery-and-config-server.md) | 서비스를 일곱으로 나누고 Eureka · Config Server를 둔다 | Accepted |
+| [0003](0003-order-saga-and-data-ownership.md) | 재고는 inventory, 주문 상태는 order, 결제 결과는 payment가 갖고 주문은 사가로 흐른다 | Proposed |
+| [0004](0004-jwt-es256-gateway-verification.md) | 접근 토큰은 user-service가 ES256으로 서명하고 gateway가 공개키로 검증한다 | Accepted |
+| [0005](0005-outbox-relay.md) | outbox는 서비스마다 한 줄로 도는 relay가 `id` 순으로 보내고, 실패하면 멈춘다 | Accepted |
+| [0006](0006-api-version-by-header.md) | API 버전은 요청 헤더 `X-API-Version`으로 받고 경로에 넣지 않는다 | Accepted |
+| [0007](0007-flyway-container-outside-apps.md) | 마이그레이션은 앱 바깥의 Flyway 컨테이너가 앱 롤로 적용한다 | Accepted |
+
+템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
+
+0001 · 0002 · 0004 · 0005 · 0006 · 0007은 trading-server의 같은 결정(각각 trading ADR-0001 · 0002 · 0004 · 0007 · 0012 · 0015)을 이 저장소에 다시 적은 것이다.

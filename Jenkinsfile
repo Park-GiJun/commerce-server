@@ -3,7 +3,7 @@ pipeline {
 
     parameters {
         string(name: 'SERVICE', defaultValue: 'changed', description: 'changed(지난 배포 DEPLOYED_COMMIT 뒤로 바뀐 것만) | all | 쉼표 목록 (예: order-service,api-gateway). 대상 이름은 deploy/README.md')
-        string(name: 'TAG', defaultValue: '', description: '비우면 HEAD 를 빌드 · push 해 배포한다. 커밋 짧은 해시를 주면 빌드하지 않고 그 태그를 pull 해 되돌린다 (SERVICE 는 쉼표 목록 또는 all)')
+        string(name: 'TAG', defaultValue: '', description: '비우면 HEAD 를 빌드 · push 해 배포한다. VERSION(예: 0.1.3)을 주면 빌드하지 않고 그 태그를 pull 해 되돌린다 (SERVICE 는 쉼표 목록 또는 all)')
     }
 
     options {

@@ -36,35 +36,39 @@ class CommerceTopicsTest :
         test("파티션 수는 F001 §7 의 표와 같다") {
             CommerceTopics.PARTITIONS shouldBe
                 mapOf(
-                    "catalog.product.published.v1" to 3,
-                    "order.order.placed.v1" to 6,
-                    "inventory.reservation.reserved.v1" to 6,
-                    "inventory.reservation.rejected.v1" to 6,
-                    "order.order.confirmed.v1" to 6,
-                    "payment.payment.approved.v1" to 6,
-                    "payment.payment.declined.v1" to 6,
-                    "order.order.paid.v1" to 6,
-                    "order.order.cancelled.v1" to 6,
-                    "shipping.shipment.shipped.v1" to 6,
-                    "shipping.shipment.delivered.v1" to 6,
+                    "commerce.catalog.product.published.v1" to 3,
+                    "commerce.order.order.placed.v1" to 6,
+                    "commerce.inventory.reservation.reserved.v1" to 6,
+                    "commerce.inventory.reservation.rejected.v1" to 6,
+                    "commerce.order.order.confirmed.v1" to 6,
+                    "commerce.payment.payment.approved.v1" to 6,
+                    "commerce.payment.payment.declined.v1" to 6,
+                    "commerce.order.order.paid.v1" to 6,
+                    "commerce.order.order.cancelled.v1" to 6,
+                    "commerce.shipping.shipment.shipped.v1" to 6,
+                    "commerce.shipping.shipment.delivered.v1" to 6,
                 )
+        }
+
+        test("모든 토픽은 공유 브로커에서 겹치지 않게 commerce. 로 시작한다") {
+            CommerceTopics.PARTITIONS.keys.filterNot { it.startsWith("commerce.") } shouldBe emptyList()
         }
 
         test("withDlt 는 토픽과 그 DLT 를 같은 파티션 수로 낸다") {
             CommerceTopics.withDlt(CommerceTopics.ORDER_PAID_V1) shouldBe
                 mapOf(
-                    "order.order.paid.v1" to 6,
-                    "order.order.paid.v1.DLT" to 6,
+                    "commerce.order.order.paid.v1" to 6,
+                    "commerce.order.order.paid.v1.DLT" to 6,
                 )
         }
 
         test("withDlt 는 여러 토픽을 각자의 파티션 수로 낸다") {
             CommerceTopics.withDlt(CommerceTopics.PRODUCT_PUBLISHED_V1, CommerceTopics.ORDER_PLACED_V1) shouldBe
                 mapOf(
-                    "catalog.product.published.v1" to 3,
-                    "catalog.product.published.v1.DLT" to 3,
-                    "order.order.placed.v1" to 6,
-                    "order.order.placed.v1.DLT" to 6,
+                    "commerce.catalog.product.published.v1" to 3,
+                    "commerce.catalog.product.published.v1.DLT" to 3,
+                    "commerce.order.order.placed.v1" to 6,
+                    "commerce.order.order.placed.v1.DLT" to 6,
                 )
         }
 

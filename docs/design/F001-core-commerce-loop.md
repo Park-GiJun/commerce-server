@@ -249,23 +249,23 @@ stateDiagram-v2
 
 ## 7. 이벤트 계약
 
-토픽 이름은 `<context>.<subject>.<event>.v<N>`, 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다** (ADR-0005). 상수는 `CommerceTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`, `eventId`는 `EventIds`가 아래 규칙으로 만든다. 모든 `eventId`는 64자 이하다.
+토픽 이름은 `commerce.<context>.<subject>.<event>.v<N>`(공유 브로커에서 다른 저장소와 겹치지 않게 `commerce.`를 붙인다, ADR-0008), 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다** (ADR-0005). 상수는 `CommerceTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`, `eventId`는 `EventIds`가 아래 규칙으로 만든다. 모든 `eventId`는 64자 이하다.
 
-소비자의 멱등 기록 `processed_event(consumer, event_id)`의 `consumer`는 `<서비스 이름>.<리스너 이름>`이고, 리스너 이름은 토픽의 `<subject>-<event>`다 (예: `inventory-service.order-placed`). 한 번 정한 값은 바꾸지 않는다.
+소비자의 멱등 기록 `processed_event(consumer, event_id)`의 `consumer`는 `<서비스 이름>.<리스너 이름>`이고, 리스너 이름은 토픽의 `<subject>-<event>`다. 컨슈머 그룹은 `commerce-<서비스 이름>`이다 (예: `inventory-service.order-placed`). 한 번 정한 값은 바꾸지 않는다.
 
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
-| `catalog.product.published.v1` | 3 | catalog | inventory, cart, order | `productId` | `product-published:<productId>` | `productId`, `name`, `price`, `publishedAt` |
-| `order.order.placed.v1` | 6 | order | inventory | `orderId` | `order-placed:<orderId>` | `orderId`, `userId`, `lines[]`(`productId`, `quantity`) |
-| `inventory.reservation.reserved.v1` | 6 | inventory | order | `orderId` | `reservation-reserved:<orderId>` | `orderId`, `reservedAt` |
-| `inventory.reservation.rejected.v1` | 6 | inventory | order | `orderId` | `reservation-rejected:<orderId>` | `orderId`, `reason`(`OUT_OF_STOCK` · `UNKNOWN_PRODUCT`), `shortages[]`(`productId`, `requested`, `available`) |
-| `order.order.confirmed.v1` | 6 | order | payment, cart | `orderId` | `order-confirmed:<orderId>` | `orderId`, `userId`, `totalAmount`, `paymentDeadline`, `productIds[]` |
-| `payment.payment.approved.v1` | 6 | payment | order | `orderId` | `payment-approved:<orderId>` | `paymentId`, `orderId`, `amount`, `approvedAt` |
-| `payment.payment.declined.v1` | 6 | payment | order | `orderId` | `payment-declined:<paymentId>` | `paymentId`, `orderId`, `reason`(`INSUFFICIENT_FUNDS` · `CARD_EXPIRED`), `declinedAt` |
-| `order.order.paid.v1` | 6 | order | inventory, shipping | `orderId` | `order-paid:<orderId>` | `orderId`, `userId`, `lines[]`, `recipientName`, `recipientPhone`, `address`, `paidAt` |
-| `order.order.cancelled.v1` | 6 | order | inventory, payment | `orderId` | `order-cancelled:<orderId>` | `orderId`, `userId`, `reason`(`USER_REQUESTED` · `PAYMENT_EXPIRED`), `cancelledAt` |
-| `shipping.shipment.shipped.v1` | 6 | shipping | order | `orderId` | `shipment-shipped:<shipmentId>` | `shipmentId`, `orderId`, `trackingNo`, `shippedAt` |
-| `shipping.shipment.delivered.v1` | 6 | shipping | order | `orderId` | `shipment-delivered:<shipmentId>` | `shipmentId`, `orderId`, `deliveredAt` |
+| `commerce.catalog.product.published.v1` | 3 | catalog | inventory, cart, order | `productId` | `product-published:<productId>` | `productId`, `name`, `price`, `publishedAt` |
+| `commerce.order.order.placed.v1` | 6 | order | inventory | `orderId` | `order-placed:<orderId>` | `orderId`, `userId`, `lines[]`(`productId`, `quantity`) |
+| `commerce.inventory.reservation.reserved.v1` | 6 | inventory | order | `orderId` | `reservation-reserved:<orderId>` | `orderId`, `reservedAt` |
+| `commerce.inventory.reservation.rejected.v1` | 6 | inventory | order | `orderId` | `reservation-rejected:<orderId>` | `orderId`, `reason`(`OUT_OF_STOCK` · `UNKNOWN_PRODUCT`), `shortages[]`(`productId`, `requested`, `available`) |
+| `commerce.order.order.confirmed.v1` | 6 | order | payment, cart | `orderId` | `order-confirmed:<orderId>` | `orderId`, `userId`, `totalAmount`, `paymentDeadline`, `productIds[]` |
+| `commerce.payment.payment.approved.v1` | 6 | payment | order | `orderId` | `payment-approved:<orderId>` | `paymentId`, `orderId`, `amount`, `approvedAt` |
+| `commerce.payment.payment.declined.v1` | 6 | payment | order | `orderId` | `payment-declined:<paymentId>` | `paymentId`, `orderId`, `reason`(`INSUFFICIENT_FUNDS` · `CARD_EXPIRED`), `declinedAt` |
+| `commerce.order.order.paid.v1` | 6 | order | inventory, shipping | `orderId` | `order-paid:<orderId>` | `orderId`, `userId`, `lines[]`, `recipientName`, `recipientPhone`, `address`, `paidAt` |
+| `commerce.order.order.cancelled.v1` | 6 | order | inventory, payment | `orderId` | `order-cancelled:<orderId>` | `orderId`, `userId`, `reason`(`USER_REQUESTED` · `PAYMENT_EXPIRED`), `cancelledAt` |
+| `commerce.shipping.shipment.shipped.v1` | 6 | shipping | order | `orderId` | `shipment-shipped:<shipmentId>` | `shipmentId`, `orderId`, `trackingNo`, `shippedAt` |
+| `commerce.shipping.shipment.delivered.v1` | 6 | shipping | order | `orderId` | `shipment-delivered:<shipmentId>` | `shipmentId`, `orderId`, `deliveredAt` |
 
 **파티션 키의 이유**
 

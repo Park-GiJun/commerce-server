@@ -9,8 +9,9 @@
 - [x] 2. `CommerceTopics` · `infra/kafka/topics.txt` · 테스트, `config-repo/<svc>.yml` group-id 기본값 (Claude)
 - [x] 3. ADR-0009, `Dockerfile` · `.dockerignore` · `Jenkinsfile` · `deploy/{deploy.sh, deploy-test.sh, docker-compose.yml, .env.example, README.md, nginx/sub.gijun.net.conf}` (Claude)
 - [x] 4. `./gradlew build` · `bash deploy/deploy-test.sh` 통과 (Claude)
-- [ ] 5. 홈서버: `infra-postgres`에 database 7개 + `commerce_app`, 마이그레이션 V1, `infra-kafka`에 토픽 22개, env 파일 `~/deploy-src/commerce.env` (Claude)
-- [ ] 6. 홈서버 수동 배포 `all`: 이미지 push · pull, Eureka 등록 9, health, gateway 경유 토큰 없는 `GET /api/orders` → 401 (Claude)
+- [x] 5. 홈서버: `infra-postgres`에 database 7개 + `commerce_app`, 마이그레이션 V1, `infra-kafka`에 토픽 22개, env 파일 `~/deploy-src/commerce.env` (Claude)
+- [x] 6. 홈서버 기동 확인 (Claude, 커밋 `15be300`): `~/deploy-src/commerce-server`에서 `deploy.sh`와 같은 명령으로 jar(Gradle 3분) · 이미지 9개를 만들고 플랫폼 → 나머지 순으로 띄웠다. Eureka 등록 8(gateway + 서비스 7), 서비스 health UP 7, gateway `GET /api/orders` → 401, `GET /api/products` → catalog-service의 404 envelope, gateway `/actuator/prometheus` 응답
+- [ ] 6a. 레지스트리 push · pull 경로 확인: 토큰이 아직 없어 6은 push · pull을 빼고 로컬 이미지로 띄웠다. 7 뒤에 Jenkins `SERVICE=all`로 처음 push · pull을 확인한다
 - [ ] 7. 사용자: Gitea 토큰 → Jenkins credential `commerce-registry` · Secret file `commerce-server-env` · 잡 `commerce-server`, 홈서버 `docker login git.gijun.net`
 - [ ] 8. 사용자: nginx `sub.gijun.net` → `127.0.0.1:19601` 반영
 - [ ] 9. lab-server: Alloy scrape 대상 9개 (lab-server 저장소)

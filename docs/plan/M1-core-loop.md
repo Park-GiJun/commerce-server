@@ -38,7 +38,7 @@
 | 순서 | 흐름의 칸 | 단계 | 이 칸이 끝나면 보이는 것 |
 |---|---|---|---|
 | 1 | 계약 | 01 | 모든 서비스가 페이로드를 import한다 |
-| 2 | 가입 · 로그인 | 02 | 토큰으로 gateway를 지난다. 관리자 토큰으로 `/api/admin/**` |
+| 2 | 가입 · 로그인 | 02 | 토큰으로 gateway를 지나 `X-User-Id`가 서비스에 닿는다. 관리자 토큰은 `/api/admin/**`을 지나고, 회원 토큰은 `/api/admin/products`에서 403 (M0-01 단계 9에서 옮겨 온 확인) |
 | 3 | 상품 공개 → `product.published` → 재고 행 · 입고 | 03 | `GET /api/products`, 관리자가 입고 |
 | 4 | `product.published` → 사본, 담기, 주문 접수 → `order.placed` | 04 | `POST /api/orders` 202 `PENDING` |
 | 5 | `order.placed` → 예약 → `reserved` / `rejected` → 주문 상태 → `order.confirmed` → 장바구니 | 05 | 주문이 `AWAITING_PAYMENT` · `REJECTED` |

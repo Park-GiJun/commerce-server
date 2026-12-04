@@ -19,6 +19,7 @@
 
 | # | 파일 | 범위 | 서비스 |
 |---|---|---|---|
+| 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog 끝) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입, 페이로드 11개, `EventIds` | contracts |
 | 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일) | user |
 | 03 | M1/03-catalog-inventory.md | 상품 등록 · 공개, 재고 행 · 입고 | catalog · inventory |

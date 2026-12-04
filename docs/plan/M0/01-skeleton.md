@@ -13,7 +13,10 @@
 - [x] 6. gateway: `GET /api/products/**` 공개, `/api/admin/**`은 `SCOPE_ADMIN` (Claude)
 - [x] 7. `./gradlew build` 통과 (Claude)
 - [ ] 8. `./dev up` 뒤 플랫폼 3 + 서비스 7을 띄워 Eureka 등록 · health 200 확인
-- [ ] 9. gateway 경유로 토큰 없는 `GET /api/products` → 서비스까지 닿고(404여도 서비스의 응답), 토큰 없는 `GET /api/orders` → 401, 회원 토큰으로 `/api/admin/products` → 403
+- [x] 8a. 로컬 JWT 키 쌍: `./dev keys`가 `.env.dev`의 `JWT_PRIVATE_KEY` · `JWT_PUBLIC_KEY`를 채우고 `up`도 부른다. gateway가 이 공개키로 부팅하는 것까지 확인 (Claude)
+- [ ] 9. gateway 경유로 토큰 없는 `GET /api/products` → 서비스까지 닿고(404여도 서비스의 응답), 토큰 없는 `GET /api/orders` → 401
+
+토큰이 필요한 확인(회원 토큰으로 `/api/admin/products` → 403, 관리자 토큰은 통과)은 토큰을 발급하는 [M1-02](../M1-core-loop.md)로 옮겼다. M0에는 토큰 발급자가 없다.
 
 ## 확인 기준
 

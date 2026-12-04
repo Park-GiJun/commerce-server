@@ -11,7 +11,7 @@
 
 - [x] `build-logic` · `gradle/libs.versions.toml` · `libs/{kernel,shared,contracts}` · `platform/*`가 이식돼 빌드된다.
 - [ ] 로컬(`./dev up`)에서 `config-server` · `discovery-server`가 뜨고, gateway와 빈 서비스 일곱이 설정을 받아 Eureka에 등록되고 자기 DB에 붙어 기동한다 (health만).
-- [ ] gateway가 `lb://<svc>-service`로 각 서비스에 라우팅하고, JWT를 검증해 `X-User-Id`를 넣고, `/api/admin/**`은 `ADMIN`만 통과시킨다.
+- [ ] gateway가 `lb://<svc>-service`로 각 서비스에 라우팅하고, 토큰 없는 요청은 공개 경로(`GET /api/products/**`)만 통과시킨다(그 밖은 401). 토큰으로 `X-User-Id`를 넣고 `/api/admin/**`을 `ADMIN`만 통과시키는 확인은 토큰 발급이 생기는 M1-02로 넘어갔다.
 - [ ] `docs/design/F001` · ADR-0003이 Accepted다.
 - [ ] 배포 방식을 정한다 (홈서버에 올릴지, 올리면 포트 · 공개 주소 · Jenkins 잡). 정하면 ADR로 적는다.
 

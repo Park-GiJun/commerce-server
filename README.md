@@ -53,6 +53,7 @@ docker만 있으면 된다. Postgres(DB 7개 + 롤 `commerce_app`) · Kafka(단�
 ./dev down     # 내린다 (데이터는 남는다)
 ./dev reset    # 데이터까지 지우고 다시 up
 ./dev migrate  # 새 V*.sql 을 더했을 때 · ./dev topics: CommerceTopics 를 고쳤을 때 · ./dev status · ./dev psql <svc>
+./dev keys     # .env.dev 의 JWT 키 쌍이 비어 있으면 만들어 채운다 (up 도 부른다)
 ```
 
 Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
@@ -68,9 +69,12 @@ Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `boo
 | `KAFKA_BOOTSTRAP_SERVERS` | 모든 서비스 | Kafka 주소 |
 | `DB_USERNAME` · `DB_PASSWORD` | 모든 서비스 | 앱 롤 `commerce_app` |
 | `USER_DB` … `SHIPPING_DB` | 해당 서비스 | `host:port/database` |
-| `JWT_PUBLIC_KEY` | gateway | ES256 공개키 (X.509 PEM, [ADR-0004](docs/adr/0004-jwt-es256-gateway-verification.md)) |
+| `JWT_PRIVATE_KEY` | user-service | ES256 개인키 (PKCS#8, [ADR-0004](docs/adr/0004-jwt-es256-gateway-verification.md)) |
+| `JWT_PUBLIC_KEY` | gateway | ES256 공개키 (X.509, [ADR-0004](docs/adr/0004-jwt-es256-gateway-verification.md)) |
 
 값이 없거나 Config Server · DB에 붙지 못하면 부팅이 실패한다.
+
+JWT 키 두 개는 PEM에서 `BEGIN` · `END` 줄을 뺀 base64 본문 한 줄로 넣는다. 따옴표도 `\n` 이스케이프도 넣지 않는다. 그래야 `./dev` · `set -a; . ./.env.dev` · IntelliJ EnvFile이 같은 값을 읽는다. 로컬 키 쌍은 `./dev keys`가 openssl(없으면 docker의 `alpine/openssl`)로 P-256 키를 만들어 `.env.dev`에 채운다. 이미 둘 다 있으면 건드리지 않고, 하나만 있으면 멈춘다. `.env.dev`는 커밋하지 않는다.
 
 ## 문서
 

@@ -4,7 +4,7 @@
 #   IMAGE_PREFIX 와 모듈별 TAG_<MODULE> 은 deploy.sh 가 만든 env 파일로 들어온다. compose 를 직접 부르면 값이 없어 멈춘다 (의도한 것이다).
 # 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
 # 호스트에 포트를 여는 것은 gateway(127.0.0.1:19601, 컨테이너 안은 19600)뿐이다. 공개 주소 sub.gijun.net 은 호스트 nginx 가 여기로 넘긴다.
-# DB · Kafka 는 홈서버 공유 인프라다 (external 망 infra-net 의 postgres:5432 · kafka:9092). 토픽 · 그룹 이름은 commerce 접두사로 가른다 (ADR-0008).
+# DB · Kafka 는 홈서버 공유 인프라다 (external 망 infra-net 의 infra-postgres:5432 · kafka:9092). 토픽 · 그룹 이름은 commerce 접두사로 가른다 (ADR-0008).
 # 런타임 이미지(eclipse-temurin jre)에 curl · wget 이 없어 healthcheck 는 bash /dev/tcp 로 health 를 읽는다.
 # 기동 순서: config-server · discovery-server 가 healthy 가 된 뒤 gateway 와 서비스가 뜬다.
 #   서비스는 Config Server 에서 설정을 받지 못하면 부팅에 실패하고 restart 정책으로 다시 뜬다.

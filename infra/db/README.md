@@ -25,7 +25,7 @@
 
 ## 홈서버 (공유 `infra-postgres`)
 
-홈서버의 Postgres는 컨테이너 `infra-postgres`이고, docker 망 `infra-net`에서 `postgres:5432`다. 다른 저장소(trading 등)의 database가 같은 인스턴스에 있다. **commerce가 아닌 database · 롤은 건드리지 않는다.** 앱 · 마이그레이션이 읽는 env는 `~/deploy-src/commerce.env`(저장소 밖, 권한 600)이고, 같은 파일을 Jenkins Secret file `commerce-server-env`로 올린다. 키는 `deploy/.env.example`, DB 주소는 `postgres:5432/commerce_<svc>`다.
+홈서버의 Postgres는 컨테이너 `infra-postgres`이고, docker 망 `infra-net`에서 `infra-postgres:5432`다 (별칭 `postgres`는 없다). 다른 저장소(trading 등)의 database가 같은 인스턴스에 있다. **commerce가 아닌 database · 롤은 건드리지 않는다.** 앱 · 마이그레이션이 읽는 env는 `~/deploy-src/commerce.env`(저장소 밖, 권한 600)이고, 같은 파일을 Jenkins Secret file `commerce-server-env`로 올린다. 키는 `deploy/.env.example`, DB 주소는 `infra-postgres:5432/commerce_<svc>`다.
 
 checkout은 `~/deploy-src/commerce-server`(git clone)다. 거기서 한다.
 
@@ -38,7 +38,7 @@ checkout은 `~/deploy-src/commerce-server`(git clone)다. 거기서 한다.
        | docker exec -i infra-postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres'
    ```
 
-2. 마이그레이션 (`commerce_app`으로, Flyway 컨테이너가 `infra-net`에서 `postgres:5432`에 붙는다):
+2. 마이그레이션 (`commerce_app`으로, Flyway 컨테이너가 `infra-net`에서 `infra-postgres:5432`에 붙는다):
 
    ```
    bash infra/db/migrate.sh --env-file ~/deploy-src/commerce.env --network infra-net migrate

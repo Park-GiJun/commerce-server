@@ -1,6 +1,6 @@
 # 배포
 
-홈서버에 compose 프로젝트 `commerce`로 올린다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 커밋 짧은 해시와 `latest`로 push하고, 배포는 **해시 태그로 pull**해 띄운다. Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 왜 이렇게 하는지는 [ADR-0009](../docs/adr/0009-homeserver-deploy-registry-images.md).
+홈서버에 compose 프로젝트 `commerce`로 올린다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION`(예: `0.1.3`)과 `latest`로 push하고, 배포는 **VERSION 태그로 pull**해 띄운다. Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 왜 이렇게 하는지는 [ADR-0009](../docs/adr/0009-homeserver-deploy-registry-images.md).
 
 | 무엇 | 값 |
 |---|---|
@@ -9,7 +9,7 @@
 | 망 | `commerce-net`(내부), external `infra-net`(Postgres · Kafka), external `lab-otlp`(trace · 지표) |
 | 호스트 포트 | gateway만 `127.0.0.1:19601` → 컨테이너 19600 |
 | 공개 주소 | `https://sub.gijun.net` → 호스트 nginx → `127.0.0.1:19601` ([nginx/sub.gijun.net.conf](nginx/sub.gijun.net.conf)) |
-| 이미지 | `git.gijun.net/gijunpark/commerce-<module>:<커밋 7자>` (+ `:latest`) |
+| 이미지 | `git.gijun.net/gijunpark/commerce-<module>:<VERSION>` (+ `:latest`). 라벨 `org.opencontainers.image.version` · `org.opencontainers.image.revision`(커밋) |
 | env | Jenkins Secret file `commerce-server-env` / 수동은 `~/deploy-src/commerce.env`. 키는 [.env.example](.env.example) |
 | 레지스트리 인증 | Jenkins credential `commerce-registry` (Username with password) / 수동은 홈서버 계정의 `docker login git.gijun.net` |
 
@@ -17,7 +17,7 @@
 
 ```
 bash deploy/deploy.sh --env-file <env 파일> [대상]                 # 빌드 · push · 배포
-bash deploy/deploy.sh --env-file <env 파일> --tag <해시> <대상>    # 롤백 (빌드 없이 그 태그를 pull)
+bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 (빌드 없이 그 태그를 pull)
 ```
 
 | 대상 | 뜻 |
@@ -29,7 +29,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <해시> <대상>    # 롤�
 | 옵션 | 뜻 |
 |---|---|
 | `--env-file PATH` | compose env 파일. 없으면 env `ENV_FILE` |
-| `--tag HASH` | 롤백. 빌드 · push · 토픽 없이 그 해시 태그를 pull해 띄운다. 대상은 쉼표 목록이나 `all`. `latest`는 받지 않는다. `DEPLOYED_COMMIT`은 그대로 둔다 |
+| `--tag VERSION` | 롤백. 빌드 · push · 토픽 없이 그 태그를 pull해 띄운다. VERSION 전에 올린 이미지는 커밋 해시(7~40자)로 준다. 대상은 쉼표 목록이나 `all`. `latest`는 받지 않는다. `DEPLOYED_COMMIT`은 그대로 둔다 |
 | `--base COMMIT` | `changed`의 기준을 이 커밋으로 바꾼다 |
 | `--dry-run` | 고른 대상과 실행할 명령만 출력한다 |
 | `--files-from PATH` | git diff 대신 이 파일의 경로 목록으로 고른다 (`--dry-run`과 함께, 매핑 확인용) |
@@ -46,13 +46,22 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <해시> <대상>    # 롤�
 ## 하는 일 (순서)
 
 1. **토픽**: 대상에 토픽이 있으면 `infra/kafka/create-topics.sh` (`infra-kafka` 컨테이너 안의 CLI).
-2. **jar**: 빌드 대상의 `:bootJar`를 Gradle 한 번으로 빌드한다. `eclipse-temurin:25-jdk` 컨테이너에 `git archive HEAD`를 `docker cp`로 넣고, `/root/.gradle`은 `commerce-gradle-cache` 볼륨이다. jar는 `deploy/jars/<module>.jar`로 꺼낸다. 커밋하지 않은 변경은 들어가지 않는다.
-3. **이미지 · push**: 대상마다 하나씩 `docker build`(루트 `Dockerfile`, jar만 담는다)로 `:<해시>` · `:latest`를 붙이고 둘 다 push한다.
-4. **태그 정하기**: 대상은 새 태그(빌드면 HEAD 해시, 롤백이면 `--tag`), 대상이 아닌 모듈은 지금 떠 있는 컨테이너의 태그. 로그의 `deploy.tags <module>=<태그>` 줄이 이번 배포 뒤의 전체 상태다. 이 값과 `IMAGE_PREFIX`를 임시 env 파일로 compose에 넘긴다.
-5. **pull**: 대상만 `docker compose pull`.
-6. **기동**: `config-server` · `discovery-server`가 대상이거나 설정 재기동 · compose 변경이 있으면 먼저 `up -d --wait`. 그다음 나머지 대상을 `up -d --no-deps`. `deploy/docker-compose.yml`이 바뀌었으면 떠 있는 모듈 전부에 `up -d`를 걸어 compose가 정의가 바뀐 것만 다시 만들게 한다.
-7. **재기동**: 설정(`config-repo/<svc>.yml`)만 바뀐 서비스는 `restart`한다 (기동 때 Config Server에서 설정을 받는다).
-8. **기록**: `changed` · `all`이 성공하면 `DEPLOYED_COMMIT`에 HEAD를 적는다.
+2. **레지스트리 확인**: 빌드 대상마다 `:<VERSION>`이 레지스트리에 있는지 본다. 없으면 빌드한다. 있고 revision 라벨이 HEAD면 그 모듈은 빌드하지 않고 있는 이미지를 쓴다(같은 커밋 재시도). 다른 커밋이면 덮어쓰지 않고 멈춘다. VERSION을 올린 커밋으로 다시 배포한다.
+3. **jar**: 빌드 대상의 `:bootJar`를 Gradle 한 번으로 빌드한다. `eclipse-temurin:25-jdk` 컨테이너에 `git archive HEAD`를 `docker cp`로 넣고, `/root/.gradle`은 `commerce-gradle-cache` 볼륨이다. jar는 `deploy/jars/<module>.jar`로 꺼낸다. 커밋하지 않은 변경은 들어가지 않는다.
+4. **이미지 · push**: 대상마다 하나씩 `docker build`(루트 `Dockerfile`, jar만 담는다)로 `:<VERSION>` · `:latest`를 붙이고 둘 다 push한다.
+5. **태그 정하기**: 대상은 새 태그(빌드면 HEAD의 `VERSION`, 롤백이면 `--tag`), 대상이 아닌 모듈은 지금 떠 있는 컨테이너의 태그. 로그의 `deploy.tags <module>=<태그>` 줄이 이번 배포 뒤의 전체 상태다. 이 값과 `IMAGE_PREFIX`를 임시 env 파일로 compose에 넘긴다.
+6. **pull**: 대상만 `docker compose pull`.
+7. **기동**: `config-server` · `discovery-server`가 대상이거나 설정 재기동 · compose 변경이 있으면 먼저 `up -d --wait`. 그다음 나머지 대상을 `up -d --no-deps`. `deploy/docker-compose.yml`이 바뀌었으면 떠 있는 모듈 전부에 `up -d`를 걸어 compose가 정의가 바뀐 것만 다시 만들게 한다.
+8. **재기동**: 설정(`config-repo/<svc>.yml`)만 바뀐 서비스는 `restart`한다 (기동 때 Config Server에서 설정을 받는다).
+9. **기록**: `changed` · `all`이 성공하면 `DEPLOYED_COMMIT`에 HEAD를 적는다.
+
+## VERSION
+
+루트 `VERSION`이 이미지 태그의 정본이다. `.githooks/pre-commit`이 커밋마다 끝자리를 1 올린다. **직접 고치지 않는다.** 큰 자리는 `VERSION_BUMP=minor git commit ...`(또는 `major`), 올리지 않으려면 `VERSION_BUMP=none`. 새로 클론하면 `git config core.hooksPath .githooks`.
+
+- GitHub에서 머지한 커밋은 훅을 거치지 않는다. 브랜치의 마지막 커밋이 올린 값이 그대로 배포된다.
+- 두 브랜치가 같이 올리면 머지할 때 `VERSION`이 충돌한다. 큰 쪽보다 하나 올린 값으로 맞춘다.
+- 훅 없이 만든 커밋(웹 편집 등)은 VERSION이 그대로라 빌드할 모듈의 태그가 이미 있으면 배포가 멈춘다. VERSION을 올린 커밋을 하나 더 만든다.
 
 ## 바뀐 파일 → 대상
 
@@ -68,6 +77,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <해시> <대상>    # 롤�
 | `infra/kafka/**` | 토픽 스크립트 |
 | `infra/db/**`, `infra/init-databases.sql` | 없음. `infra/db/migrate.sh`로 따로 적용하라고 알린다 ([infra/db/README.md](../infra/db/README.md)) |
 | `dev`, `.env.dev.example`, `infra/dev/**` | 없음 (로컬 개발 환경) |
+| `VERSION`, `.githooks/**` | 없음 (커밋마다 바뀐다) |
 | `deploy/docker-compose.yml` | 정의가 바뀐 서비스 (compose가 판단) |
 | `deploy/**` 나머지, `Jenkinsfile`, `.gitignore` 등 | 없음 |
 | 그 밖 | 없음. 경고를 남긴다. 필요하면 대상을 직접 골라 다시 배포한다 |
@@ -77,8 +87,8 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <해시> <대상>    # 롤�
 ## 롤백
 
 1. 되돌릴 태그를 고른다. 지난 배포 로그의 `deploy.tags` 줄, 또는 `docker ps --format '{{.Names}} {{.Image}}' | grep commerce-`, 또는 Gitea의 Packages(`https://git.gijun.net/gijunpark/-/packages`).
-2. Jenkins `commerce-server`를 `TAG=<해시>`, `SERVICE=<모듈 목록 또는 all>`로 돌린다. 수동은 `bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env --tag <해시> order-service`.
-3. 그 모듈이 그 커밋에서 빌드된 적이 없으면 pull이 실패하고 아무것도 바뀌지 않는다. 모듈마다 태그가 다를 수 있으니 모듈별로 고른다.
+2. Jenkins `commerce-server`를 `TAG=<VERSION>`, `SERVICE=<모듈 목록 또는 all>`로 돌린다. 수동은 `bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env --tag 0.1.3 order-service`.
+3. 그 모듈이 그 버전으로 빌드된 적이 없으면 pull이 실패하고 아무것도 바뀌지 않는다. 모듈마다 태그가 다를 수 있으니 모듈별로 고른다.
 4. 롤백은 `DEPLOYED_COMMIT`을 바꾸지 않는다. 고친 커밋을 다시 `changed`로 배포하면 롤백한 모듈이 바뀐 파일에 들지 않을 수 있으니, 그때는 그 모듈을 쉼표 목록으로 골라 배포한다.
 
 ## Jenkins
@@ -115,5 +125,5 @@ bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env
 - 동시 빌드는 홈서버를 멈춘다 (trading 2026-11-28, load ~700 · swap 소진 · SSH 불통). 이미지는 하나씩 빌드한다.
 - compose에는 `build:`가 없다. `docker compose`를 직접 부르면 `IMAGE_PREFIX` · `TAG_*`가 없어 멈춘다. 늘 `deploy/deploy.sh`로 배포한다.
 - `latest`는 마지막으로 빌드한 이미지일 뿐 떠 있는 이미지가 아닐 수 있다 (롤백 뒤에는 다르다). 배포에 쓰지 않는다.
-- Gitea Packages에 해시 태그가 쌓인다. Gitea 패키지 정리 규칙으로 오래된 것을 지운다. 지운 태그로는 롤백할 수 없다.
+- Gitea Packages에 버전 태그가 쌓인다. Gitea 패키지 정리 규칙으로 오래된 것을 지운다. 지운 태그로는 롤백할 수 없다.
 - 캐시 볼륨을 비우려면 `docker volume rm commerce-gradle-cache`. 다음 배포가 의존성부터 다시 받는다.

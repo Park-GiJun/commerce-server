@@ -4,12 +4,13 @@
 #   bash deploy/deploy.sh [옵션] [대상]
 #     대상      changed(기본) | all | 쉼표 목록 (예: order-service,api-gateway)
 #     --env-file PATH    compose env 파일 (기본: env ENV_FILE)
-#     --tag TAG          빌드하지 않고 이 태그(커밋 짧은 해시)를 pull 해 띄운다. 롤백용. 대상은 쉼표 목록 또는 all
+#     --tag TAG          빌드하지 않고 이 태그(VERSION 값, 예: 0.1.3)를 pull 해 띄운다. 롤백용. 대상은 쉼표 목록 또는 all
 #     --base COMMIT      changed 의 비교 기준 (기본: DEPLOYED_COMMIT 파일)
 #     --files-from PATH  git diff 대신 이 파일의 경로 목록으로 대상을 고른다 (매핑 확인용, --dry-run 과 함께)
 #     --dry-run          계획과 실행할 명령만 출력한다
 #
-# 빌드 배포: 토픽 → jar(Gradle 한 번) → 이미지(하나씩) · push(해시 · latest) → pull(해시) → up(플랫폼 먼저) → 설정만 바뀐 서비스 restart → DEPLOYED_COMMIT.
+# 빌드 배포: 토픽 → 레지스트리 확인(같은 태그를 덮어쓰지 않는다) → jar(Gradle 한 번) → 이미지(하나씩) · push(VERSION · latest) → pull(VERSION) → up(플랫폼 먼저) → 설정만 바뀐 서비스 restart → DEPLOYED_COMMIT.
+# 태그는 HEAD 의 루트 VERSION 이다 (.githooks/pre-commit 이 커밋마다 올린다).
 # 롤백(--tag): pull(그 태그) → up. 빌드 · 토픽 · DEPLOYED_COMMIT 은 건드리지 않는다.
 # 대상이 아닌 모듈은 지금 떠 있는 컨테이너의 태그를 그대로 쓴다. 레지스트리 로그인(docker login git.gijun.net)은 부르는 쪽이 해 둔다.
 # Jenkins 가 컨테이너 안에서 docker 를 부르므로 소스를 bind mount 하지 않는다. git archive 를 docker cp 로 넣고 jar 를 docker cp 로 꺼낸다.
@@ -29,6 +30,8 @@ CONFIG_REPO="platform/config-server/src/main/resources/config-repo/"
 BACKEND=(config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
 PLATFORM=(config-server discovery-server)
 CONFIG_CLIENTS=(api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
+
+VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
 
 die() { echo "deploy: $*" >&2; exit 1; }
 
@@ -56,7 +59,7 @@ done
 TARGET_SPEC="${TARGET_SPEC// /}"
 
 if [[ -n "$ROLLBACK_TAG" ]]; then
-    [[ "$ROLLBACK_TAG" =~ ^[0-9a-f]{7,40}$ ]] || die "--tag 는 커밋 해시다 (7~40자 소문자 16진수): $ROLLBACK_TAG. latest 로는 배포하지 않는다."
+    [[ "$ROLLBACK_TAG" =~ $VERSION_RE || "$ROLLBACK_TAG" =~ ^[0-9a-f]{7,40}$ ]] || die "--tag 는 VERSION 값(x.y.z)이다. VERSION 전에 올린 이미지는 커밋 해시(7~40자 소문자 16진수)로 준다: $ROLLBACK_TAG. latest 로는 배포하지 않는다."
     [[ -n "$TARGET_SPEC" && "$TARGET_SPEC" != "changed" ]] || die "--tag 에는 대상을 쉼표 목록이나 all 로 준다 (changed 는 쓸 수 없다)."
 fi
 [[ -n "$TARGET_SPEC" ]] || TARGET_SPEC="changed"
@@ -109,7 +112,7 @@ classify() {
         infra/kafka/*) TOPICS=1 ;;
         infra/db/*|infra/init-databases.sql) NOTICES+=("DB 스키마가 바뀌었다 ($f). 배포는 적용하지 않는다: bash infra/db/migrate.sh --env-file <env 파일> --network infra-net migrate (infra/db/README.md).") ;;
         deploy/docker-compose.yml) COMPOSE_CHANGED=1 ;;
-        deploy/*|dev|.env.dev.example|infra/dev/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
+        VERSION|.githooks/*|deploy/*|dev|.env.dev.example|infra/dev/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
         *) UNMAPPED+=("$f") ;;
     esac
 }
@@ -198,7 +201,8 @@ if [[ -n "$ROLLBACK_TAG" ]]; then
     NEW_TAG="$ROLLBACK_TAG"
 elif [[ ${#BUILD_LIST[@]} -gt 0 ]]; then
     [[ "$HAS_GIT" -eq 1 ]] || die "git checkout 이 아니다. 배포는 git archive 로 HEAD 를 빌드한다 (deploy/README.md)."
-    NEW_TAG="${HEAD_SHA:0:7}"
+    NEW_TAG="$(git -C "$ROOT" show HEAD:VERSION 2>/dev/null | tr -d '[:space:]' || true)"
+    [[ "$NEW_TAG" =~ $VERSION_RE ]] || die "HEAD 의 루트 VERSION 이 없거나 x.y.z 가 아니다: '$NEW_TAG'"
 fi
 
 yn() { if [[ "$1" -eq 1 ]]; then echo yes; else echo no; fi; }
@@ -225,7 +229,7 @@ if [[ "$NOTHING" -eq 0 ]]; then
         ENV_FILE="${ENV_FILE:-<env-file>}"
     fi
     if [[ ${#BUILD_LIST[@]} -gt 0 && -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]]; then
-        echo "경고: 커밋하지 않은 변경은 배포에 들어가지 않는다. HEAD ${HEAD_SHA:0:7} 를 빌드한다." >&2
+        echo "경고: 커밋하지 않은 변경은 배포에 들어가지 않는다. HEAD ${HEAD_SHA:0:7} (VERSION $NEW_TAG) 를 빌드한다." >&2
     fi
 fi
 
@@ -280,6 +284,35 @@ compose() {
     fi
 }
 
+registry_has() {
+    local out
+    if out="$(docker manifest inspect "$1" 2>&1 >/dev/null)"; then return 0; fi
+    if grep -qiE 'no such manifest|manifest unknown|not found' <<<"$out"; then return 1; fi
+    die "레지스트리에서 $1 를 확인하지 못했다: $out"
+}
+
+skip_pushed() {
+    local s ref rev keep=()
+    echo "== 레지스트리 확인: $(image_of '<module>'):$NEW_TAG"
+    for s in "${BUILD_LIST[@]}"; do
+        ref="$(image_of "$s"):$NEW_TAG"
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+            echo "+ docker manifest inspect $ref"
+            keep+=("$s")
+            continue
+        fi
+        if ! registry_has "$ref"; then
+            keep+=("$s")
+            continue
+        fi
+        docker pull -q "$ref" >/dev/null
+        rev="$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$ref")"
+        [[ "$rev" == "$HEAD_SHA" ]] || die "$ref 가 이미 레지스트리에 있다 (커밋 ${rev:0:7}). 덮어쓰지 않는다. VERSION 을 올린 커밋으로 다시 배포한다."
+        echo "알림: $ref 는 이 커밋(${HEAD_SHA:0:7})으로 이미 push 됐다. 다시 빌드하지 않는다."
+    done
+    BUILD_LIST=("${keep[@]}")
+}
+
 build_jars() {
     local tasks=() s cid
     for s in "${BUILD_LIST[@]}"; do tasks+=(":$(module_dir "$s" | tr '/' ':'):bootJar"); done
@@ -314,7 +347,7 @@ build_and_push() {
     echo "== 이미지 빌드 · push (하나씩): $(image_of '<module>'):$NEW_TAG · latest"
     for s in "${BUILD_LIST[@]}"; do
         image="$(image_of "$s")"
-        run docker build --build-arg "APP=$s" --label "org.opencontainers.image.revision=$HEAD_SHA" \
+        run docker build --build-arg "APP=$s" --label "org.opencontainers.image.revision=$HEAD_SHA" --label "org.opencontainers.image.version=$NEW_TAG" \
             -t "$image:$NEW_TAG" -t "$image:latest" -f "$ROOT/Dockerfile" "$ROOT"
         run docker push "$image:$NEW_TAG"
         run docker push "$image:latest"
@@ -331,6 +364,7 @@ else
         run bash "$ROOT/infra/kafka/create-topics.sh"
     fi
 
+    if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then skip_pushed; fi
     if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then
         build_jars
         build_and_push

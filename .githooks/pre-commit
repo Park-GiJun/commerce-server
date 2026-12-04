@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+root="$(git rev-parse --show-toplevel)"
+file="$root/VERSION"
+bump="${VERSION_BUMP:-patch}"
+case "$bump" in
+  patch | minor | major) ;;
+  none) exit 0 ;;
+  *) echo "VERSION_BUMP 는 patch, minor, major, none 중 하나다: $bump" >&2; exit 1 ;;
+esac
+current="$(tr -d '\r\n' < "$file")"
+if ! printf '%s' "$current" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+  echo "VERSION 형식이 잘못됐다: $current" >&2
+  exit 1
+fi
+next="$(printf '%s' "$current" | awk -F. -v bump="$bump" '{
+  if (bump == "major") printf "%d.0.0", $1 + 1
+  else if (bump == "minor") printf "%d.%d.0", $1, $2 + 1
+  else printf "%d.%d.%d", $1, $2, $3 + 1
+}')"
+printf '%s\n' "$next" > "$file"
+git add "$file"

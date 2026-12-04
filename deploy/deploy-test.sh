@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/deploy.sh 의 변경 → 대상 매핑과 롤백(--tag) 인자를 --dry-run 으로 확인한다. docker · 서버 · 레지스트리가 없어도 돈다.
+# deploy/deploy.sh 의 변경 → 대상 매핑, VERSION 태그, 롤백(--tag) 인자를 --dry-run 으로 확인한다. docker · 서버 · 레지스트리가 없어도 돈다.
 #   bash deploy/deploy-test.sh
 set -uo pipefail
 
@@ -11,7 +11,7 @@ trap 'rm -rf "$TMP"' EXIT
 ALL_BACKEND="config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service"
 CLIENTS="api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service"
 CONFIG_REPO="platform/config-server/src/main/resources/config-repo"
-HEAD_TAG="$(git -C "$ROOT" rev-parse --short=7 HEAD)"
+HEAD_TAG="$(git -C "$ROOT" show HEAD:VERSION | tr -d '[:space:]')"
 
 pass=0
 fail=0
@@ -62,6 +62,7 @@ check "마이그레이션" "" "" no no infra/db/order/V2__x.sql
 check "compose" "" "" no yes deploy/docker-compose.yml
 check "배포 스크립트 · Jenkinsfile" "" "" no no deploy/deploy.sh Jenkinsfile deploy/nginx/sub.gijun.net.conf deploy/.env.example
 check "개발 환경" "" "" no no dev .env.dev.example infra/dev/compose.yml infra/dev/postgres-init.sh
+check "VERSION · 훅" "" "" no no VERSION .githooks/pre-commit
 check "모르는 파일" "" "" no no some/odd/file.txt
 
 out="$(plan some/odd/file.txt)"
@@ -87,8 +88,10 @@ if has "bootJar" && has "docker push git.gijun.net/gijunpark/commerce-order-serv
     && ! has "up -d --wait"; then
     ok
 else
-    ng "[서비스 하나] jar 빌드 · 해시와 latest push · pull 이 없거나 플랫폼을 불필요하게 올린다"
+    ng "[서비스 하나] jar 빌드 · VERSION 과 latest push · pull 이 없거나 플랫폼을 불필요하게 올린다"
 fi
+if has "docker manifest inspect git.gijun.net/gijunpark/commerce-order-service:$HEAD_TAG"; then ok; else ng "[서비스 하나] push 전에 레지스트리에서 같은 태그를 확인해야 한다"; fi
+if has "org.opencontainers.image.version=$HEAD_TAG"; then ok; else ng "[서비스 하나] 이미지에 version 라벨이 없다"; fi
 if has "docker compose .*\(build\|push\)"; then ng "[서비스 하나] compose 로 빌드 · push 하면 안 된다"; else ok; fi
 
 out="$(plan "$CONFIG_REPO/order-service.yml")"
@@ -110,6 +113,13 @@ out="$(bash "$DEPLOY" --dry-run --tag abc1234 all 2>/dev/null)"
 expect "롤백 all" "$out" pull "$ALL_BACKEND"
 expect "롤백 all" "$out" build ""
 
+out="$(bash "$DEPLOY" --dry-run --tag 0.3.12 order-service 2>/dev/null)"
+expect "롤백 VERSION" "$out" tag "0.3.12"
+expect "롤백 VERSION" "$out" build ""
+if has "docker manifest inspect"; then ng "[롤백] 레지스트리 확인은 빌드할 때만 한다"; else ok; fi
+
+if bash "$DEPLOY" --dry-run --tag 0.3 all >/dev/null 2>&1; then ng "[롤백] x.y.z 가 아닌 버전은 받지 않는다"; else ok; fi
+if bash "$DEPLOY" --dry-run --tag v0.3.1 all >/dev/null 2>&1; then ng "[롤백] v 접두어는 받지 않는다"; else ok; fi
 if bash "$DEPLOY" --dry-run --tag abc1234 >/dev/null 2>&1; then ng "[롤백] 대상 없이는 실패해야 한다"; else ok; fi
 if bash "$DEPLOY" --dry-run --tag abc1234 changed >/dev/null 2>&1; then ng "[롤백] changed 와 함께 쓰면 실패해야 한다"; else ok; fi
 if bash "$DEPLOY" --dry-run --tag latest all >/dev/null 2>&1; then ng "[롤백] latest 로는 배포하지 않는다"; else ok; fi

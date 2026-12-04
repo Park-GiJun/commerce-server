@@ -3,17 +3,17 @@ package com.gijun.commerce.contracts
 object CommerceTopics {
     const val DLT_SUFFIX = ".DLT"
 
-    const val PRODUCT_PUBLISHED_V1 = "catalog.product.published.v1"
-    const val ORDER_PLACED_V1 = "order.order.placed.v1"
-    const val RESERVATION_RESERVED_V1 = "inventory.reservation.reserved.v1"
-    const val RESERVATION_REJECTED_V1 = "inventory.reservation.rejected.v1"
-    const val ORDER_CONFIRMED_V1 = "order.order.confirmed.v1"
-    const val PAYMENT_APPROVED_V1 = "payment.payment.approved.v1"
-    const val PAYMENT_DECLINED_V1 = "payment.payment.declined.v1"
-    const val ORDER_PAID_V1 = "order.order.paid.v1"
-    const val ORDER_CANCELLED_V1 = "order.order.cancelled.v1"
-    const val SHIPMENT_SHIPPED_V1 = "shipping.shipment.shipped.v1"
-    const val SHIPMENT_DELIVERED_V1 = "shipping.shipment.delivered.v1"
+    const val PRODUCT_PUBLISHED_V1 = "commerce.catalog.product.published.v1"
+    const val ORDER_PLACED_V1 = "commerce.order.order.placed.v1"
+    const val RESERVATION_RESERVED_V1 = "commerce.inventory.reservation.reserved.v1"
+    const val RESERVATION_REJECTED_V1 = "commerce.inventory.reservation.rejected.v1"
+    const val ORDER_CONFIRMED_V1 = "commerce.order.order.confirmed.v1"
+    const val PAYMENT_APPROVED_V1 = "commerce.payment.payment.approved.v1"
+    const val PAYMENT_DECLINED_V1 = "commerce.payment.payment.declined.v1"
+    const val ORDER_PAID_V1 = "commerce.order.order.paid.v1"
+    const val ORDER_CANCELLED_V1 = "commerce.order.order.cancelled.v1"
+    const val SHIPMENT_SHIPPED_V1 = "commerce.shipping.shipment.shipped.v1"
+    const val SHIPMENT_DELIVERED_V1 = "commerce.shipping.shipment.delivered.v1"
 
     val PARTITIONS: Map<String, Int> =
         mapOf(
@@ -45,5 +45,5 @@ object CommerceTopics {
     fun schemaVersionOf(topic: String): Int = requireVersioned(topic).groupValues[2].toInt()
 
     private fun requireVersioned(topic: String): MatchResult =
-        requireNotNull(VERSIONED.matchEntire(topic)) { "토픽 이름이 `<context>.<subject>.<event>.v<N>` 형식이 아니다: $topic" }
+        requireNotNull(VERSIONED.matchEntire(topic)) { "토픽 이름이 `commerce.<context>.<subject>.<event>.v<N>` 형식이 아니다: $topic" }
 }

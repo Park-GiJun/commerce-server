@@ -61,9 +61,9 @@ for spec in "${expected[@]}"; do
     read -r name partitions <<<"$spec"
     actual=$(kt --describe --topic "$name" | grep -o 'PartitionCount: *[0-9]*' | grep -o '[0-9]*$' || true)
     if [[ "$actual" == "$partitions" ]]; then
-        printf '  ok   %-42s %s\n' "$name" "$actual"
+        printf '  ok   %-52s %s\n' "$name" "$actual"
     else
-        printf '  FAIL %-42s 기대 %s, 실제 %s\n' "$name" "$partitions" "${actual:-없음}"
+        printf '  FAIL %-52s 기대 %s, 실제 %s\n' "$name" "$partitions" "${actual:-없음}"
         failed=1
     fi
 done

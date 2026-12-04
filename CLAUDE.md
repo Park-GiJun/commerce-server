@@ -63,7 +63,7 @@
 
 ## Kafka 규칙 (spring-kafka)
 
-- 토픽 이름은 `<context>.<subject>.<event>.v<N>`이고 상수는 `libs/contracts`의 `CommerceTopics`에 둔다. 계약 없이 리스너부터 만들지 않는다.
+- 토픽 이름은 `commerce.<context>.<subject>.<event>.v<N>`, 컨슈머 그룹은 `commerce-<svc>`다 (공유 브로커, ADR-0008). 상수는 `libs/contracts`의 `CommerceTopics`에 둔다. 계약 없이 리스너부터 만들지 않는다.
 - 메시지 key와 value는 `String`, value는 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. 호환 규칙: 필드 추가만 허용한다. 삭제 · 의미 변경은 `v{N+1}` 토픽.
 - **직렬화 · acks · idempotence 설정은 Config Server의 공통 yml(`config-repo/application.yml`) 한 곳에만 둔다.** 서비스별 yml에는 group-id만 둔다.
 - 파티션 키는 순서가 필요한 단위로 잡는다. 주문 흐름은 `orderId`, 상품은 `productId`. 토픽마다 F001 §7 표에 적는다.
@@ -123,6 +123,7 @@ commerce-server/
 ├─ services/<svc>             Gradle 모듈 하나 (domain은 패키지)
 ├─ libs/                      kernel · shared · contracts
 ├─ infra/                     init-databases.sql · db/<svc>/V*.sql · db/migrate.sh(Flyway, ADR-0007) · kafka/create-topics.sh · kafka/topics.txt(생성) · dev/compose.yml(로컬)
+├─ deploy/                    홈서버 배포: deploy.sh(빌드 · push · pull · up) · docker-compose.yml · nginx/ (ADR-0009). 루트 Dockerfile · Jenkinsfile
 ├─ dev                        로컬 개발 인프라 진입점 (`./dev up` · `down` · `reset`). env 예시는 `.env.dev.example`
 └─ docs/                      설계 정본
 ```
@@ -143,7 +144,7 @@ commerce-server/
 | `shipping-service` | 19622 | `commerce_shipping` | 배송 생성 · 출고 · 배송 완료 |
 
 - 패키지 루트는 `com.gijun.commerce.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `catalog`, `inventory`, `cart`, `order`, `payment`, `shipping`).
-- 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 접두사는 서비스 context 이름.
+- 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 `commerce.`, 컨슈머 그룹 `commerce-`, 컨테이너 · 이미지 `commerce-` (ADR-0008 · ADR-0009).
 - 로컬 dev 인프라: Postgres `127.0.0.1:25432`, Kafka `127.0.0.1:29092` (trading-server의 15432 · 19092와 겹치지 않는다).
 
 ## 서비스 내부 구조 (헥사고날 + CQRS)
@@ -193,7 +194,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - **기동 순서**: `config-server` · `discovery-server` → gateway · 서비스.
 - `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다. WebFlux · 코루틴 규칙은 gateway와 `services/`에 적용한다.
 - 시크릿은 `config-repo/`에 두지 않는다. 값은 `${ENV}` 자리표시자로 적는다.
-- 배포(홈서버 · compose · Jenkins)는 아직 없다. 정하면 ADR로 적는다 (M0).
+- **배포는 홈서버 compose 프로젝트 `commerce`다** (ADR-0009, `deploy/README.md`). Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 커밋 해시 · `latest`로 push하고 **해시 태그로 pull해 띄운다**. 롤백은 `--tag <해시>`. 공개 주소는 `sub.gijun.net` → gateway `127.0.0.1:19601`.
 
 ## 리뷰 체크리스트 (Claude가 리뷰할 때)
 

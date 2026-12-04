@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# deploy/deploy.sh 의 변경 → 대상 매핑과 롤백(--tag) 인자를 --dry-run 으로 확인한다. docker · 서버 · 레지스트리가 없어도 돈다.
+#   bash deploy/deploy-test.sh
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEPLOY="$ROOT/deploy/deploy.sh"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+ALL_BACKEND="config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service"
+CLIENTS="api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service"
+CONFIG_REPO="platform/config-server/src/main/resources/config-repo"
+HEAD_TAG="$(git -C "$ROOT" rev-parse --short=7 HEAD)"
+
+pass=0
+fail=0
+
+has() { grep -q -- "$1" <<<"$out"; }
+ok() { pass=$((pass + 1)); }
+ng() { fail=$((fail + 1)); echo "FAIL $*"; }
+
+plan() {
+    printf '%s\n' "$@" >"$TMP/files"
+    bash "$DEPLOY" --dry-run --files-from "$TMP/files" changed 2>"$TMP/err"
+}
+
+expect() {
+    local name="$1" out="$2" key="$3" want="$4" got
+    got="$(printf '%s\n' "$out" | sed -n "s/^plan\.$key=//p")"
+    if [[ "$got" == "$want" ]]; then ok; else ng "[$name] $key: 기대 '$want', 실제 '$got'"; fi
+}
+
+check() {
+    local name="$1" build="$2" restart="$3" topics="$4" compose="$5"
+    shift 5
+    local out
+    out="$(plan "$@")"
+    expect "$name" "$out" build "$build"
+    expect "$name" "$out" pull "$build"
+    expect "$name" "$out" restart "$restart"
+    expect "$name" "$out" topics "$topics"
+    expect "$name" "$out" compose "$compose"
+    if [[ -n "$build" ]]; then expect "$name" "$out" tag "$HEAD_TAG"; else expect "$name" "$out" tag ""; fi
+}
+
+check "문서만" "" "" no no docs/design/F001-core-commerce-loop.md README.md
+check "서비스 하나" "order-service" "" no no services/order-service/src/main/kotlin/A.kt
+check "서비스 둘 · 순서는 고정" "user-service cart-service" "" no no services/cart-service/build.gradle.kts services/user-service/src/A.kt
+check "플랫폼" "api-gateway" "" no no platform/api-gateway/src/main/kotlin/A.kt
+check "libs" "$ALL_BACKEND" "" no no libs/shared/src/main/kotlin/A.kt
+check "build-logic" "$ALL_BACKEND" "" no no build-logic/src/main/kotlin/commerce.kotlin.gradle.kts
+check "버전 카탈로그" "$ALL_BACKEND" "" no no gradle/libs.versions.toml
+check "루트 gradle" "$ALL_BACKEND" "" no no settings.gradle.kts
+check "gradle.properties" "$ALL_BACKEND" "" no no gradle.properties
+check "Dockerfile" "$ALL_BACKEND" "" no no Dockerfile
+check "서비스 설정" "config-server" "payment-service" no no "$CONFIG_REPO/payment-service.yml"
+check "공통 설정" "config-server" "$CLIENTS" no no "$CONFIG_REPO/application.yml"
+check "공통 설정 + 서비스 코드" "config-server user-service" "api-gateway catalog-service inventory-service cart-service order-service payment-service shipping-service" no no "$CONFIG_REPO/application.yml" services/user-service/src/A.kt
+check "토픽" "" "" yes no infra/kafka/topics.txt
+check "마이그레이션" "" "" no no infra/db/order/V2__x.sql
+check "compose" "" "" no yes deploy/docker-compose.yml
+check "배포 스크립트 · Jenkinsfile" "" "" no no deploy/deploy.sh Jenkinsfile deploy/nginx/sub.gijun.net.conf deploy/.env.example
+check "개발 환경" "" "" no no dev .env.dev.example infra/dev/compose.yml infra/dev/postgres-init.sh
+check "모르는 파일" "" "" no no some/odd/file.txt
+
+out="$(plan some/odd/file.txt)"
+if grep -q "some/odd/file.txt" "$TMP/err"; then ok; else ng "[모르는 파일] 경고가 없다"; fi
+out="$(plan infra/db/order/V2__x.sql)"
+if has "migrate.sh"; then ok; else ng "[마이그레이션] 알림이 없다"; fi
+
+out="$(bash "$DEPLOY" --dry-run "order-service,api-gateway" 2>/dev/null)"
+expect "쉼표 목록" "$out" build "api-gateway order-service"
+if has "DEPLOYED_COMMIT"; then ng "[쉼표 목록] DEPLOYED_COMMIT 을 갱신하면 안 된다"; else ok; fi
+
+out="$(bash "$DEPLOY" --dry-run all 2>/dev/null)"
+expect "all" "$out" build "$ALL_BACKEND"
+expect "all" "$out" pull "$ALL_BACKEND"
+expect "all" "$out" topics "yes"
+if has "DEPLOYED_COMMIT"; then ok; else ng "[all] DEPLOYED_COMMIT 갱신이 없다"; fi
+
+if bash "$DEPLOY" --dry-run "nope-service" >/dev/null 2>&1; then ng "[모르는 대상] 실패해야 한다"; else ok; fi
+
+out="$(plan services/order-service/src/A.kt)"
+if has "bootJar" && has "docker push git.gijun.net/gijunpark/commerce-order-service:$HEAD_TAG" \
+    && has "docker push git.gijun.net/gijunpark/commerce-order-service:latest" && has "pull order-service" \
+    && ! has "up -d --wait"; then
+    ok
+else
+    ng "[서비스 하나] jar 빌드 · 해시와 latest push · pull 이 없거나 플랫폼을 불필요하게 올린다"
+fi
+if has "docker compose .*\(build\|push\)"; then ng "[서비스 하나] compose 로 빌드 · push 하면 안 된다"; else ok; fi
+
+out="$(plan "$CONFIG_REPO/order-service.yml")"
+if has "up -d --wait config-server discovery-server" && has "restart order-service"; then
+    ok
+else
+    ng "[서비스 설정] config-server 를 먼저 올리고 order-service 를 재기동해야 한다"
+fi
+
+out="$(bash "$DEPLOY" --dry-run --tag abc1234 "order-service,payment-service" 2>/dev/null)"
+expect "롤백" "$out" build ""
+expect "롤백" "$out" pull "order-service payment-service"
+expect "롤백" "$out" tag "abc1234"
+expect "롤백" "$out" topics "no"
+if has "bootJar" || has "docker push" || has "DEPLOYED_COMMIT"; then ng "[롤백] 빌드 · push · DEPLOYED_COMMIT 갱신을 하면 안 된다"; else ok; fi
+if has "deploy.tags order-service=abc1234" && has "deploy.tags user-service=<running>"; then ok; else ng "[롤백] 대상은 지정 태그, 나머지는 떠 있는 태그여야 한다"; fi
+
+out="$(bash "$DEPLOY" --dry-run --tag abc1234 all 2>/dev/null)"
+expect "롤백 all" "$out" pull "$ALL_BACKEND"
+expect "롤백 all" "$out" build ""
+
+if bash "$DEPLOY" --dry-run --tag abc1234 >/dev/null 2>&1; then ng "[롤백] 대상 없이는 실패해야 한다"; else ok; fi
+if bash "$DEPLOY" --dry-run --tag abc1234 changed >/dev/null 2>&1; then ng "[롤백] changed 와 함께 쓰면 실패해야 한다"; else ok; fi
+if bash "$DEPLOY" --dry-run --tag latest all >/dev/null 2>&1; then ng "[롤백] latest 로는 배포하지 않는다"; else ok; fi
+if bash "$DEPLOY" --dry-run --tag abc1234 topics >/dev/null 2>&1; then ng "[롤백] topics 는 대상이 아니다"; else ok; fi
+
+echo "통과 $pass · 실패 $fail"
+[[ "$fail" -eq 0 ]]

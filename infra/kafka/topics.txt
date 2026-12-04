@@ -1,25 +1,25 @@
 # libs/contracts 의 CommerceTopics 에서 만든 파일이다. 손으로 고치지 않는다.
 # 다시 만들기: ./gradlew :libs:contracts:generateTopics
 # 형식: <토픽> <파티션 수>. 토픽마다 DLT 를 원본과 같은 파티션 수로 둔다. infra/kafka/create-topics.sh 가 읽는다.
-catalog.product.published.v1 3
-catalog.product.published.v1.DLT 3
-order.order.placed.v1 6
-order.order.placed.v1.DLT 6
-inventory.reservation.reserved.v1 6
-inventory.reservation.reserved.v1.DLT 6
-inventory.reservation.rejected.v1 6
-inventory.reservation.rejected.v1.DLT 6
-order.order.confirmed.v1 6
-order.order.confirmed.v1.DLT 6
-payment.payment.approved.v1 6
-payment.payment.approved.v1.DLT 6
-payment.payment.declined.v1 6
-payment.payment.declined.v1.DLT 6
-order.order.paid.v1 6
-order.order.paid.v1.DLT 6
-order.order.cancelled.v1 6
-order.order.cancelled.v1.DLT 6
-shipping.shipment.shipped.v1 6
-shipping.shipment.shipped.v1.DLT 6
-shipping.shipment.delivered.v1 6
-shipping.shipment.delivered.v1.DLT 6
+commerce.catalog.product.published.v1 3
+commerce.catalog.product.published.v1.DLT 3
+commerce.order.order.placed.v1 6
+commerce.order.order.placed.v1.DLT 6
+commerce.inventory.reservation.reserved.v1 6
+commerce.inventory.reservation.reserved.v1.DLT 6
+commerce.inventory.reservation.rejected.v1 6
+commerce.inventory.reservation.rejected.v1.DLT 6
+commerce.order.order.confirmed.v1 6
+commerce.order.order.confirmed.v1.DLT 6
+commerce.payment.payment.approved.v1 6
+commerce.payment.payment.approved.v1.DLT 6
+commerce.payment.payment.declined.v1 6
+commerce.payment.payment.declined.v1.DLT 6
+commerce.order.order.paid.v1 6
+commerce.order.order.paid.v1.DLT 6
+commerce.order.order.cancelled.v1 6
+commerce.order.order.cancelled.v1.DLT 6
+commerce.shipping.shipment.shipped.v1 6
+commerce.shipping.shipment.shipped.v1.DLT 6
+commerce.shipping.shipment.delivered.v1 6
+commerce.shipping.shipment.delivered.v1.DLT 6

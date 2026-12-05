@@ -31,6 +31,7 @@
 - 서비스마다 연결 둘: `commerce.db.url`(primary)과 `commerce.db.read-url`(replica). config-repo는 `read-url`을 `<SVC>_DB_READ`, 없으면 `<SVC>_DB`로 만든다. compose도 `<SVC>_DB_READ`가 비면 `<SVC>_DB`를 넘긴다.
 - `read-url`이 없거나 `url`과 같으면 풀을 따로 만들지 않고 `query { }`도 primary를 읽기 전용 트랜잭션으로 읽는다. 로컬 · 테스트는 이렇게 하나로 돈다.
 - replica 풀은 세션 옵션 `default_transaction_read_only=on`으로 연다. 트랜잭션 표시를 잘못 해도 replica 쪽에서 쓰기가 섞이면 곧바로 실패한다.
+- **replica에는 읽기 · 쓰기 트랜잭션을 한 번도 열지 않는다.** hot standby는 `BEGIN READ WRITE`(`SET TRANSACTION READ WRITE`) 자체를 `cannot set transaction read-write mode during recovery`로 거부한다. 기동 때 메타데이터를 미리 읽는 트랜잭션도 replica에서는 읽기 전용으로 연다. 일반 PostgreSQL에 `default_transaction_read_only=on`을 건 것으로는 이 차이가 드러나지 않으므로, 테스트는 `pg_basebackup -R`로 만든 진짜 standby(`postgres:18`, Testcontainers)에 붙여 본다 (`HotStandbyReplicaTest`, Docker가 없으면 건너뛴다).
 - replica 문장에는 `statement_timeout`을 건다 (`commerce.db.read-statement-timeout`, 10s, 초 단위). Exposed는 문장마다 트랜잭션의 `queryTimeout`으로 `SET STATEMENT_TIMEOUT`을 보내므로 연결 옵션이 아니라 replica `R2dbcDatabase`의 `defaultQueryTimeout`으로 건다. primary는 0(제한 없음) 그대로다.
 - 풀 크기는 `pool-size` 5 · `read-pool-size` 5 (`config-repo/application.yml`). primary는 7 × 5 = 35로 줄고, replica에 35가 생긴다.
 - 풀 지표는 primary `name=commerce`, replica `name=commerce-read`다.

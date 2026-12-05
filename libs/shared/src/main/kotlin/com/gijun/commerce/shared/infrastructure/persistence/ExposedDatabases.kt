@@ -40,6 +40,7 @@ object ExposedDatabases {
     fun connect(
         connectionFactory: ConnectionFactory,
         queryTimeoutSeconds: Int = NO_QUERY_TIMEOUT,
+        readOnly: Boolean = false,
     ): R2dbcDatabase =
         R2dbcDatabase
             .connect(
@@ -50,11 +51,14 @@ object ExposedDatabases {
                         defaultMaxAttempts = SINGLE_ATTEMPT
                         defaultQueryTimeout = queryTimeoutSeconds
                     },
-            ).also(::loadMetadata)
+            ).also { loadMetadata(it, readOnly) }
 
-    private fun loadMetadata(database: R2dbcDatabase) {
+    private fun loadMetadata(
+        database: R2dbcDatabase,
+        readOnly: Boolean,
+    ) {
         runBlocking {
-            suspendTransaction(db = database) {
+            suspendTransaction(db = database, readOnly = readOnly) {
                 database.identifierManager
                 database.version
             }

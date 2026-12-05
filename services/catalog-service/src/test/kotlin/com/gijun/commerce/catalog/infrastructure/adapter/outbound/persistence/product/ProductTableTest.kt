@@ -1,6 +1,10 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -28,8 +32,12 @@ class ProductTableTest :
             statement: InsertStatement<*>,
             productId: String = "P0001",
             price: Long = 12_000,
+            categoryId: String = LEAF,
+            categoryDepth: Short = 3,
         ) {
             statement[this.productId] = productId
+            statement[this.categoryId] = categoryId
+            statement[this.categoryDepth] = categoryDepth
             statement[name] = "머그컵"
             statement[description] = "350ml 세라믹"
             statement[this.price] = price
@@ -42,11 +50,14 @@ class ProductTableTest :
 
         test("넣은 DRAFT 상품을 읽으면 값이 그대로이고 공개 시각이 없다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 val row = db.find("P0001")
 
                 row[ProductTable.productId] shouldBe "P0001"
+                row[ProductTable.categoryId] shouldBe LEAF
+                row[ProductTable.categoryDepth] shouldBe 3.toShort()
                 row[ProductTable.name] shouldBe "머그컵"
                 row[ProductTable.description] shouldBe "350ml 세라믹"
                 row[ProductTable.price] shouldBe 12_000L
@@ -58,6 +69,7 @@ class ProductTableTest :
 
         test("공개하면 상태와 공개 시각이 함께 바뀐다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 db.transactions.write {
@@ -75,6 +87,7 @@ class ProductTableTest :
 
         test("같은 상품 번호는 pk_product 로 한 번만 들어간다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 db.violationOf { ProductTable.insert { draft(it) } } shouldBe "pk_product"
@@ -83,6 +96,7 @@ class ProductTableTest :
 
         test("P 와 네 자리 이상 숫자가 아닌 상품 번호는 chk_product_product_id 로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 listOf("P001", "p0001", "X0001", "P00A1").forEach { id ->
                     db.violationOf { ProductTable.insert { draft(it, productId = id) } } shouldBe "chk_product_product_id"
                 }
@@ -91,6 +105,7 @@ class ProductTableTest :
 
         test("가격이 0 이하면 chk_product_price 로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 listOf(0L, -1L).forEach { price ->
                     db.violationOf { ProductTable.insert { draft(it, price = price) } } shouldBe "chk_product_price"
                 }
@@ -99,6 +114,7 @@ class ProductTableTest :
 
         test("이름이 비어 있으면 chk_product_name 으로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.violationOf {
                     ProductTable.insert {
                         draft(it)
@@ -110,6 +126,7 @@ class ProductTableTest :
 
         test("공개 시각 없이 PUBLISHED 로 바꾸면 chk_product_published_at 으로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 db.violationOf {
@@ -120,6 +137,7 @@ class ProductTableTest :
 
         test("DRAFT 에 공개 시각이 있으면 chk_product_published_at 으로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 db.violationOf {
@@ -130,6 +148,7 @@ class ProductTableTest :
 
         test("공개 시각이 등록 시각보다 이르면 chk_product_published_order 로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 db.violationOf {
@@ -143,11 +162,41 @@ class ProductTableTest :
 
         test("목록에 없는 상태 문자열은 chk_product_status 로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
                 db.transactions.write { ProductTable.insert { draft(it) } }
 
                 db.violationOf {
                     RawProductTable.update({ RawProductTable.productId eq "P0001" }) { it[RawProductTable.status] = "HIDDEN" }
                 } shouldBe "chk_product_status"
+            }
+        }
+
+        test("소분류가 아닌 분류에 붙이면 fk_product_category 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                listOf(TOP, MIDDLE).forEach { id ->
+                    db.violationOf { ProductTable.insert { draft(it, categoryId = id) } } shouldBe "fk_product_category"
+                }
+            }
+        }
+
+        test("분류 깊이를 3 이 아니게 적으면 chk_product_category_depth 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.violationOf { ProductTable.insert { draft(it, categoryId = TOP, categoryDepth = 1) } } shouldBe
+                    "chk_product_category_depth"
+                db.violationOf { ProductTable.insert { draft(it, categoryId = MIDDLE, categoryDepth = 2) } } shouldBe
+                    "chk_product_category_depth"
+            }
+        }
+
+        test("없는 분류에 붙이면 fk_product_category 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.violationOf { ProductTable.insert { draft(it, categoryId = "C9999") } } shouldBe "fk_product_category"
             }
         }
     })

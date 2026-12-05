@@ -5,6 +5,7 @@ import io.r2dbc.pool.ConnectionPoolConfiguration
 import io.r2dbc.spi.ConnectionFactories
 import io.r2dbc.spi.ConnectionFactory
 import io.r2dbc.spi.ConnectionFactoryOptions
+import io.r2dbc.spi.Option
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
@@ -17,14 +18,16 @@ object ExposedDatabases {
         username: String,
         password: String,
         maxSize: Int,
+        sessionOptions: Map<String, String> = emptyMap(),
     ): ConnectionPool {
-        val options =
+        val builder =
             ConnectionFactoryOptions
                 .parse(url)
                 .mutate()
                 .option(ConnectionFactoryOptions.USER, username)
                 .option(ConnectionFactoryOptions.PASSWORD, password)
-                .build()
+        if (sessionOptions.isNotEmpty()) builder.option(SESSION_OPTIONS, sessionOptions)
+        val options = builder.build()
         return ConnectionPool(
             ConnectionPoolConfiguration
                 .builder(ConnectionFactories.get(options))
@@ -34,7 +37,10 @@ object ExposedDatabases {
         )
     }
 
-    fun connect(connectionFactory: ConnectionFactory): R2dbcDatabase =
+    fun connect(
+        connectionFactory: ConnectionFactory,
+        queryTimeoutSeconds: Int = NO_QUERY_TIMEOUT,
+    ): R2dbcDatabase =
         R2dbcDatabase
             .connect(
                 connectionFactory = connectionFactory,
@@ -42,6 +48,7 @@ object ExposedDatabases {
                     R2dbcDatabaseConfig {
                         explicitDialect = PostgreSQLDialect()
                         defaultMaxAttempts = SINGLE_ATTEMPT
+                        defaultQueryTimeout = queryTimeoutSeconds
                     },
             ).also(::loadMetadata)
 
@@ -54,6 +61,8 @@ object ExposedDatabases {
         }
     }
 
+    private val SESSION_OPTIONS: Option<Map<String, String>> = Option.valueOf("options")
     private const val INITIAL_POOL_SIZE = 1
     private const val SINGLE_ATTEMPT = 1
+    private const val NO_QUERY_TIMEOUT = 0
 }

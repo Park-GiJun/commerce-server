@@ -79,7 +79,10 @@
 DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 엔티티 클래스, `@Transactional`은 쓰지 않는다.
 
 - **표 정의는 `object <Agg>Table : Table("표이름")`** 로 쓰고 `infrastructure/adapter/outbound/persistence/<aggregate>/`에 둔다. `IdTable` · `Entity`(DAO)는 쓰지 않는다. `toModel(row)`과 `assign(statement, model)`을 같은 곳에 둔다.
-- **트랜잭션은 application 핸들러가 `TransactionPort`로 연다.** 명령은 `write { }`, 조회는 `read { }`. 어댑터는 트랜잭션을 열지 않는다.
+- **트랜잭션은 application 핸들러가 `TransactionPort`로 연다.** 어댑터는 트랜잭션을 열지 않는다 (ADR-0010).
+  - `write { }`: 명령. primary.
+  - `read { }`: primary를 읽기 전용으로. 명령 처리 안의 조회(검증 · 잠금 · 차감 전 읽기), 쓰고 바로 읽기(생성 직후 응답 · 사가 단계 · outbox relay)는 여기다.
+  - `query { }`: **QueryHandler의 조회 API만** 쓴다. 읽기 replica로 가고 수 ms~ 늦을 수 있다. CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다.
 - Exposed 트랜잭션 재시도는 **1회로 고정**한다.
 - 기동 시 DB 메타데이터를 미리 읽는다. DB가 없으면 부팅이 실패하는 것이 정상이다.
 - Exposed가 요구하는 코루틴 버전이 Boot BOM보다 높다. 루트 빌드에서 `kotlin-coroutines.version`을 덮어쓴다.
@@ -211,7 +214,8 @@ services/<svc>/   com.gijun.commerce.<svc>/
 7. 이벤트 계약에서 필드 삭제 · 의미 변경이 있는가 (→ 새 버전 토픽)
 8. 서비스가 JWT를 직접 검증하는가, 카드 번호 전체를 저장 · 로그하는가
 9. 시크릿, API 키가 들어갔는가
-10. WebAdapter 이름의 노출 대상(`Admin` · `Internal`)과 command/query가 경로 · 의존하는 UseCase와 맞는가
+10. `query { }`(replica)를 명령 처리 · 리스너 · "쓰고 바로 읽기"에서 부르는가, 조회 API가 `query { }` 대신 `write { }`로 primary를 잡는가
+11. WebAdapter 이름의 노출 대상(`Admin` · `Internal`)과 command/query가 경로 · 의존하는 UseCase와 맞는가
 
 ## 문서 규칙
 

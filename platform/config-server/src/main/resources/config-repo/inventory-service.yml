@@ -15,5 +15,6 @@ spring:
 commerce:
   db:
     url: r2dbc:postgresql://${INVENTORY_DB}
+    read-url: r2dbc:postgresql://${INVENTORY_DB_READ:${INVENTORY_DB}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}

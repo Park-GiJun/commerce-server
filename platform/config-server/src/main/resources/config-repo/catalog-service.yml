@@ -15,5 +15,6 @@ spring:
 commerce:
   db:
     url: r2dbc:postgresql://${CATALOG_DB}
+    read-url: r2dbc:postgresql://${CATALOG_DB_READ:${CATALOG_DB}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}

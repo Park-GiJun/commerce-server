@@ -26,6 +26,8 @@ private object NoTransactions : TransactionPort {
     override suspend fun <T> write(block: suspend () -> T): T = block()
 
     override suspend fun <T> read(block: suspend () -> T): T = block()
+
+    override suspend fun <T> query(block: suspend () -> T): T = block()
 }
 
 class CommerceOutboxAutoConfigurationTest :

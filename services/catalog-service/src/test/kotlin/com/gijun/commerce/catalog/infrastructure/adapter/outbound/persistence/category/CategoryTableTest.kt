@@ -163,6 +163,20 @@ class CategoryTableTest :
             }
         }
 
+        test("이름 앞뒤에 공백이 있으면 chk_category_name_trimmed 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                listOf(" 의류", "의류 ", "\t의류", "의류\n", "의류\r\n").forEach { name ->
+                    db.violationOf { CategoryTable.insert { active(it, TOP, 1, null, name) } } shouldBe "chk_category_name_trimmed"
+                }
+            }
+        }
+
+        test("이름 가운데의 공백은 받는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.violationOf { CategoryTable.insert { active(it, TOP, 1, null, "생활 용품") } } shouldBe null
+            }
+        }
+
         test("비활성화하면 상태와 비활성 시각이 함께 바뀐다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()

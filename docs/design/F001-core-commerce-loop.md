@@ -143,7 +143,7 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 
 - 같은 상위 분류 아래에서 이름이 겹치지 않는다. 비활성 분류도 이름을 차지한다.
 - 대분류는 `parent_id`가 NULL이라 보통 UNIQUE로는 겹침을 막지 못한다. 부분 UNIQUE 인덱스 두 개로 나눈다: (`parent_id`, `name`) `WHERE parent_id IS NOT NULL`, (`name`) `WHERE parent_id IS NULL`. `NULLS NOT DISTINCT`(PostgreSQL 15+)는 테스트용 embedded-postgres 버전에 따라 없을 수 있어 쓰지 않는다.
-- 이름은 앞뒤 공백을 지운 값으로 저장하고 비교한다 (`CategoryName`).
+- 이름은 앞뒤 공백을 지운 값으로 저장하고 비교한다 (`CategoryName`). DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 앱만 지우면 공백만 다른 형제 이름을 부분 UNIQUE 인덱스가 막지 못하기 때문이다.
 
 **상태를 보는 규칙과 동시성**
 

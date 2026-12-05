@@ -42,4 +42,5 @@
 - 깊이 범위와 짝 CHECK를 나눴다. CHECK는 이름 순으로 검사되므로 깊이가 범위 밖이면 `chk_category_depth` 가 먼저 걸린다.
 - 단계 1처럼 표 정의까지만 만들었다: `CategoryStatus`, `CategoryTable`, `ProductTable` 의 `categoryId` · `categoryDepth`. `CategoryModel` · VO · `toModel` / `assign` 은 M1-01 이후.
 - 테스트 시드 `CategoryFixtures`(대 `C0001` · 중 `C0002` · 소 `C0003`)를 두고 `ProductTableTest` 의 기존 케이스가 소분류 `C0003` 에 상품을 붙이게 고쳤다.
-- 확인: `./gradlew :services:catalog-service:spotlessCheck :services:catalog-service:build` 통과(`CategoryTableTest` 17개, `ProductTableTest` 13개, `CatalogArchitectureTest` 22개). 로컬 `./dev up` 은 docker 데몬이 꺼져 있어 하지 못했다. 홈서버 DB에는 적용하지 않았다.
+- 확인: `./gradlew :services:catalog-service:spotlessCheck :services:catalog-service:build` 통과(`CategoryTableTest` 17개 → V4 뒤 19개, `ProductTableTest` 13개, `CatalogArchitectureTest` 22개). 로컬 `./dev up` 은 docker 데몬이 꺼져 있어 하지 못했다. 홈서버 DB에는 적용하지 않았다.
+- 이어서 `V4__category_name_trimmed.sql` 로 `chk_category_name_trimmed`(`name = btrim(name, E' \t\n\r\f\x0B')`)를 더했다. V3 은 고치지 않았다. 공백만 다른 형제 이름을 부분 UNIQUE 인덱스가 막게 하려는 것이다 (F001 §5.2).

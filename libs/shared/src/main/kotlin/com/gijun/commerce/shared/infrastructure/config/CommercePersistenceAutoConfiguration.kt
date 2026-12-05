@@ -5,6 +5,7 @@ import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import com.gijun.commerce.shared.infrastructure.metrics.ConnectionPoolMeterBinder
 import com.gijun.commerce.shared.infrastructure.persistence.ExposedDatabases
 import com.gijun.commerce.shared.infrastructure.persistence.ExposedTransactionAdapter
+import com.gijun.commerce.shared.infrastructure.persistence.ReplicaDatabase
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxAppender
 import com.gijun.commerce.shared.infrastructure.persistence.processedevent.ProcessedEventPersistenceAdapter
 import io.micrometer.core.instrument.binder.MeterBinder
@@ -29,8 +30,27 @@ class CommercePersistenceAutoConfiguration {
     @Bean(destroyMethod = "")
     fun commerceR2dbcDatabase(pool: ConnectionPool): R2dbcDatabase = ExposedDatabases.connect(pool)
 
+    @Bean(destroyMethod = "close")
+    fun commerceReplicaDatabase(
+        properties: CommerceDbProperties,
+        database: R2dbcDatabase,
+    ): ReplicaDatabase {
+        val url = properties.replicaUrl ?: return ReplicaDatabase.sameAs(database)
+        return ReplicaDatabase.connect(
+            primary = database,
+            url = url,
+            username = properties.username,
+            password = properties.password,
+            poolSize = properties.readPoolSize,
+            statementTimeout = properties.readStatementTimeout,
+        )
+    }
+
     @Bean
-    fun transactionPort(database: R2dbcDatabase): TransactionPort = ExposedTransactionAdapter(database)
+    fun transactionPort(
+        database: R2dbcDatabase,
+        replica: ReplicaDatabase,
+    ): TransactionPort = ExposedTransactionAdapter(database, replica.database)
 
     @Bean
     fun outboxAppender(): OutboxAppender = OutboxAppender()
@@ -47,9 +67,14 @@ class CommercePersistenceAutoConfiguration {
     class PoolMetrics {
         @Bean
         fun commerceConnectionPoolMetrics(pool: ConnectionPool): ConnectionPoolMeterBinder = ConnectionPoolMeterBinder(pool, POOL_NAME)
+
+        @Bean
+        fun commerceReadConnectionPoolMetrics(replica: ReplicaDatabase): MeterBinder =
+            MeterBinder { registry -> replica.pool?.let { ConnectionPoolMeterBinder(it, READ_POOL_NAME).bindTo(registry) } }
     }
 
     private companion object {
         const val POOL_NAME = "commerce"
+        const val READ_POOL_NAME = "commerce-read"
     }
 }

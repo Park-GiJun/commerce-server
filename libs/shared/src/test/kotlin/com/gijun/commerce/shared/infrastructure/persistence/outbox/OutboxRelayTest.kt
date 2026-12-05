@@ -29,6 +29,8 @@ private class FailingWrites(
     override suspend fun <T> write(block: suspend () -> T): T = error("DB 쓰기 실패")
 
     override suspend fun <T> read(block: suspend () -> T): T = delegate.read(block)
+
+    override suspend fun <T> query(block: suspend () -> T): T = delegate.query(block)
 }
 
 class OutboxRelayTest :

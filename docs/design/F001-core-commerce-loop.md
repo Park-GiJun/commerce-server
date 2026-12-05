@@ -75,6 +75,7 @@
 | 배송 | `shipment` | 결제된 주문 하나의 배송 |
 | 출고 | `ship` | `READY` → `SHIPPED`. 송장 번호가 붙는다 |
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
+| 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
 **값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7).
 
@@ -252,38 +253,47 @@ stateDiagram-v2
 
 인증이 필요한 요청은 gateway가 JWT를 검증하고 `X-User-Id`를 넣는다. `/api/admin/**`은 gateway가 토큰의 `scope`에 `ADMIN`이 있을 때만 통과시킨다 (ADR-0004). 버전은 헤더 `X-API-Version`(없으면 1, ADR-0006). 쓰기 요청 중 재시도가 돈 · 재고를 바꾸는 것은 `Idempotency-Key` 헤더가 필수다.
 
-| 메서드 · 경로 | 서비스 | 인증 | 응답 |
+엔드포인트는 노출 대상에 따라 세 표로 나눈다: 공개 · 관리자 · 서비스 내부. WebAdapter 칸은 그 엔드포인트를 받는 어댑터다. 이름은 `<Agg>[Admin|Internal]{Command|Query}WebAdapter`이고 한 어댑터는 경로 접두어 하나를 가지므로, 같은 애그리거트라도 접두어가 다르면 어댑터가 갈린다.
+
+**공개 API**: gateway를 지난다. 인증은 없음 또는 회원이다.
+
+| 메서드 · 경로 | 서비스 | 인증 | WebAdapter | 응답 |
+|---|---|---|---|---|
+| `POST /api/auth/signup` | user | 없음 | `AuthCommandWebAdapter` | 201 `userId` |
+| `POST /api/auth/login` | user | 없음 | `AuthCommandWebAdapter` | 200 `accessToken` |
+| `GET /api/users/me` | user | 회원 | `UserQueryWebAdapter` | 200 |
+| `GET /api/products?categoryId=` · `GET /api/products/{productId}` | catalog | 없음 | `ProductQueryWebAdapter` | 200 (`PUBLISHED`만). `categoryId`를 주면 그 아래 활성 소분류의 상품까지. 응답에 `categoryId` |
+| `GET /api/categories` | catalog | 없음 | `CategoryQueryWebAdapter` | 200 활성 분류의 나무 |
+| `GET /api/carts/me` | cart | 회원 | `CartQueryWebAdapter` | 200 줄 · 사본 가격 합 |
+| `PUT /api/carts/me/lines/{productId}` | cart | 회원 | `CartCommandWebAdapter` | 200 (수량을 정한다) |
+| `DELETE /api/carts/me/lines/{productId}` | cart | 회원 | `CartCommandWebAdapter` | 204 |
+| `POST /api/orders` (`Idempotency-Key`) | order | 회원 | `OrderCommandWebAdapter` | 202 `orderId` · `PENDING` |
+| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | order | 회원 | `OrderQueryWebAdapter` | 200 (자기 주문만) |
+| `POST /api/orders/{orderId}/cancel` | order | 회원 | `OrderCommandWebAdapter` | 200 `CANCELLED` |
+| `POST /api/payments` (`Idempotency-Key`) | payment | 회원 | `PaymentCommandWebAdapter` | 200 `APPROVED` · `DECLINED` |
+| `GET /api/payments?orderId=` | payment | 회원 | `PaymentQueryWebAdapter` | 200 |
+| `GET /api/shipments?orderId=` | shipping | 회원 | `ShipmentQueryWebAdapter` | 200 |
+
+**관리자 API**: `/api/admin/**`이다. gateway가 `scope`에 `ADMIN`이 있는 토큰만 통과시키므로 인증은 모두 관리자다.
+
+| 메서드 · 경로 | 서비스 | WebAdapter | 응답 |
 |---|---|---|---|
-| `POST /api/auth/signup` | user | 없음 | 201 `userId` |
-| `POST /api/auth/login` | user | 없음 | 200 `accessToken` |
-| `GET /api/users/me` | user | 회원 | 200 |
-| `GET /api/products?categoryId=` · `GET /api/products/{productId}` | catalog | 없음 | 200 (`PUBLISHED`만). `categoryId`를 주면 그 아래 활성 소분류의 상품까지. 응답에 `categoryId` |
-| `GET /api/categories` | catalog | 없음 | 200 활성 분류의 나무 |
-| `POST /api/admin/categories` | catalog | 관리자 | 201 `categoryId` (`parentId` 없으면 대분류) |
-| `PATCH /api/admin/categories/{categoryId}` | catalog | 관리자 | 200 (이름을 바꾼다) |
-| `POST /api/admin/categories/{categoryId}/deactivate` | catalog | 관리자 | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
-| `GET /api/admin/categories` | catalog | 관리자 | 200 비활성을 포함한 분류의 나무 |
-| `POST /api/admin/products` | catalog | 관리자 | 201 `DRAFT` (`categoryId` 필수, 활성 소분류) |
-| `POST /api/admin/products/{productId}/publish` | catalog | 관리자 | 200 `PUBLISHED` |
-| `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | 관리자 | 200 수량 |
-| `GET /api/admin/inventory/{productId}` | inventory | 관리자 | 200 가용 · 예약 |
-| `GET /api/carts/me` | cart | 회원 | 200 줄 · 사본 가격 합 |
-| `PUT /api/carts/me/lines/{productId}` | cart | 회원 | 200 (수량을 정한다) |
-| `DELETE /api/carts/me/lines/{productId}` | cart | 회원 | 204 |
-| `POST /api/orders` (`Idempotency-Key`) | order | 회원 | 202 `orderId` · `PENDING` |
-| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | order | 회원 | 200 (자기 주문만) |
-| `POST /api/orders/{orderId}/cancel` | order | 회원 | 200 `CANCELLED` |
-| `POST /api/payments` (`Idempotency-Key`) | payment | 회원 | 200 `APPROVED` · `DECLINED` |
-| `GET /api/payments?orderId=` | payment | 회원 | 200 |
-| `GET /api/shipments?orderId=` | shipping | 회원 | 200 |
-| `POST /api/admin/shipments/{shipmentId}/ship` | shipping | 관리자 | 200 `SHIPPED` |
-| `POST /api/admin/shipments/{shipmentId}/deliver` | shipping | 관리자 | 200 `DELIVERED` |
+| `POST /api/admin/categories` | catalog | `CategoryAdminCommandWebAdapter` | 201 `categoryId` (`parentId` 없으면 대분류) |
+| `PATCH /api/admin/categories/{categoryId}` | catalog | `CategoryAdminCommandWebAdapter` | 200 (이름을 바꾼다) |
+| `POST /api/admin/categories/{categoryId}/deactivate` | catalog | `CategoryAdminCommandWebAdapter` | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
+| `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
+| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류) |
+| `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
+| `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
+| `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약 |
+| `POST /api/admin/shipments/{shipmentId}/ship` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `SHIPPED` |
+| `POST /api/admin/shipments/{shipmentId}/deliver` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `DELIVERED` |
 
-**서비스 내부 조회 (gateway에 열지 않는다)**
+**서비스 내부 조회**: `/internal/**`이다. gateway에 열지 않고 조회만 있다 (§4).
 
-| 메서드 · 경로 | 서비스 | 부르는 곳 |
-|---|---|---|
-| `GET /internal/carts/{userId}` | cart | order (주문 접수) |
+| 메서드 · 경로 | 서비스 | 부르는 곳 | WebAdapter |
+|---|---|---|---|
+| `GET /internal/carts/{userId}` | cart | order (주문 접수) | `CartInternalQueryWebAdapter` |
 
 **오류**
 

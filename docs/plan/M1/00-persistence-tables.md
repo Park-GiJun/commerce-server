@@ -8,7 +8,7 @@
 ## 단계
 
 - [x] 1. catalog: `product` 표와 `product_id_seq` (`V2__product.sql`), `ProductTable`, `ProductStatus`, `ProductTableTest`
-- [ ] 1b. catalog: `category` 표와 `category_id_seq`, `product`에 `category_id` · `category_depth` (F001 §5.2)
+- [x] 1b. catalog: `category` 표와 `category_id_seq`, `product`에 `category_id` · `category_depth` (F001 §5.2)
   - `V3__category.sql`로 더한다 (V2는 고치지 않는다): `CREATE TABLE category`, `category_id_seq`, `ALTER TABLE product ADD COLUMN category_id` · `category_depth`와 CHECK · 복합 FK · 인덱스. V2는 로컬 dev DB에 이미 적용됐고, 적용된 V 파일을 고치면 Flyway 체크섬이 어긋난다. 마이그레이션은 앞으로만 간다.
   - 주의: `product`에 `NOT NULL` 컬럼을 더하므로 `product` 행이 없을 때만 된다(지금은 없다). 행이 있는 환경에서는 실패하는 게 정상이고, 그때는 기본값 없이 nullable로 더하고 → 값을 채우고 → `NOT NULL`을 거는 순서가 필요하다.
   - `category`: `category_id` `VARCHAR(10)` `^C[0-9]{4,9}$`, UNIQUE (`category_id`, `depth`), `depth` · `parent_id` · `parent_depth` 짝 CHECK, 복합 FK (`parent_id`, `parent_depth`) → (`category_id`, `depth`), 상태 · `deactivated_at` 짝 CHECK, 이름 부분 UNIQUE 인덱스 두 개, `idx_category_parent`
@@ -32,3 +32,14 @@
 - 상품 공개 목록 조회용 부분 인덱스 `idx_product_published`.
 - `enumerationByName` 이 enum 을 요구해서 `domain/product/enums/ProductStatus` 하나만 만들었다.
 - 확인: `./gradlew build` 통과(`ProductTableTest` 10개, `CatalogArchitectureTest`). 로컬 `./dev up` 은 docker 가 없어 하지 못했다. 홈서버 DB에는 적용하지 않았다.
+
+### 1b. catalog 분류 (2026-12-05)
+
+- `V3__category.sql` 로 더했다. V2 는 고치지 않았다.
+- F001에 없던 것을 정했다: `category_id` `VARCHAR(10)`(`C` + 숫자 4~9자리), `name` `VARCHAR(50)` 공백만은 안 됨, `depth` · `parent_depth` · `product.category_depth` `SMALLINT`, `status` `VARCHAR(16)`. 시각은 상품과 같이 DB 기본값 없이 앱이 넣는다.
+- 제약 이름: `pk_category`, `uq_category_category_id_depth`(복합 FK 대상), `chk_category_category_id`, `chk_category_depth`(1~3), `chk_category_parent`(깊이 · 상위 분류 · 상위 깊이 짝), `fk_category_parent`, `chk_category_name`, `chk_category_status`, `chk_category_deactivated_at`(`INACTIVE` ⇔ `deactivated_at` 있음), `chk_category_deactivated_order`. 부분 UNIQUE 인덱스 `uq_category_sibling_name` · `uq_category_root_name`, 인덱스 `idx_category_parent`.
+- `product`: `chk_product_category_depth`(= 3), `fk_product_category`, 인덱스 `idx_product_category_published`.
+- 깊이 범위와 짝 CHECK를 나눴다. CHECK는 이름 순으로 검사되므로 깊이가 범위 밖이면 `chk_category_depth` 가 먼저 걸린다.
+- 단계 1처럼 표 정의까지만 만들었다: `CategoryStatus`, `CategoryTable`, `ProductTable` 의 `categoryId` · `categoryDepth`. `CategoryModel` · VO · `toModel` / `assign` 은 M1-01 이후.
+- 테스트 시드 `CategoryFixtures`(대 `C0001` · 중 `C0002` · 소 `C0003`)를 두고 `ProductTableTest` 의 기존 케이스가 소분류 `C0003` 에 상품을 붙이게 고쳤다.
+- 확인: `./gradlew :services:catalog-service:spotlessCheck :services:catalog-service:build` 통과(`CategoryTableTest` 17개, `ProductTableTest` 13개, `CatalogArchitectureTest` 22개). 로컬 `./dev up` 은 docker 데몬이 꺼져 있어 하지 못했다. 홈서버 DB에는 적용하지 않았다.

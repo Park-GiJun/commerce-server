@@ -6,6 +6,8 @@ import org.jetbrains.exposed.v1.core.Table
 
 object ProductTable : Table("product") {
     val productId = varchar("product_id", 10)
+    val categoryId = varchar("category_id", 10)
+    val categoryDepth = short("category_depth")
     val name = varchar("name", 100)
     val description = text("description")
     val price = long("price")

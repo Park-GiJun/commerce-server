@@ -221,6 +221,23 @@ abstract class ServiceArchitectureSpec(
                 .shouldBeEmpty()
         }
 
+        test("@RestController · @Controller 는 infrastructure.adapter.inbound.web 패키지에만 있다") {
+            (files - webAdapters.toSet())
+                .classes()
+                .filter { it.hasAnnotationWithName("RestController", "Controller") }
+                .map { "${it.name}: ${it.packagee?.name}" }
+                .shouldBeEmpty()
+        }
+
+        test("inbound.web 의 @RestController · @Controller 는 이름이 WebAdapter 로 끝난다") {
+            webAdapters
+                .classes()
+                .filter { it.hasAnnotationWithName("RestController", "Controller") }
+                .filterNot { it.name.endsWith("WebAdapter") }
+                .map { it.name }
+                .shouldBeEmpty()
+        }
+
         test("REST 진입점 이름은 Controller 가 아니라 WebAdapter 로 끝난다") {
             files
                 .classes()

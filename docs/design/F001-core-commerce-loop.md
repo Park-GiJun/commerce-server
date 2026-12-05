@@ -128,6 +128,7 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 
 - `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
+- 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `inventory` · `cart` · `order`의 사본에 그대로 퍼진다.
 
 **분류의 깊이를 DB가 지키는 방법**
 

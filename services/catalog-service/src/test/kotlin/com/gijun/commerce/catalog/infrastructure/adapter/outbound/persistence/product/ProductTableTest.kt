@@ -124,6 +124,32 @@ class ProductTableTest :
             }
         }
 
+        test("이름 앞뒤에 공백이 있으면 chk_product_name_trimmed 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                listOf(" 머그컵", "머그컵 ", "\t머그컵", "머그컵\n", "머그컵\r\n").forEach { value ->
+                    db.violationOf {
+                        ProductTable.insert {
+                            draft(it)
+                            it[name] = value
+                        }
+                    } shouldBe "chk_product_name_trimmed"
+                }
+            }
+        }
+
+        test("이름 가운데의 공백은 받는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[name] = "세라믹 머그컵"
+                    }
+                } shouldBe null
+            }
+        }
+
         test("공개 시각 없이 PUBLISHED 로 바꾸면 chk_product_published_at 으로 막는다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()

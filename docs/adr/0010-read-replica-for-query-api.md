@@ -1,0 +1,47 @@
+# ADR-0010. 조회 API는 읽기 replica에서 읽고, 명령과 명령 안의 조회는 primary에서 한다
+
+- 상태: Accepted · 2026-12-06
+- 관련: [F001 §6 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), `CLAUDE.md` "리액티브 스택에서 지키는 것"
+
+## 맥락
+- 홈서버 공유 Postgres에 스트리밍 복제 replica가 생겼다. primary는 `infra-net`의 `postgres-primary`(= `infra-postgres`):5432, replica는 `postgres-replica`:5432이고 PostgreSQL 18, **비동기** hot standby다. 평소 지연은 수십 ms다.
+- 물리 복제라 롤 · 비밀번호 · database 이름이 primary와 같다. replica에 쓰면 `cannot execute … in a read-only transaction`으로 거부된다.
+- replica는 `hot_standby_feedback=on`, `max_standby_streaming_delay=30s`다. replica에서 오래 도는 조회는 primary의 vacuum을 붙잡거나 복제 적용과 부딪혀 취소된다.
+- primary의 `max_connections`는 100이고 commerce 말고 다른 앱도 쓴다. 지금까지 서비스 7개가 풀 10씩, 최대 70을 잡을 수 있었다.
+- 서비스는 CQRS로 핸들러를 command / query로 나눈다. 트랜잭션은 핸들러가 `TransactionPort`로 연다.
+
+## 결정
+
+### 어떤 조회가 어디로 가나
+| 블록 | 연결 | 쓰는 곳 |
+|---|---|---|
+| `write { }` | primary, 읽기 · 쓰기 | 명령 (상태 변경, outbox 기록, `processed_event` 기록) |
+| `read { }` | primary, 읽기 전용 트랜잭션 | **명령 처리 안의 조회**(검증 · 중복 확인 · 차감 전 읽기), **쓰고 바로 읽기**(생성 직후 응답, 사가 단계의 다음 판단, outbox relay의 미전송 행 읽기), 서비스 내부 조회 `/internal/**` |
+| `query { }` | replica(없으면 primary), 읽기 전용 | **QueryHandler가 처리하는 조회 API** (목록 · 검색 · 상세) |
+
+- 기준은 "이 읽기가 방금 쓴 것을 봐야 하는가, 이 읽기로 무엇을 바꾸는가"다. 둘 중 하나라도 그렇다면 primary다. 사람에게 보여 주고 끝나는 조회만 replica다.
+- outbox relay가 replica를 읽으면 `sent_at`을 적은 행이 아직 미전송으로 보여 같은 행을 다시 보낸다. 그래서 relay는 `read { }`다 (ADR-0005).
+- 서비스 내부 조회(`order → cart`)는 주문 접수라는 명령 안의 조회이므로 primary다.
+- CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다. 리뷰 체크리스트에 넣는다.
+
+### API 계약
+- 조회 API는 최신 쓰기보다 늦을 수 있다. F001 §6에 적는다. 쓰기 응답은 primary에서 만든 값이므로 클라이언트는 그 값을 쓴다.
+
+### 연결
+- 서비스마다 연결 둘: `commerce.db.url`(primary)과 `commerce.db.read-url`(replica). config-repo는 `read-url`을 `<SVC>_DB_READ`, 없으면 `<SVC>_DB`로 만든다. compose도 `<SVC>_DB_READ`가 비면 `<SVC>_DB`를 넘긴다.
+- `read-url`이 없거나 `url`과 같으면 풀을 따로 만들지 않고 `query { }`도 primary를 읽기 전용 트랜잭션으로 읽는다. 로컬 · 테스트는 이렇게 하나로 돈다.
+- replica 풀은 세션 옵션 `default_transaction_read_only=on`으로 연다. 트랜잭션 표시를 잘못 해도 replica 쪽에서 쓰기가 섞이면 곧바로 실패한다.
+- replica 문장에는 `statement_timeout`을 건다 (`commerce.db.read-statement-timeout`, 10s, 초 단위). Exposed는 문장마다 트랜잭션의 `queryTimeout`으로 `SET STATEMENT_TIMEOUT`을 보내므로 연결 옵션이 아니라 replica `R2dbcDatabase`의 `defaultQueryTimeout`으로 건다. primary는 0(제한 없음) 그대로다.
+- 풀 크기는 `pool-size` 5 · `read-pool-size` 5 (`config-repo/application.yml`). primary는 7 × 5 = 35로 줄고, replica에 35가 생긴다.
+- 풀 지표는 primary `name=commerce`, replica `name=commerce-read`다.
+
+## 대안
+- **`read { }`를 replica로 바꾸고 primary 읽기용 블록을 새로 만든다**: 이름은 자연스럽지만 기본값이 "늦을 수 있는 읽기"가 된다. 실수하면 오류 없이 오래된 값으로 판단한다. 새 블록 `query { }`를 replica로 두면 실수의 기본값이 primary(느리지만 맞다)다.
+- **트랜잭션 표시(readOnly)로 자동 라우팅**: 명령 안의 읽기 전용 조회까지 replica로 간다. 원칙과 맞지 않는다.
+- **pgpool · HAProxy 같은 프록시로 나눈다**: 앱이 무엇이 최신이어야 하는지 모른 채 SQL만 보고 나눈다. 쓰고 바로 읽기를 가려내지 못한다.
+- **replica를 쓰지 않는다**: 지금 부하로는 충분하다. 다만 학습 프로젝트로서 CQRS의 읽기 쪽을 따로 떼어 보는 것이 목표이고, 연결 하나로 되돌리기 쉽다(`<SVC>_DB_READ`를 비운다).
+
+## 결과
+- 조회 부하가 primary에서 빠진다. 대신 조회 API는 최종 일관이다.
+- 복제가 끊기거나 replica가 죽으면 조회 API만 실패한다. 명령 · 사가는 영향이 없다. 되돌리는 법은 `<SVC>_DB_READ`를 비우고 서비스를 다시 띄우는 것이다.
+- `statement_timeout`이 초 단위라 1초보다 짧게 끊을 수 없다.

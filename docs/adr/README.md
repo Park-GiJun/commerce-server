@@ -11,6 +11,7 @@
 | [0007](0007-flyway-container-outside-apps.md) | 마이그레이션은 앱 바깥의 Flyway 컨테이너가 앱 롤로 적용한다 | Accepted |
 | [0008](0008-kafka-topic-and-group-prefix.md) | Kafka 토픽 이름과 컨슈머 그룹에 `commerce` 접두사를 붙인다 | Accepted |
 | [0009](0009-homeserver-deploy-registry-images.md) | 홈서버에 compose로 올리고, 이미지는 Gitea 레지스트리에 push한 뒤 해시 태그로 pull해 배포한다 | Accepted |
+| [0010](0010-read-replica-for-query-api.md) | 조회 API는 읽기 replica에서 읽고, 명령과 명령 안의 조회는 primary에서 한다 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
 

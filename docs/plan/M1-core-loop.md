@@ -8,7 +8,8 @@
 
 ## 완료 기준 (DoD)
 
-- [ ] 상품 공개 → 입고 → 담기 → 주문 → `AWAITING_PAYMENT` → 결제 승인 → `PAID` → 출고 → `DELIVERED`가 gateway 경유로 한 바퀴 돈다.
+- [ ] 분류(대 → 중 → 소) 생성 → 소분류에 상품 등록 · 공개 → 입고 → 담기 → 주문 → `AWAITING_PAYMENT` → 결제 승인 → `PAID` → 출고 → `DELIVERED`가 gateway 경유로 한 바퀴 돈다.
+- [ ] 비활성 분류 · 대 · 중분류에는 상품을 등록 · 공개할 수 없고, 대 · 중분류로 조회하면 아래 소분류의 공개 상품이 모두 나온다 (F001 §2 · §5.2).
 - [ ] 재고가 모자란 주문은 `REJECTED`이고 재고 · 장바구니가 그대로다.
 - [ ] 결제 거절 뒤 다시 결제해 승인된다. 같은 주문에 승인은 하나뿐이다.
 - [ ] 회원 취소와 결제 시한 만료가 재고를 풀고, 그 뒤 결제는 409다.
@@ -19,10 +20,10 @@
 
 | # | 파일 | 범위 | 서비스 |
 |---|---|---|---|
-| 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog 끝) | 전부 |
+| 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog는 `product` · `category`) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입, 페이로드 11개, `EventIds` | contracts |
 | 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일) | user |
-| 03 | M1/03-catalog-inventory.md | 상품 등록 · 공개, 재고 행 · 입고 | catalog · inventory |
+| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수) · 공개 · 분류 필터, 재고 행 · 입고 | catalog · inventory |
 | 04 | M1/04-cart-order.md | 상품 사본, 장바구니, 주문 접수(장바구니 조회) | cart · order |
 | 05 | M1/05-reservation.md | 재고 예약 · 거절, `AWAITING_PAYMENT` · `REJECTED`, 장바구니 비우기 | inventory · order · cart |
 | 06 | M1/06-payment.md | 결제 대상, 모의 PG, 결제 API, `PAID`, 재고 확정 | payment · order · inventory |
@@ -40,7 +41,7 @@
 |---|---|---|---|
 | 1 | 계약 | 01 | 모든 서비스가 페이로드를 import한다 |
 | 2 | 가입 · 로그인 | 02 | 토큰으로 gateway를 지나 `X-User-Id`가 서비스에 닿는다. 관리자 토큰은 `/api/admin/**`을 지나고, 회원 토큰은 `/api/admin/products`에서 403 (M0-01 단계 9에서 옮겨 온 확인) |
-| 3 | 상품 공개 → `product.published` → 재고 행 · 입고 | 03 | `GET /api/products`, 관리자가 입고 |
+| 3 | 분류 → 상품 공개 → `product.published` → 재고 행 · 입고 | 03 | `GET /api/categories` · `GET /api/products?categoryId=`, 관리자가 입고 |
 | 4 | `product.published` → 사본, 담기, 주문 접수 → `order.placed` | 04 | `POST /api/orders` 202 `PENDING` |
 | 5 | `order.placed` → 예약 → `reserved` / `rejected` → 주문 상태 → `order.confirmed` → 장바구니 | 05 | 주문이 `AWAITING_PAYMENT` · `REJECTED` |
 | 6 | `order.confirmed` → 결제 대상 → 결제 → `approved` → `PAID` → `order.paid` → 확정 | 06 | 결제가 승인되고 재고가 팔린다 |
@@ -54,10 +55,12 @@
 |---|---|---|---|
 | 1 | F001 · ADR-0003 확정 | F001 · ADR-0003 | 전부 |
 | 2 | 장바구니를 비우는 시점 (F001 §12-2) | F001 §8.2 | 05 |
+| 3 | `category` 표와 `product.category_id`를 `V2__product.sql`에 고쳐 넣을지, 새 `V3`로 더할지 | M1-00 단계 1b | 00 |
 
 ## M1에서 하지 않는 것
 
 - 결제 후 취소 · 환불, 늦은 승인의 환불 — M2
 - 가격 변경 · 판매 중지 — M2
+- 상품의 분류 변경(상품 수정), 분류 이동 · 재활성화 · 정렬 순서 — M2
 - 상품 옵션 · 쿠폰 — M3
 - Redis · 캐시 — 필요가 측정되면

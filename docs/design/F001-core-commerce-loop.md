@@ -5,7 +5,7 @@
 
 ## 1. 한 줄 요약
 
-관리자가 상품을 공개하고 재고를 입고한다. 회원은 장바구니에 담아 주문하고, 재고가 잡히면 결제 시한 안에 결제하고, 결제되면 배송이 시작돼 배송 완료로 끝난다. 결제하지 않으면 시한이 지나 주문이 만료되고 잡아 둔 재고가 풀린다.
+관리자가 분류를 만들고 상품을 소분류에 등록해 공개하고 재고를 입고한다. 회원은 장바구니에 담아 주문하고, 재고가 잡히면 결제 시한 안에 결제하고, 결제되면 배송이 시작돼 배송 완료로 끝난다. 결제하지 않으면 시한이 지나 주문이 만료되고 잡아 둔 재고가 풀린다.
 
 - 재고 · 주문 · 결제 · 배송은 내 서비스가 소유한다. 실제 PG · 택배사에 요청을 보내지 않는다. 결제 승인은 모의 PG 규칙(§2)이 정한다.
 - 서비스 사이의 상태 변경은 Kafka 이벤트로만 한다. 동기 HTTP는 조회에만 쓴다 (ADR-0003).
@@ -15,7 +15,9 @@
 
 | 항목 | 정한 것 |
 |---|---|
-| 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3) |
+| 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3). 상품은 등록 때 활성 소분류 하나에 붙고, M1에서는 분류를 바꾸지 않는다 (상품 수정은 M2) |
+| 분류 | 대분류 · 중분류 · 소분류 세 단계의 나무다. 관리자가 만들고, 이름을 바꾸고, 비활성화한다. 지우지 않는다. 상품은 **활성 소분류에만** 등록 · 공개된다. 대 · 중분류로 조회하면 그 아래 소분류의 상품이 모두 나온다 |
+| 분류 비활성화 | 아래 분류가 모두 비활성일 때만 된다 (아래에서 위로). 이미 공개된 상품은 분류가 비활성이 돼도 판매 상태가 그대로다 (판매 중지는 M2). 공개 조회의 분류 목록 · 분류 필터에서 비활성 분류는 없는 것과 같다 |
 | 가격 | 원(KRW) 정수. 공개 때 정한 값이고 M1에는 바꾸는 API가 없다 (가격 변경은 M2) |
 | 재고 | 상품마다 `inventory`가 가진다. 공개되면 0으로 생기고, 관리자가 입고해 늘린다 |
 | 장바구니 | 회원마다 하나. 상품당 한 줄, 수량 1~99. 공개된 상품만 담는다 |
@@ -45,6 +47,13 @@
 | 회원 | `user` | 가입한 사람. 역할은 `USER` 또는 `ADMIN` |
 | 상품 | `product` | 판매 단위. `catalog`가 소유한다 |
 | 공개 | `publish` | `DRAFT` → `PUBLISHED`. 공개돼야 담기 · 주문 · 입고가 된다 |
+| 분류 | `category` | 상품을 묶는 나무의 마디 하나. `catalog`가 소유한다. 상태는 `ACTIVE` · `INACTIVE` |
+| 깊이 | `depth` | 분류의 단계. 대분류 1, 중분류 2, 소분류 3 |
+| 대분류 | `category` (`depth = 1`) | 맨 위 분류. 상위 분류가 없다 |
+| 중분류 | `category` (`depth = 2`) | 대분류 아래의 분류 |
+| 소분류 | `category` (`depth = 3`) | 중분류 아래의 분류. 상품이 붙는 유일한 단계다. 아래 분류가 없다 |
+| 상위 분류 | `parent` (`parent_id`) | 바로 위 단계의 분류. 깊이가 자기보다 하나 작다 |
+| 비활성화 | `deactivate` | `ACTIVE` → `INACTIVE`. 새 상품을 받지 않고 공개 조회에서 빠진다. 되돌리지 않는다 (M1) |
 | 사본 | `product_copy` | 다른 서비스가 이벤트로 받아 둔 상품 값. 원본을 고치지 않는다 |
 | 재고 | `stock_item` | 상품 하나의 수량. `available_quantity` + `reserved_quantity` |
 | 가용 재고 | `available_quantity` | 지금 주문에 잡을 수 있는 수량 |
@@ -67,7 +76,7 @@
 | 출고 | `ship` | `READY` → `SHIPPED`. 송장 번호가 붙는다 |
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7).
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -86,7 +95,7 @@
 | 서비스 | 소유하는 값 (이 서비스만 바꾼다) | 받아 두는 사본 | 하지 않는 일 |
 |---|---|---|---|
 | `user` | 회원, 비밀번호 해시, 역할, 토큰 발급 | - | 토큰 검증 (gateway가 한다) |
-| `catalog` | 상품(이름 · 설명 · 가격 · 상태) | - | 재고 · 가격 계산 |
+| `catalog` | 상품(이름 · 설명 · 가격 · 상태 · 분류), 분류(이름 · 깊이 · 상위 분류 · 상태) | - | 재고 · 가격 계산 |
 | `inventory` | 재고 수량, 재고 원장, 주문별 예약 | - | 주문 상태 판단, 가격 |
 | `cart` | 장바구니 줄 | 상품 사본(표시 · 담기 검증) | 주문 만들기 |
 | `order` | 주문 · 주문 줄 · 상태, 금액 계산, 결제 시한 · 만료 | 상품 사본(주문 검증 · 가격 고정) | 재고 수량, 결제 승인 |
@@ -114,9 +123,47 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `product` | `product_id`, `name`, `description`, `price`, `status`, `created_at`, `published_at` | PK `product_id`. `price > 0`. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL |
+| `category` | `category_id`, `parent_id`, `parent_depth`, `depth`, `name`, `status`, `created_at`, `deactivated_at` | PK `category_id`. `depth` 1~3. 상위 분류와 깊이의 짝을 CHECK + 복합 FK로. 같은 상위 분류 아래 `name` UNIQUE. 상태 `ACTIVE` → `INACTIVE`. `INACTIVE`이면 `deactivated_at` NOT NULL |
+| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `status`, `created_at`, `published_at` | PK `product_id`. `price > 0`. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
 
-- `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …).
+- `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
+- `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
+
+**분류의 깊이를 DB가 지키는 방법**
+
+CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊이 - 1"을 CHECK만으로 막지 못한다. 상위 분류의 깊이를 자기 행에 `parent_depth`로 적고 복합 FK로 원본과 맞춘다.
+
+- `category`에 UNIQUE (`category_id`, `depth`)를 둔다. 복합 FK가 가리킬 대상이다.
+- CHECK: `depth = 1`이면 `parent_id` · `parent_depth`가 둘 다 NULL이고, `depth`가 2 · 3이면 둘 다 NOT NULL이고 `parent_depth = depth - 1`이다.
+- FK (`parent_id`, `parent_depth`) → `category` (`category_id`, `depth`). 대분류는 두 칸이 NULL이라 FK 검사를 받지 않는다 (`MATCH SIMPLE`).
+- 같은 방법으로 상품은 소분류에만 붙는다: `product.category_depth`는 CHECK로 3이고, FK (`category_id`, `category_depth`) → `category` (`category_id`, `depth`).
+- 깊이는 바뀌지 않으므로 이 사본이 원본과 어긋날 일이 없다. 앱도 같은 규칙을 먼저 검증해 오류 코드(§6)를 정한다. DB 제약은 앱이 놓친 것을 막는 마지막 줄이다.
+
+**분류 이름의 유일성**
+
+- 같은 상위 분류 아래에서 이름이 겹치지 않는다. 비활성 분류도 이름을 차지한다.
+- 대분류는 `parent_id`가 NULL이라 보통 UNIQUE로는 겹침을 막지 못한다. 부분 UNIQUE 인덱스 두 개로 나눈다: (`parent_id`, `name`) `WHERE parent_id IS NOT NULL`, (`name`) `WHERE parent_id IS NULL`. `NULLS NOT DISTINCT`(PostgreSQL 15+)는 테스트용 embedded-postgres 버전에 따라 없을 수 있어 쓰지 않는다.
+- 이름은 앞뒤 공백을 지운 값으로 저장하고 비교한다 (`CategoryName`).
+
+**상태를 보는 규칙과 동시성**
+
+활성 여부는 시간이 지나며 바뀌므로 FK로 막을 수 없다. 앱이 한 트랜잭션 안에서 행을 잠그고 판단한다.
+
+| 일 | 잠그는 것 | 판단 |
+|---|---|---|
+| 분류 생성 (`depth` 2 · 3) | 상위 분류 `FOR SHARE` | 상위 분류가 있고 `ACTIVE`이고 깊이가 1 · 2다 |
+| 상품 등록 · 공개 | 상품의 분류 `FOR SHARE` | 분류가 있고 `ACTIVE`이고 소분류다 |
+| 분류 비활성화 | 그 분류 `FOR UPDATE` | 잠근 뒤의 새 문장으로 `ACTIVE`인 아래 분류가 없는지 본다 |
+| 분류 이름 변경 | 그 분류 `FOR UPDATE` | `ACTIVE`이다. 이름 겹침은 UNIQUE 인덱스가 판정한다 |
+
+- `FOR SHARE`와 `FOR UPDATE`가 부딪혀, 비활성화와 그 아래의 생성 · 상품 등록은 한쪽이 커밋된 뒤에 다른 쪽이 판단한다. 비활성화가 먼저면 생성 · 등록이 거절되고, 생성이 먼저면 비활성화가 거절된다.
+- FK 검사가 거는 `FOR KEY SHARE`는 상태 UPDATE와 부딪히지 않으므로 이 잠금을 대신하지 못한다.
+
+**분류로 상품 찾기**
+
+- 깊이가 3으로 고정이라 재귀 쿼리 없이 소분류 → 중분류 → 대분류 조인으로 푼다. 분류 X로 찾으면 소분류 c3에 대해 `c3 = X` 또는 `c3.parent = X` 또는 `c3.parent.parent = X`인 상품이 나온다.
+- 공개 조회에서는 c3부터 X까지 지나는 분류가 모두 `ACTIVE`인 경우만 센다. 비활성화가 아래에서 위로만 되므로 실제로는 c3가 `ACTIVE`인지만 보면 된다.
+- 인덱스: `category (parent_id)`, `product (category_id) WHERE status = 'PUBLISHED'`.
 
 ### 5.3 `commerce_inventory`
 
@@ -209,8 +256,13 @@ stateDiagram-v2
 | `POST /api/auth/signup` | user | 없음 | 201 `userId` |
 | `POST /api/auth/login` | user | 없음 | 200 `accessToken` |
 | `GET /api/users/me` | user | 회원 | 200 |
-| `GET /api/products` · `GET /api/products/{productId}` | catalog | 없음 | 200 (`PUBLISHED`만) |
-| `POST /api/admin/products` | catalog | 관리자 | 201 `DRAFT` |
+| `GET /api/products?categoryId=` · `GET /api/products/{productId}` | catalog | 없음 | 200 (`PUBLISHED`만). `categoryId`를 주면 그 아래 활성 소분류의 상품까지. 응답에 `categoryId` |
+| `GET /api/categories` | catalog | 없음 | 200 활성 분류의 나무 |
+| `POST /api/admin/categories` | catalog | 관리자 | 201 `categoryId` (`parentId` 없으면 대분류) |
+| `PATCH /api/admin/categories/{categoryId}` | catalog | 관리자 | 200 (이름을 바꾼다) |
+| `POST /api/admin/categories/{categoryId}/deactivate` | catalog | 관리자 | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
+| `GET /api/admin/categories` | catalog | 관리자 | 200 비활성을 포함한 분류의 나무 |
+| `POST /api/admin/products` | catalog | 관리자 | 201 `DRAFT` (`categoryId` 필수, 활성 소분류) |
 | `POST /api/admin/products/{productId}/publish` | catalog | 관리자 | 200 `PUBLISHED` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | 관리자 | 200 수량 |
 | `GET /api/admin/inventory/{productId}` | inventory | 관리자 | 200 가용 · 예약 |
@@ -239,10 +291,21 @@ stateDiagram-v2
 | 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값, 헤더 누락 |
 | 401 | - | 토큰 없음 · 만료 (gateway) |
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
-| 404 | `PRODUCT_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` | 없거나 남의 것 |
-| 409 | `INVALID_ORDER_STATE` · `PAYMENT_NOT_ALLOWED` | 지금 상태에서 할 수 없는 일 |
-| 422 | `CART_EMPTY` · `CART_LINE_LIMIT` · `IDEMPOTENCY_KEY_REUSED` · `PRODUCT_NOT_ORDERABLE` | 규칙 위반 |
+| 404 | `PRODUCT_NOT_FOUND` · `CATEGORY_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` | 없거나 남의 것. 공개 조회에서 비활성 분류는 없는 것과 같다 |
+| 409 | `INVALID_ORDER_STATE` · `PAYMENT_NOT_ALLOWED` · `CATEGORY_NAME_DUPLICATED` · `CATEGORY_HAS_ACTIVE_CHILDREN` | 지금 상태에서 할 수 없는 일 |
+| 422 | `CART_EMPTY` · `CART_LINE_LIMIT` · `IDEMPOTENCY_KEY_REUSED` · `PRODUCT_NOT_ORDERABLE` · `CATEGORY_NOT_LEAF` · `CATEGORY_INACTIVE` · `CATEGORY_DEPTH_EXCEEDED` | 규칙 위반 |
 | 503 | `CART_UNAVAILABLE` | 주문 접수 중 장바구니 조회 실패 |
+
+**분류 오류 (`CatalogErrorCode`)**
+
+| 코드 | HTTP | 언제 |
+|---|---|---|
+| `CATEGORY_NOT_FOUND` | 404 | 분류가 없다. 상품 등록 · 분류 생성에서 가리킨 분류가 없을 때도 같다. 공개 조회에서는 비활성 분류도 여기에 든다 |
+| `CATEGORY_NOT_LEAF` | 422 | 상품을 대 · 중분류에 등록하려 했다 |
+| `CATEGORY_INACTIVE` | 422 | 비활성 분류에 상품을 등록 · 공개하거나, 그 아래에 분류를 만들거나, 이름을 바꾸려 했다 |
+| `CATEGORY_DEPTH_EXCEEDED` | 422 | 소분류 아래에 분류를 만들려 했다 |
+| `CATEGORY_HAS_ACTIVE_CHILDREN` | 409 | 아래에 활성 분류가 남은 분류를 비활성화하려 했다 |
+| `CATEGORY_NAME_DUPLICATED` | 409 | 같은 상위 분류 아래에 같은 이름이 있다 (생성 · 이름 변경) |
 
 - 같은 (회원, `Idempotency-Key`)에 본문이 같으면 처음 응답을 돌려주고, 다르면 422 `IDEMPOTENCY_KEY_REUSED`.
 - 결제 거절은 오류가 아니다. 200에 `DECLINED`와 사유를 담는다.
@@ -275,6 +338,8 @@ stateDiagram-v2
 - 상품은 `productId`로 묶는다.
 - **파티션 수는 늘리지 않는다.** 정본은 `CommerceTopics.PARTITIONS`이고 `infra/kafka/topics.txt`를 거기서 만든다.
 
+분류는 `catalog` 안의 값이라 이벤트에 싣지 않는다. `catalog.product.published.v1`에 `categoryId`가 없다. `inventory` · `cart` · `order`는 분류를 몰라도 된다. 분류로 무언가를 하는 소비자가 생기면 그때 필드를 더한다.
+
 필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽이다. enum 값을 더하는 것은 하위 호환이 아니다. 소비자를 먼저 배포한다.
 
 **DLT.** 소비하는 토픽마다 `{topic}.DLT`를 원본과 같은 파티션 수로 둔다. 재시도해도 결과가 같은 레코드 오류(역직렬화 실패, 계약 위반)만 지수 백오프 뒤 DLT로 간다. DB · 브로커 장애는 ack하지 않고 재시도한다 (§9-11).
@@ -290,10 +355,13 @@ sequenceDiagram
   participant IN as inventory
   participant CT as cart
   participant OR as order
-  A->>CA: POST /api/admin/products
+  A->>CA: POST /api/admin/categories (대 → 중 → 소)
+  CA-->>A: 201 categoryId
+  A->>CA: POST /api/admin/products (categoryId = 활성 소분류)
+  CA->>CA: 분류 FOR SHARE · 활성 소분류인지 + product(DRAFT)
   CA-->>A: 201 DRAFT
   A->>CA: POST /api/admin/products/{id}/publish
-  CA->>CA: DRAFT → PUBLISHED + outbox (한 트랜잭션)
+  CA->>CA: 분류 FOR SHARE · 활성인지 + DRAFT → PUBLISHED + outbox (한 트랜잭션)
   CA-)IN: catalog.product.published.v1
   CA-)CT: catalog.product.published.v1
   CA-)OR: catalog.product.published.v1
@@ -304,6 +372,8 @@ sequenceDiagram
   IN->>IN: available += q + stock_event(RECEIVE) (한 트랜잭션)
 ```
 
+- 분류는 상품보다 먼저 있어야 한다. 대분류부터 차례로 만든다.
+- 등록 뒤 공개 전에 분류가 비활성이 되면 공개는 422 `CATEGORY_INACTIVE`다. 공개된 뒤의 비활성화는 상품에 영향이 없다.
 - 공개되지 않은 상품의 입고는 404다 (`stock_item`이 아직 없다).
 
 ### 8.2 장바구니 → 주문 → 재고 예약 → 결제 → 배송

@@ -55,7 +55,7 @@
 |---|---|---|---|
 | 1 | F001 · ADR-0003 확정 | F001 · ADR-0003 | 전부 |
 | 2 | 장바구니를 비우는 시점 (F001 §12-2) | F001 §8.2 | 05 |
-| 3 | `category` 표와 `product.category_id`를 `V2__product.sql`에 고쳐 넣을지, 새 `V3`로 더할지 | M1-00 단계 1b | 00 |
+| 3 | ~~`category` 표와 `product.category_id`를 `V2__product.sql`에 고쳐 넣을지, 새 `V3`로 더할지~~ 결정됨: 새 `V3__category.sql`로 더한다. V2는 고치지 않는다 | M1-00 단계 1b | 00 |
 
 ## M1에서 하지 않는 것
 

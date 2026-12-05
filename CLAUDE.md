@@ -161,13 +161,16 @@ services/<svc>/   com.gijun.commerce.<svc>/
 │   ├─ port/inbound/<Agg>CommandUseCases.kt · <Agg>QueryUseCases.kt
 │   └─ port/outbound/{persistence, message, cache, client}/
 └─ infrastructure/adapter/
-    ├─ inbound/web/<aggregate>/<Name>WebAdapter.kt + dto/
+    ├─ inbound/web/<aggregate>/<Agg>[Admin|Internal]{Command|Query}WebAdapter.kt + dto/
     ├─ inbound/message/         Kafka 리스너
     └─ outbound/{persistence/<aggregate>/(<Agg>Table · <Agg>PersistencePortAdapters), message, cache, client}
 ```
 
 - 패키지 경로는 전부 소문자 한 단어(복합어는 붙여 쓴다). 애그리거트 디렉터리는 단수. 방향 패키지는 **`inbound` / `outbound`**.
 - **REST 진입점은 `<이름>WebAdapter`** 다. HTTP를 벗겨 커맨드로 바꾸는 일만 하고 판단은 하지 않는다. Kafka 리스너도 같다.
+- WebAdapter는 노출 대상(public · admin · internal)과 command/query로 나눈다. 이름은 `<Agg>[Admin|Internal]{Command|Query}WebAdapter`이고 public은 접두어가 없다 (`ProductQueryWebAdapter`, `ProductAdminCommandWebAdapter`, `CartInternalQueryWebAdapter`). 노출 대상은 패키지가 아니라 이름에 넣는다. 패키지는 `inbound/web/<aggregate>/` 하나다.
+- `Admin` 어댑터의 경로는 `/api/admin`으로, `Internal` 어댑터의 경로는 `/internal`로 시작하고, 그 밖의 어댑터는 둘 다로 시작하지 않는다. internal은 조회만 있으므로(규칙 1) `*InternalCommandWebAdapter`는 없다.
+- `*CommandWebAdapter`는 command UseCase만, `*QueryWebAdapter`는 query UseCase만 의존한다. 이름과 경로, internal command 금지, command/query 의존 분리는 `<Svc>ArchitectureTest`로 강제한다.
 - **인바운드 포트는 1 UseCase = 1 메서드.** 한 핸들러가 command UseCase와 query UseCase를 함께 구현하지 않는다.
 - 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`.
 - 응답 DTO는 도메인 모델을 그대로 직렬화하지 않는다. 매핑은 DTO companion의 `from()`, 요청 쪽은 `toCommand()` / `toQuery()`.
@@ -208,6 +211,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 7. 이벤트 계약에서 필드 삭제 · 의미 변경이 있는가 (→ 새 버전 토픽)
 8. 서비스가 JWT를 직접 검증하는가, 카드 번호 전체를 저장 · 로그하는가
 9. 시크릿, API 키가 들어갔는가
+10. WebAdapter 이름의 노출 대상(`Admin` · `Internal`)과 command/query가 경로 · 의존하는 UseCase와 맞는가
 
 ## 문서 규칙
 

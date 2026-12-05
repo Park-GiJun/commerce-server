@@ -29,7 +29,7 @@ class ReplicaDatabase private constructor(
             statementTimeout: Duration,
         ): ReplicaDatabase {
             val pool = ExposedDatabases.pool(url, username, password, poolSize, READ_ONLY_SESSION)
-            val replica = ExposedDatabases.connect(pool, Math.toIntExact(statementTimeout.toSeconds()))
+            val replica = ExposedDatabases.connect(pool, Math.toIntExact(statementTimeout.toSeconds()), readOnly = true)
             TransactionManager.defaultDatabase = primary
             return ReplicaDatabase(replica, pool)
         }

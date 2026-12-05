@@ -34,6 +34,7 @@ dependencies {
     testImplementation("tools.jackson.module:jackson-module-kotlin")
     testImplementation("org.postgresql:r2dbc-postgresql")
     testImplementation("io.micrometer:micrometer-core")
+    testImplementation("org.testcontainers:testcontainers")
 
     testFixturesApi(platform(libs.spring.boot.dependencies))
     testFixturesApi(platform(libs.kotlinx.coroutines.bom))

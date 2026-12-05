@@ -5,6 +5,7 @@
 # 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
 # 호스트에 포트를 여는 것은 gateway(127.0.0.1:19601, 컨테이너 안은 19600)뿐이다. 공개 주소 sub.gijun.net 은 호스트 nginx 가 여기로 넘긴다.
 # DB · Kafka 는 홈서버 공유 인프라다 (external 망 infra-net 의 infra-postgres:5432 · kafka:9092). 토픽 · 그룹 이름은 commerce 접두사로 가른다 (ADR-0008).
+#   읽기 replica 는 같은 망의 postgres-replica:5432 다. 서비스마다 <SVC>_DB_READ 로 받고, 비면 <SVC>_DB(primary)를 그대로 넘긴다 (ADR-0010).
 # 런타임 이미지(eclipse-temurin jre)에 curl · wget 이 없어 healthcheck 는 bash /dev/tcp 로 health 를 읽는다.
 # 기동 순서: config-server · discovery-server 가 healthy 가 된 뒤 gateway 와 서비스가 뜬다.
 #   서비스는 Config Server 에서 설정을 받지 못하면 부팅에 실패하고 restart 정책으로 다시 뜬다.
@@ -86,6 +87,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-user-service
       USER_DB: ${USER_DB:?USER_DB 가 필요하다}
+      USER_DB_READ: ${USER_DB_READ:-${USER_DB}}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY 가 필요하다}
 
   catalog-service:
@@ -99,6 +101,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-catalog-service
       CATALOG_DB: ${CATALOG_DB:?CATALOG_DB 가 필요하다}
+      CATALOG_DB_READ: ${CATALOG_DB_READ:-${CATALOG_DB}}
 
   inventory-service:
     image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-inventory-service:${TAG_INVENTORY_SERVICE:?TAG_INVENTORY_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
@@ -111,6 +114,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-inventory-service
       INVENTORY_DB: ${INVENTORY_DB:?INVENTORY_DB 가 필요하다}
+      INVENTORY_DB_READ: ${INVENTORY_DB_READ:-${INVENTORY_DB}}
 
   cart-service:
     image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-cart-service:${TAG_CART_SERVICE:?TAG_CART_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
@@ -123,6 +127,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-cart-service
       CART_DB: ${CART_DB:?CART_DB 가 필요하다}
+      CART_DB_READ: ${CART_DB_READ:-${CART_DB}}
 
   order-service:
     image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-order-service:${TAG_ORDER_SERVICE:?TAG_ORDER_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
@@ -135,6 +140,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-order-service
       ORDER_DB: ${ORDER_DB:?ORDER_DB 가 필요하다}
+      ORDER_DB_READ: ${ORDER_DB_READ:-${ORDER_DB}}
 
   payment-service:
     image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-payment-service:${TAG_PAYMENT_SERVICE:?TAG_PAYMENT_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
@@ -147,6 +153,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-payment-service
       PAYMENT_DB: ${PAYMENT_DB:?PAYMENT_DB 가 필요하다}
+      PAYMENT_DB_READ: ${PAYMENT_DB_READ:-${PAYMENT_DB}}
 
   shipping-service:
     image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-shipping-service:${TAG_SHIPPING_SERVICE:?TAG_SHIPPING_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
@@ -159,6 +166,7 @@ services:
       <<: *service-env
       EUREKA_INSTANCE_HOSTNAME: commerce-shipping-service
       SHIPPING_DB: ${SHIPPING_DB:?SHIPPING_DB 가 필요하다}
+      SHIPPING_DB_READ: ${SHIPPING_DB_READ:-${SHIPPING_DB}}
 
 networks:
   commerce-net:

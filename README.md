@@ -68,7 +68,8 @@ Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `boo
 | `OTLP_TRACING_ENDPOINT` | gateway · 모든 서비스 | trace 수집 주소 |
 | `KAFKA_BOOTSTRAP_SERVERS` | 모든 서비스 | Kafka 주소 |
 | `DB_USERNAME` · `DB_PASSWORD` | 모든 서비스 | 앱 롤 `commerce_app` |
-| `USER_DB` … `SHIPPING_DB` | 해당 서비스 | `host:port/database` |
+| `USER_DB` … `SHIPPING_DB` | 해당 서비스 | `host:port/database` (primary. 쓰기와 명령 안의 조회) |
+| `USER_DB_READ` … `SHIPPING_DB_READ` | 해당 서비스 | `host:port/database` (읽기 replica. 조회 API). 없으면 `<SVC>_DB`와 같다 ([ADR-0010](docs/adr/0010-read-replica-for-query-api.md)) |
 | `JWT_PRIVATE_KEY` | user-service | ES256 개인키 (PKCS#8, [ADR-0004](docs/adr/0004-jwt-es256-gateway-verification.md)) |
 | `JWT_PUBLIC_KEY` | gateway | ES256 공개키 (X.509, [ADR-0004](docs/adr/0004-jwt-es256-gateway-verification.md)) |
 

@@ -27,7 +27,14 @@ spring:
     listener:
       observation-enabled: true
 
+# DB 연결 (ADR-0010). 쓰기(write · read)는 primary, 조회 API(query)는 read-url 의 replica 로 간다. read-url 은 서비스별 yml 에 있고 비면 primary 와 같다.
+# 공유 primary 의 max_connections 는 100 이다. 서비스 7개 × pool-size 5 = 35 를 commerce 가 쓴다. replica 도 7 × 5 = 35.
+# replica 는 비동기 스트리밍 복제라 수 ms~ 늦다. 긴 조회가 복제를 막지 않게 query 문장은 read-statement-timeout 에서 끊는다 (초 단위).
 commerce:
+  db:
+    pool-size: 5
+    read-pool-size: 5
+    read-statement-timeout: 10s
   outbox:
     poll-interval: 200ms
     batch-size: 100

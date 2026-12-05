@@ -37,6 +37,34 @@ abstract class ServiceArchitectureSpec(
         fun KoFileDeclaration.importsAny(prefixes: List<String>): Boolean =
             imports.any { import -> prefixes.any { import.name.startsWith(it) } }
 
+        val commandUseCases =
+            inboundPorts
+                .filter { it.name.endsWith("CommandUseCases") }
+                .interfaces()
+                .map { it.name }
+                .toSet()
+        val queryUseCases =
+            inboundPorts
+                .filter { it.name.endsWith("QueryUseCases") }
+                .interfaces()
+                .map { it.name }
+                .toSet()
+
+        val webAdapterClasses = webAdapters.classes().filter { it.name.endsWith("WebAdapter") }
+        val webAdapterName = Regex("""^[A-Z][A-Za-z]*?(Admin|Internal)?(Command|Query)WebAdapter$""")
+        val firstStringLiteral = Regex("\"([^\"]*)\"")
+
+        fun KoClassDeclaration.requestMappingPath(): String? =
+            annotations
+                .firstOrNull { it.name == "RequestMapping" }
+                ?.let { firstStringLiteral.find(it.text)?.groupValues?.get(1) }
+
+        fun KoClassDeclaration.dependsOn(useCases: Set<String>): Boolean {
+            val constructorTypes = primaryConstructor?.parameters?.map { it.type.name }.orEmpty()
+            val importedTypes = containingFile.imports.map { it.name.substringAfterLast('.') }
+            return (constructorTypes + importedTypes).any { it in useCases }
+        }
+
         test("$module 의 main 소스가 스캔된다") {
             if (files.isEmpty()) throw AssertionError("Konsist 가 $module 의 main 소스를 찾지 못했다")
         }
@@ -107,18 +135,6 @@ abstract class ServiceArchitectureSpec(
         }
 
         test("핸들러는 command UseCase 와 query UseCase 를 함께 구현하지 않는다") {
-            val commandUseCases =
-                inboundPorts
-                    .filter { it.name.endsWith("CommandUseCases") }
-                    .interfaces()
-                    .map { it.name }
-                    .toSet()
-            val queryUseCases =
-                inboundPorts
-                    .filter { it.name.endsWith("QueryUseCases") }
-                    .interfaces()
-                    .map { it.name }
-                    .toSet()
             handlers
                 .classes()
                 .filter { handler ->
@@ -161,6 +177,48 @@ abstract class ServiceArchitectureSpec(
                         .filter { it.hasPublicOrDefaultModifier && !it.hasSuspendModifier }
                         .map { "${adapter.name}.${it.name}" }
                 }.shouldBeEmpty()
+        }
+
+        test("WebAdapter 이름은 <Agg>[Admin|Internal]{Command|Query}WebAdapter 꼴이다") {
+            webAdapterClasses
+                .filterNot { webAdapterName.matches(it.name) }
+                .map { it.name }
+                .shouldBeEmpty()
+        }
+
+        test("WebAdapter 경로는 노출 대상과 맞다: Admin 은 /api/admin, Internal 은 /internal, 그 밖은 둘 다 아니다") {
+            webAdapterClasses
+                .mapNotNull { adapter ->
+                    val path = adapter.requestMappingPath() ?: return@mapNotNull "${adapter.name}: 클래스에 @RequestMapping 경로가 없다"
+                    val admin = path == "/api/admin" || path.startsWith("/api/admin/")
+                    val internal = path == "/internal" || path.startsWith("/internal/")
+                    val matches =
+                        when (webAdapterName.find(adapter.name)?.groupValues?.get(1)) {
+                            "Admin" -> admin
+                            "Internal" -> internal
+                            else -> !admin && !internal
+                        }
+                    if (matches) null else "${adapter.name}: $path"
+                }.shouldBeEmpty()
+        }
+
+        test("internal 은 조회만 있다: InternalCommandWebAdapter 는 없다") {
+            webAdapterClasses
+                .filter { it.name.endsWith("InternalCommandWebAdapter") }
+                .map { it.name }
+                .shouldBeEmpty()
+        }
+
+        test("CommandWebAdapter 는 query UseCase 에, QueryWebAdapter 는 command UseCase 에 의존하지 않는다") {
+            webAdapterClasses
+                .filter { adapter ->
+                    when {
+                        adapter.name.endsWith("CommandWebAdapter") -> adapter.dependsOn(queryUseCases)
+                        adapter.name.endsWith("QueryWebAdapter") -> adapter.dependsOn(commandUseCases)
+                        else -> false
+                    }
+                }.map { it.name }
+                .shouldBeEmpty()
         }
 
         test("REST 진입점 이름은 Controller 가 아니라 WebAdapter 로 끝난다") {

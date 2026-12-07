@@ -15,14 +15,19 @@ object CommerceRules {
     const val CARD_SUFFIX_CARD_EXPIRED = "9999"
     const val CATEGORY_MAX_DEPTH = 3
     const val SEARCH_QUERY_MAX_LENGTH = 50
-    const val PRODUCT_PAGE_SIZE_MIN = 1
-    const val PRODUCT_PAGE_SIZE_MAX = 50
-    const val PRODUCT_PAGE_SIZE_DEFAULT = 20
+    const val PAGE_SIZE_MIN = 1
+    const val PAGE_SIZE_MAX = 50
+    const val PAGE_SIZE_DEFAULT = 20
     const val IMAGE_URL_MAX_LENGTH = 2_048
+    const val RECIPIENT_NAME_MAX_LENGTH = 50
+    const val RECIPIENT_PHONE_MIN_LENGTH = 9
+    const val RECIPIENT_PHONE_MAX_LENGTH = 13
+    const val ADDRESS_MAX_LENGTH = 200
 
     private val PRODUCT_ID = Regex("^P[0-9]{4,9}$")
     private val CATEGORY_ID = Regex("^C[0-9]{4,9}$")
     private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    private val RECIPIENT_PHONE = Regex("^[0-9-]{$RECIPIENT_PHONE_MIN_LENGTH,$RECIPIENT_PHONE_MAX_LENGTH}$")
     private val IMAGE_URL_PREFIXES = listOf("https://", "http://", "/")
 
     fun isProductId(value: String): Boolean = PRODUCT_ID.matches(value)
@@ -31,7 +36,15 @@ object CommerceRules {
 
     fun isOrderId(value: String): Boolean = UUID.matches(value)
 
-    fun isProductPageSize(size: Int): Boolean = size in PRODUCT_PAGE_SIZE_MIN..PRODUCT_PAGE_SIZE_MAX
+    fun isShipmentId(value: String): Boolean = UUID.matches(value)
+
+    fun isRecipientName(trimmed: String): Boolean = trimmed.length in 1..RECIPIENT_NAME_MAX_LENGTH
+
+    fun isRecipientPhone(value: String): Boolean = RECIPIENT_PHONE.matches(value)
+
+    fun isAddress(trimmed: String): Boolean = trimmed.length in 1..ADDRESS_MAX_LENGTH
+
+    fun isPageSize(size: Int): Boolean = size in PAGE_SIZE_MIN..PAGE_SIZE_MAX
 
     fun isSearchQuery(trimmed: String): Boolean = trimmed.length in 1..SEARCH_QUERY_MAX_LENGTH
 

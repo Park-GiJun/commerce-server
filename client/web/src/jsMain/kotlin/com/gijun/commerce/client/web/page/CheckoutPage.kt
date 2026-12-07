@@ -11,6 +11,7 @@ import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.AddressField
+import com.gijun.commerce.client.core.rule.AddressProblem
 import com.gijun.commerce.client.core.rule.AddressRules
 import com.gijun.commerce.client.core.rule.OrderAmounts
 import com.gijun.commerce.client.core.text.CheckoutText
@@ -48,6 +49,7 @@ import org.w3c.dom.HTMLElement
 
 private const val FIELD_ID_PREFIX = "checkout-"
 private const val ERROR_ID_SUFFIX = "-error"
+private const val HINT_ID_SUFFIX = "-hint"
 private const val SUBMIT_ERROR_ID = "checkout-submit-error"
 
 private val AddressField.inputId: String
@@ -95,7 +97,7 @@ private fun CheckoutForm(cart: Cart) {
     val scope = rememberCoroutineScope()
     val entered = ShippingAddress(name, phone, address)
     val idempotencyKey = remember(AddressRules.trimmed(entered)) { newIdempotencyKey() }
-    val missing = AddressRules.missing(entered)
+    val problems = AddressRules.problems(entered)
     val amounts = OrderAmounts.of(cart)
 
     Form(attrs = {
@@ -104,9 +106,9 @@ private fun CheckoutForm(cart: Cart) {
         onSubmit { event ->
             event.preventDefault()
             submitted = true
-            val firstMissing = missing.firstOrNull()
-            if (firstMissing != null) {
-                document.getElementById(firstMissing.inputId).unsafeCast<HTMLElement?>()?.focus()
+            val firstWrong = AddressField.entries.firstOrNull { it in problems }
+            if (firstWrong != null) {
+                document.getElementById(firstWrong.inputId).unsafeCast<HTMLElement?>()?.focus()
                 return@onSubmit
             }
             if (busy || !amounts.withinLimit) return@onSubmit
@@ -128,13 +130,13 @@ private fun CheckoutForm(cart: Cart) {
     }) {
         Div({ classes("checkout-main") }) {
             Card("배송지", "checkout-address") {
-                AddressInput(AddressField.RECIPIENT_NAME, name, InputType.Text, submitted && AddressField.RECIPIENT_NAME in missing) {
+                AddressInput(AddressField.RECIPIENT_NAME, name, InputType.Text, problems[AddressField.RECIPIENT_NAME].takeIf { submitted }) {
                     name = it
                 }
-                AddressInput(AddressField.RECIPIENT_PHONE, phone, InputType.Tel, submitted && AddressField.RECIPIENT_PHONE in missing) {
+                AddressInput(AddressField.RECIPIENT_PHONE, phone, InputType.Tel, problems[AddressField.RECIPIENT_PHONE].takeIf { submitted }) {
                     phone = it
                 }
-                AddressInput(AddressField.ADDRESS, address, InputType.Text, submitted && AddressField.ADDRESS in missing) {
+                AddressInput(AddressField.ADDRESS, address, InputType.Text, problems[AddressField.ADDRESS].takeIf { submitted }) {
                     address = it
                 }
             }
@@ -186,10 +188,12 @@ private fun AddressInput(
     field: AddressField,
     value: String,
     type: InputType<String>,
-    invalid: Boolean,
+    problem: AddressProblem?,
     onValue: (String) -> Unit,
 ) {
     val errorId = field.inputId + ERROR_ID_SUFFIX
+    val hintId = field.inputId + HINT_ID_SUFFIX
+    val invalid = problem != null
     Div({ classes("ds-field") }) {
         Label(forId = field.inputId, attrs = { classes("ds-field-label") }) { Text(CheckoutText.label(field)) }
         Input(type) {
@@ -197,18 +201,21 @@ private fun AddressInput(
             classes("ds-input")
             attr("autocomplete", field.autocomplete)
             attr("aria-required", "true")
+            attr("maxlength", CheckoutText.maxLength(field).toString())
             value(value)
             onInput { onValue(it.value) }
-            if (invalid) {
-                attr("aria-invalid", "true")
-                attr("aria-describedby", errorId)
-            }
+            if (invalid) attr("aria-invalid", "true")
+            attr("aria-describedby", if (invalid) "$errorId $hintId" else hintId)
         }
-        if (invalid) {
+        if (problem != null) {
             Span({
                 id(errorId)
                 classes("ds-field-error")
-            }) { Text(CheckoutText.missing(field)) }
+            }) { Text(CheckoutText.problem(field, problem)) }
         }
+        Span({
+            id(hintId)
+            classes("ds-field-hint")
+        }) { Text(CheckoutText.rule(field)) }
     }
 }

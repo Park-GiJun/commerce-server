@@ -52,9 +52,9 @@ class ContractTest {
         assertEquals(listOf("LATEST", "PRICE_ASC", "PRICE_DESC"), ProductSort.entries.map { it.name })
         assertEquals(ProductSort.LATEST, ProductSort.DEFAULT)
         assertNull(ProductSort.of("POPULAR"))
-        assertEquals(20, CommerceRules.PRODUCT_PAGE_SIZE_DEFAULT)
-        assertTrue(CommerceRules.isProductPageSize(1) && CommerceRules.isProductPageSize(50))
-        assertFalse(CommerceRules.isProductPageSize(0) || CommerceRules.isProductPageSize(51))
+        assertEquals(20, CommerceRules.PAGE_SIZE_DEFAULT)
+        assertTrue(CommerceRules.isPageSize(1) && CommerceRules.isPageSize(50))
+        assertFalse(CommerceRules.isPageSize(0) || CommerceRules.isPageSize(51))
         assertTrue(CommerceRules.isSearchQuery("가".repeat(50)))
         assertFalse(CommerceRules.isSearchQuery("") || CommerceRules.isSearchQuery("가".repeat(51)))
     }
@@ -92,6 +92,30 @@ class ContractTest {
         assertFalse(CommerceRules.isOrderId("00000000000040008000000000000001"))
         assertFalse(CommerceRules.isOrderId("P0001"))
         assertFalse(CommerceRules.isOrderId(""))
+    }
+
+    @Test
+    fun shippingAddressValuesFollowF001() {
+        assertTrue(CommerceRules.isRecipientName("가".repeat(50)))
+        assertFalse(CommerceRules.isRecipientName("가".repeat(51)))
+        assertFalse(CommerceRules.isRecipientName(""))
+        assertTrue(CommerceRules.isAddress("가".repeat(200)))
+        assertFalse(CommerceRules.isAddress("가".repeat(201)))
+        assertFalse(CommerceRules.isAddress(""))
+        assertTrue(CommerceRules.isRecipientPhone("010-0000-0000"))
+        assertTrue(CommerceRules.isRecipientPhone("021234567"))
+        assertFalse(CommerceRules.isRecipientPhone("02123456"))
+        assertFalse(CommerceRules.isRecipientPhone("010-0000-00000"))
+        assertFalse(CommerceRules.isRecipientPhone("010 0000 0000"))
+        assertFalse(CommerceRules.isRecipientPhone("+82-10-0000-00"))
+    }
+
+    @Test
+    fun adminListPathsAreUnderAdminPrefix() {
+        assertEquals("/api/admin/products", AdminApiPaths.PRODUCTS)
+        assertEquals("/api/admin/shipments", AdminApiPaths.SHIPMENTS)
+        assertTrue(CommerceRules.isShipmentId("00000000-0000-4000-8000-000000000001"))
+        assertFalse(CommerceRules.isShipmentId("P0001"))
     }
 
     @Test

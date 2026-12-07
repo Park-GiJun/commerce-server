@@ -5,6 +5,8 @@ import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.PaymentDeclineReason
 import com.gijun.commerce.client.contract.PaymentStatus
 import com.gijun.commerce.client.contract.ShipmentStatus
+import com.gijun.commerce.client.core.model.AdminShipmentQuery
+import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.store.StorageKeys
 import com.gijun.commerce.client.demo.DemoFixture.Companion.ADDRESS
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE
@@ -144,6 +146,7 @@ class PaymentShipmentTest {
             val orderId = demo.confirmedOrder()
             api.pay("pay-1", orderId, GOOD_CARD)
             val shipmentId = api.shipments(orderId).single().shipmentId
+            demo.user = DemoFixture.ADMIN
 
             assertApiError(ApiErrorCode.INVALID_SHIPMENT_STATE) { api.deliverShipment(shipmentId) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.shipShipment(shipmentId, "  ") }
@@ -153,17 +156,50 @@ class PaymentShipmentTest {
             assertEquals(ShipmentStatus.SHIPPED, shipped.status)
             assertEquals("1234-5678", shipped.trackingNo)
             assertEquals(demo.now, shipped.shippedAtMillis)
-            assertEquals(OrderStatus.SHIPPED, api.order(orderId).status)
+            assertEquals(OrderStatus.SHIPPED, buyerOrder(orderId).status)
             assertApiError(ApiErrorCode.INVALID_SHIPMENT_STATE) { api.shipShipment(shipmentId, "9999") }
 
             demo.advance(MINUTE)
             val delivered = api.deliverShipment(shipmentId)
             assertEquals(ShipmentStatus.DELIVERED, delivered.status)
             assertEquals(demo.now, delivered.deliveredAtMillis)
-            assertEquals(OrderStatus.DELIVERED, api.order(orderId).status)
+            assertEquals(OrderStatus.DELIVERED, buyerOrder(orderId).status)
             assertApiError(ApiErrorCode.INVALID_SHIPMENT_STATE) { api.deliverShipment(shipmentId) }
             assertApiError(ApiErrorCode.SHIPMENT_NOT_FOUND) { api.shipShipment("no-such-shipment", "1") }
             assertApiError(ApiErrorCode.SHIPMENT_NOT_FOUND) { api.deliverShipment("no-such-shipment") }
+        }
+
+    private suspend fun buyerOrder(orderId: String): Order {
+        val before = demo.user
+        demo.user = DemoFixture.BUYER
+        return api.order(orderId).also { demo.user = before }
+    }
+
+    @Test
+    fun adminShipmentListShowsEveryMembersShipmentsNewestFirst() =
+        runTest {
+            val mine = demo.confirmedOrder(APPLE, 1, "order-1")
+            api.pay("pay-1", mine, GOOD_CARD)
+            demo.advance(MINUTE)
+            demo.user = DemoFixture.OTHER
+            val theirs = demo.confirmedOrder(APPLE, 1, "order-1")
+            api.pay("pay-1", theirs, GOOD_CARD)
+
+            demo.user = DemoFixture.ADMIN
+            val all = api.adminShipments()
+            assertEquals(listOf(theirs, mine), all.items.map { it.orderId })
+            assertNull(all.nextCursor)
+            val first = api.adminShipments(AdminShipmentQuery(size = 1))
+            assertEquals(listOf(theirs), first.items.map { it.orderId })
+            assertEquals(listOf(mine), api.adminShipments(AdminShipmentQuery(cursor = first.nextCursor, size = 1)).items.map { it.orderId })
+
+            api.shipShipment(all.items.first().shipmentId, "1234")
+            assertEquals(listOf(mine), api.adminShipments(AdminShipmentQuery(ShipmentStatus.READY)).items.map { it.orderId })
+            assertEquals(listOf(theirs), api.adminShipments(AdminShipmentQuery(ShipmentStatus.SHIPPED)).items.map { it.orderId })
+            assertTrue(api.adminShipments(AdminShipmentQuery(ShipmentStatus.DELIVERED)).items.isEmpty())
+
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminShipments(AdminShipmentQuery(size = 0)) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminShipments(AdminShipmentQuery(cursor = "12~P0001")) }
         }
 
     @Test
@@ -183,7 +219,7 @@ class PaymentShipmentTest {
             api.pay("pay-2", paid, GOOD_CARD)
             assertEquals(APPLE_STOCK - 4, total())
 
-            api.receiveStock("r-1", APPLE, 10)
+            demo.asAdmin { api.receiveStock("r-1", APPLE, 10) }
             assertEquals(APPLE_STOCK + 6, total())
         }
 }

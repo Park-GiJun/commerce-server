@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.core.nav
 
 import com.gijun.commerce.client.contract.CommerceRules
+import com.gijun.commerce.client.contract.UserRole
 
 sealed interface Route {
     data object Products : Route
@@ -25,13 +26,17 @@ sealed interface Route {
 
     data object Login : Route
 
-    data object Admin : Route
+    data class Admin(
+        val section: AdminSection,
+    ) : Route
 
     data class NotFound(
         val path: String,
     ) : Route
 
-    val requiresLogin: Boolean get() = this == Cart || this == Checkout || this == Orders || this is Order || this == Admin
+    val requiresLogin: Boolean get() = this == Cart || this == Checkout || this == Orders || this is Order || this is Admin
+
+    val requiresAdmin: Boolean get() = this is Admin
 
     val title: String
         get() =
@@ -44,7 +49,7 @@ sealed interface Route {
                 Orders -> "주문 내역"
                 is Order -> "주문 상세"
                 Login -> "로그인"
-                Admin -> "관리자"
+                is Admin -> "관리자 · " + section.label
                 is NotFound -> "없는 화면"
             }
 
@@ -67,7 +72,8 @@ sealed interface Route {
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders
                 clean == LOGIN_URL -> Login
-                clean == ADMIN_URL -> Admin
+                clean == ADMIN_URL -> Admin(AdminSection.DEFAULT)
+                AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.DEFAULT)
                 clean.startsWith(PRODUCT_PREFIX) && CommerceRules.isProductId(clean.removePrefix(PRODUCT_PREFIX)) ->
                     Product(clean.removePrefix(PRODUCT_PREFIX))
                 clean.startsWith(CATEGORY_PREFIX) && CommerceRules.isCategoryId(clean.removePrefix(CATEGORY_PREFIX)) ->
@@ -96,11 +102,30 @@ enum class MenuItem(
     ADMIN("관리자", Route.ADMIN_URL),
     ;
 
+    fun isVisibleTo(role: UserRole?): Boolean = this != ADMIN || role == UserRole.ADMIN
+
     fun isActive(route: Route): Boolean =
         when (this) {
             PRODUCTS -> route == Route.Products || route is Route.Category || route is Route.Product
             CART -> route == Route.Cart || route == Route.Checkout
             ORDERS -> route == Route.Orders || route is Route.Order
-            ADMIN -> route == Route.Admin
+            ADMIN -> route is Route.Admin
         }
+}
+
+enum class AdminSection(
+    val label: String,
+    val url: String,
+) {
+    CATEGORIES("분류", Route.ADMIN_URL + "/categories"),
+    PRODUCTS("상품", Route.ADMIN_URL + "/products"),
+    INVENTORY("재고", Route.ADMIN_URL + "/inventory"),
+    SHIPMENTS("배송", Route.ADMIN_URL + "/shipments"),
+    ;
+
+    companion object {
+        val DEFAULT = CATEGORIES
+
+        fun ofUrl(url: String): AdminSection? = entries.firstOrNull { it.url == url }
+    }
 }

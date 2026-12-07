@@ -3,21 +3,26 @@ package com.gijun.commerce.client.core
 import com.gijun.commerce.client.contract.CancelReason
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.PaymentDeclineReason
+import com.gijun.commerce.client.contract.PaymentStatus
 import com.gijun.commerce.client.contract.ReservationRejectReason
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.format.Format
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderLine
+import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.ShippingAddress
+import com.gijun.commerce.client.core.model.Shortage
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.OrderListParams
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.AddressField
+import com.gijun.commerce.client.core.rule.AddressProblem
 import com.gijun.commerce.client.core.rule.AddressRules
 import com.gijun.commerce.client.core.rule.OrderProgress
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.rule.PaymentWindow
 import com.gijun.commerce.client.core.rule.StepState
+import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.PaymentText
 import kotlin.test.Test
@@ -159,12 +164,59 @@ class OrderFlowTest {
 
     @Test
     fun addressNeedsAllThreeFieldsAfterTrim() {
-        assertTrue(AddressRules.missing(address).isEmpty())
+        assertTrue(AddressRules.problems(address).isEmpty())
         assertEquals(
-            listOf(AddressField.RECIPIENT_NAME, AddressField.ADDRESS),
-            AddressRules.missing(ShippingAddress("  ", "010", "")),
+            mapOf(
+                AddressField.RECIPIENT_NAME to AddressProblem.MISSING,
+                AddressField.RECIPIENT_PHONE to AddressProblem.INVALID,
+                AddressField.ADDRESS to AddressProblem.MISSING,
+            ),
+            AddressRules.problems(ShippingAddress("  ", "010", "")),
         )
         assertEquals(address, AddressRules.trimmed(ShippingAddress(" 홍길동 ", " 010-0000-0000", "서울시 어딘가 1 ")))
+    }
+
+    @Test
+    fun addressFollowsLengthAndPhoneFormat() {
+        fun problems(
+            name: String = address.recipientName,
+            phone: String = address.recipientPhone,
+            where: String = address.address,
+        ) = AddressRules.problems(ShippingAddress(name, phone, where))
+
+        assertTrue(problems(name = "가".repeat(50)).isEmpty())
+        assertEquals(mapOf(AddressField.RECIPIENT_NAME to AddressProblem.INVALID), problems(name = "가".repeat(51)))
+        assertTrue(problems(name = " " + "가".repeat(50) + " ").isEmpty())
+        assertTrue(problems(where = "가".repeat(200)).isEmpty())
+        assertEquals(mapOf(AddressField.ADDRESS to AddressProblem.INVALID), problems(where = "가".repeat(201)))
+        listOf("021234567", "010-0000-0000", "0101234567890").forEach { assertTrue(problems(phone = it).isEmpty(), it) }
+        listOf("02123456", "010-0000-00000", "010 0000 0000", "+821000000000", "010-abcd-0000").forEach {
+            assertEquals(mapOf(AddressField.RECIPIENT_PHONE to AddressProblem.INVALID), problems(phone = it), it)
+        }
+        AddressField.entries.forEach { field ->
+            assertNotEquals(CheckoutText.problem(field, AddressProblem.MISSING), CheckoutText.problem(field, AddressProblem.INVALID))
+        }
+        assertEquals(13, CheckoutText.maxLength(AddressField.RECIPIENT_PHONE))
+    }
+
+    @Test
+    fun lateApprovalIsCancelledOrderWithApprovedPayment() {
+        fun payment(status: PaymentStatus) = Payment("p", ORDER_ID, 1_000, status, "1234", NOW)
+        val approved = listOf(payment(PaymentStatus.DECLINED), payment(PaymentStatus.APPROVED))
+        assertTrue(OrderRules.isLateApproval(OrderStatus.CANCELLED, approved))
+        assertFalse(OrderRules.isLateApproval(OrderStatus.CANCELLED, listOf(payment(PaymentStatus.DECLINED))))
+        assertFalse(OrderRules.isLateApproval(OrderStatus.CANCELLED, emptyList()))
+        assertFalse(OrderRules.isLateApproval(OrderStatus.PAID, approved))
+        assertTrue(PaymentText.lateApproval.headline.contains("취소된 뒤"))
+        assertTrue(PaymentText.lateApproval.detail.contains("환불"))
+    }
+
+    @Test
+    fun shortageTextTellsRequestedAndAvailable() {
+        val short = OrderText.shortage(Shortage("P0013", 5, 3), ReservationRejectReason.OUT_OF_STOCK)
+        assertTrue(short.contains("5개") && short.contains("3개"), short)
+        assertTrue(OrderText.shortage(Shortage("P0004", 1, 0), ReservationRejectReason.OUT_OF_STOCK).contains("재고가 없"))
+        assertFalse(OrderText.shortage(Shortage("P0099", 1, 0), ReservationRejectReason.UNKNOWN_PRODUCT).contains("재고"))
     }
 
     private companion object {

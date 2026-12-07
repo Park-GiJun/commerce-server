@@ -1,8 +1,11 @@
 package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.CommerceApi
+import com.gijun.commerce.client.core.model.AdminProductQuery
+import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.model.Category
@@ -16,7 +19,9 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductPage
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
+import com.gijun.commerce.client.core.model.Shortage
 import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.platform.EpochClock
 import com.gijun.commerce.client.core.platform.KeyValueStore
@@ -86,7 +91,7 @@ class DemoCommerceApi(
 
     override suspend fun order(orderId: String): Order {
         val userId = user()
-        return read { it.findOrder(userId, orderId).toModel() }
+        return read { it.findOrder(userId, orderId).toModel(withShortages = true) }
     }
 
     override suspend fun cancelOrder(orderId: String): Order {
@@ -116,7 +121,7 @@ class DemoCommerceApi(
     }
 
     override suspend fun adminCategories(): List<Category> {
-        user()
+        admin()
         return read { it.categoryTree(includeInactive = true) }
     }
 
@@ -124,7 +129,7 @@ class DemoCommerceApi(
         name: String,
         parentId: String?,
     ): Category {
-        user()
+        admin()
         return write { current, now -> current.createCategory(name, parentId, now).mapValue { it.toModel() } }
     }
 
@@ -132,12 +137,12 @@ class DemoCommerceApi(
         categoryId: String,
         name: String,
     ): Category {
-        user()
+        admin()
         return write { current, _ -> current.renameCategory(categoryId, name).mapValue { it.toModel() } }
     }
 
     override suspend fun deactivateCategory(categoryId: String): Category {
-        user()
+        admin()
         return write { current, now -> current.deactivateCategory(categoryId, now).mapValue { it.toModel() } }
     }
 
@@ -148,15 +153,23 @@ class DemoCommerceApi(
         price: Long,
         imageUrl: String?,
     ): Product {
-        user()
+        admin()
         return write { current, now ->
             current.createProduct(categoryId, name, description, price, imageUrl, now).mapValue { it.toModel() }
         }
     }
 
     override suspend fun publishProduct(productId: String): Product {
-        user()
+        admin()
         return write { current, now -> current.publishProduct(productId, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun adminProducts(query: AdminProductQuery): ProductPage {
+        admin()
+        return read { current ->
+            val page = current.adminProductPage(query)
+            ProductPage(page.items.map { it.toModel() }, page.nextCursor)
+        }
     }
 
     override suspend fun receiveStock(
@@ -164,12 +177,12 @@ class DemoCommerceApi(
         productId: String,
         quantity: Long,
     ): Stock {
-        user()
+        admin()
         return write { current, _ -> current.receiveStock(idempotencyKey, productId, quantity).mapValue { it.toModel() } }
     }
 
     override suspend fun stock(productId: String): Stock {
-        user()
+        admin()
         return read { it.findStock(productId).toModel() }
     }
 
@@ -177,17 +190,29 @@ class DemoCommerceApi(
         shipmentId: String,
         trackingNo: String,
     ): Shipment {
-        user()
+        admin()
         return write { current, now -> current.shipShipment(shipmentId, trackingNo, now).mapValue { it.toModel() } }
     }
 
     override suspend fun deliverShipment(shipmentId: String): Shipment {
-        user()
+        admin()
         return write { current, now -> current.deliverShipment(shipmentId, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun adminShipments(query: AdminShipmentQuery): ShipmentPage {
+        admin()
+        return read { current ->
+            val page = current.adminShipmentPage(query)
+            ShipmentPage(page.items.map { it.toModel() }, page.nextCursor)
+        }
     }
 
     private fun user(): String =
         currentUser()?.trim()?.takeIf { it.isNotEmpty() } ?: throw ApiException.ofStatus(ApiException.UNAUTHORIZED)
+
+    private fun admin() {
+        if (DemoAccounts.roleOf(user()) != UserRole.ADMIN) throw ApiException.ofStatus(ApiException.FORBIDDEN)
+    }
 
     private fun <T> read(block: (DemoState) -> T): T = block(settled())
 
@@ -242,7 +267,7 @@ private fun ProductRecord.toModel(): Product = Product(productId, categoryId, na
 
 private fun StockRecord.toModel(): Stock = Stock(productId, availableQuantity, reservedQuantity)
 
-private fun OrderRecord.toModel(): Order =
+private fun OrderRecord.toModel(withShortages: Boolean = false): Order =
     Order(
         orderId = orderId,
         status = status,
@@ -255,6 +280,7 @@ private fun OrderRecord.toModel(): Order =
         paymentDeadlineMillis = paymentDeadline,
         rejectReason = rejectReason,
         cancelReason = cancelReason,
+        shortages = if (withShortages) shortages.map { Shortage(it.productId, it.requested, it.available) } else emptyList(),
     )
 
 private fun PaymentRecord.toModel(): Payment =

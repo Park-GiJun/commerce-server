@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.demo.DemoAccounts
 import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.Session
 import com.gijun.commerce.client.web.ui.Button
@@ -48,7 +50,7 @@ fun LoginPage() {
                     return@onSubmit
                 }
                 Session.signIn(email)
-                toast("로그인했습니다", Tone.Success)
+                toast(AdminText.signedInAs(Session.isAdmin), Tone.Success)
                 Router.leaveLogin()
             }
         }) {
@@ -74,7 +76,7 @@ fun LoginPage() {
             }
             Button("로그인", ButtonVariant.Primary, block = true, submit = true)
             P({ classes("login-note") }) {
-                Text("더미 로그인입니다. 이메일 형식만 보고 이 브라우저에 남깁니다. 비밀번호와 토큰은 gateway에 붙일 때 생깁니다.")
+                Text(AdminText.loginNote(DemoAccounts.ADMIN_EMAIL))
             }
         }
     }

@@ -32,7 +32,7 @@ class ProductSearchTest {
     @Test
     fun defaultPageIsTwentyLatestFirstAndCursorReachesTheRestOnce() =
         runTest {
-            val api = DemoFixture().api
+            val api = DemoFixture(user = DemoFixture.ADMIN).api
             val pages = api.walk(ProductQuery())
             assertEquals(listOf(20, PUBLISHED_COUNT - 20), pages.map { it.size })
             val ids = pages.flatten().map { it.productId }
@@ -43,7 +43,7 @@ class ProductSearchTest {
     @Test
     fun newerPublicationComesFirstAndTiesBreakByProductIdDescending() =
         runTest {
-            val demo = DemoFixture()
+            val demo = DemoFixture(user = DemoFixture.ADMIN)
             demo.advance(MINUTE)
             val late = demo.api.publishProduct(demo.api.createProduct(APPLE_PEAR, "늦게 공개한 사과", "", 5_000).productId)
             val first = demo.api.products(ProductQuery(size = 3)).items.map { it.productId }
@@ -53,7 +53,7 @@ class ProductSearchTest {
     @Test
     fun priceSortsBreakTiesByProductIdAscendingAcrossPages() =
         runTest {
-            val demo = DemoFixture()
+            val demo = DemoFixture(user = DemoFixture.ADMIN)
             val twin = demo.api.publishProduct(demo.api.createProduct(APPLE_PEAR, "같은 값 사과", "", 18_900).productId)
             val ascending = demo.api.walk(ProductQuery(sort = ProductSort.PRICE_ASC, size = 7)).flatten()
             assertEquals(PUBLISHED_COUNT + 1, ascending.map { it.productId }.toSet().size)
@@ -69,7 +69,7 @@ class ProductSearchTest {
     @Test
     fun searchMatchesPartOfTheNameIgnoringCaseAndCombinesWithCategory() =
         runTest {
-            val api = DemoFixture().api
+            val api = DemoFixture(user = DemoFixture.ADMIN).api
             assertEquals(listOf("P0012", "P0013"), api.products(ProductQuery(q = "키보드")).items.map { it.productId }.sorted())
             assertEquals(listOf("P0001", "P0018"), api.products(ProductQuery(q = " 사과 ")).items.map { it.productId }.sorted())
             assertEquals(api.products(ProductQuery(q = "KG")).items, api.products(ProductQuery(q = "kg")).items)
@@ -83,7 +83,7 @@ class ProductSearchTest {
     @Test
     fun lastPageHasNoCursorAndExactFitDoesNotOfferAnEmptyPage() =
         runTest {
-            val api = DemoFixture().api
+            val api = DemoFixture(user = DemoFixture.ADMIN).api
             assertNull(api.products(ProductQuery(q = "키보드", size = 2)).nextCursor)
             val first = api.products(ProductQuery(q = "키보드", size = 1))
             assertNotNull(first.nextCursor)
@@ -93,7 +93,7 @@ class ProductSearchTest {
     @Test
     fun wrongSizeQueryOrCursorIsInvalidRequest() =
         runTest {
-            val api = DemoFixture().api
+            val api = DemoFixture(user = DemoFixture.ADMIN).api
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.products(ProductQuery(size = 0)) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.products(ProductQuery(size = 51)) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.products(ProductQuery(q = "가".repeat(51))) }
@@ -106,7 +106,7 @@ class ProductSearchTest {
     @Test
     fun imageUrlTravelsFromProductToCartLineAndOrderLine() =
         runTest {
-            val demo = DemoFixture()
+            val demo = DemoFixture(user = DemoFixture.ADMIN)
             val apple = demo.api.product(APPLE)
             assertEquals("/images/products/fruit.svg", apple.imageUrl)
             assertNull(demo.api.allProducts().first { it.name == "유리 밀폐 용기 6종" }.imageUrl)
@@ -119,7 +119,7 @@ class ProductSearchTest {
     @Test
     fun imageUrlMustBeAbsoluteUrlOrRootedPath() =
         runTest {
-            val api = DemoFixture().api
+            val api = DemoFixture(user = DemoFixture.ADMIN).api
             assertEquals("https://example.com/a.webp", api.createProduct(APPLE_PEAR, "그림 있는 사과", "", 1_000, "https://example.com/a.webp").imageUrl)
             assertNull(api.createProduct(APPLE_PEAR, "그림 없는 사과", "", 1_000).imageUrl)
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createProduct(APPLE_PEAR, "상대 경로", "", 1_000, "a.webp") }

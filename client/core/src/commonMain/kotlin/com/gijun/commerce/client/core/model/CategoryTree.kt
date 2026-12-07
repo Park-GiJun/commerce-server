@@ -1,5 +1,8 @@
 package com.gijun.commerce.client.core.model
 
+import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.CommerceRules
+
 object CategoryTree {
     fun path(
         tree: List<Category>,
@@ -12,6 +15,18 @@ object CategoryTree {
         }
         return emptyList()
     }
+
+    fun flatten(tree: List<Category>): List<Category> = tree.flatMap { listOf(it) + flatten(it.children) }
+
+    fun activeLeaves(tree: List<Category>): List<Category> =
+        flatten(tree).filter { it.depth == CommerceRules.CATEGORY_MAX_DEPTH && it.status == CategoryStatus.ACTIVE }
+
+    fun pathName(
+        tree: List<Category>,
+        categoryId: String,
+    ): String = path(tree, categoryId).joinToString(PATH_SEPARATOR) { it.name }
+
+    const val PATH_SEPARATOR = " > "
 
     fun siblings(
         tree: List<Category>,

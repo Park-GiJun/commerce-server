@@ -25,14 +25,17 @@
 | 재고 | 상품마다 `inventory`가 가진다. 공개되면 0으로 생기고, 관리자가 입고해 늘린다 |
 | 장바구니 | 회원마다 하나. 상품당 한 줄, 수량 1~99, 20줄 이하. 공개된 상품만 담는다. 주문의 재고가 잡히면 주문한 줄 가운데 접수 뒤 바뀌지 않은 것이 비워지고, 거절된 주문은 장바구니가 그대로 남는다 (§8.2) |
 | 주문 | 장바구니 전체를 한 번에 주문한다. 한 주문은 1~20줄. 주문 때 배송지(받는 사람 · 연락처 · 주소)를 받는다 |
+| 배송지 | 받는 사람은 1~50자, 주소는 1~200자다 (앞뒤 공백을 지운 뒤). 연락처는 숫자와 하이픈(`-`)만 9~13자다. 셋 다 있어야 하고, 어긋나면 주문 접수가 400이다 (§3 · §6). 실제로 있는 주소 · 번호인지는 보지 않는다 (§11) |
 | 가격 고정 | 주문 줄의 단가는 주문을 받은 순간 `order`가 가진 상품 사본의 가격이다. 그 뒤 바뀌지 않는다 |
 | 배송비 | 상품 금액 합이 50,000원 이상이면 0원, 아니면 3,000원 |
-| 재고 예약 | 주문을 받으면 줄마다 재고를 잡는다. 한 줄이라도 모자라면 주문 전체를 거절한다 (일부 예약 없음) |
+| 재고 예약 | 주문을 받으면 줄마다 재고를 잡는다. 한 줄이라도 모자라면 주문 전체를 거절한다 (일부 예약 없음). 거절된 주문은 어느 상품이 얼마나 모자랐는지를 함께 보여 준다 (§5.5 "모자란 상품") |
 | 결제 시한 | 재고가 잡힌 때부터 30분. 시한이 지나면 주문이 만료되고 재고가 풀린다 |
 | 결제 | 카드 한 가지. 같은 주문에 승인된 결제는 많아야 하나다. 거절되면 시한 안에서 다시 결제할 수 있다 |
 | 모의 PG | 카드 번호 16자리. 끝 네 자리가 `0000`이면 `INSUFFICIENT_FUNDS`, `9999`면 `CARD_EXPIRED`로 거절하고, 나머지는 승인한다. 카드 번호는 끝 네 자리만 저장한다 |
 | 취소 | M1은 결제 전(`AWAITING_PAYMENT`)에만 회원이 취소한다. 결제 후 취소 · 환불은 M2 |
+| 주문 찾기 | 회원은 자기 주문을 최근 접수한 것부터 페이지로 끊어 보고, 상태로 좁힌다 (§5.5 "주문 찾기") |
 | 배송 | 결제되면 배송 준비(`READY`)가 생긴다. 관리자가 송장 번호로 출고(`SHIPPED`)하고, 배송 완료(`DELIVERED`)를 찍는다 |
+| 관리자 목록 | 관리자는 공개 전(`DRAFT`)을 포함한 상품 목록과 모든 회원의 배송 목록을 상태로 좁혀 페이지로 본다. 공개할 상품과 출고 · 배송 완료할 배송을 여기서 고른다 (§5.2 "관리자의 상품 목록" · §5.7 "관리자의 배송 목록") |
 | 수수료 · 세금 · 쿠폰 | 없다 |
 
 **값 표현**
@@ -76,9 +79,10 @@
 | 접수 | `place` | 주문을 `PENDING`으로 만드는 일. 재고는 아직 잡히지 않았다 |
 | 접수 시각 | `placed_at` (`placedAt`) | `order`가 주문 접수를 시작하며 `Clock`에서 잡은 시각. 장바구니를 읽기 전이다 (§8.2) |
 | 거절 (재고) | `reject` | 재고가 모자라거나 `inventory`가 그 상품을 아직 몰라 예약을 받지 않는 일. 주문은 `REJECTED`가 된다 |
+| 모자란 상품 | `shortage` (`shortages[]`, `order_shortage`) | 거절된 주문에서 예약하지 못한 줄 하나. 상품 · 요청 수량(`requested`) · 거절한 때의 가용 재고(`available`). `inventory`가 판정해 이벤트에 싣고 `order`가 사본으로 가진다 (§5.5) |
 | 결제 대기 | `confirm` | 재고가 잡혀 주문이 `AWAITING_PAYMENT`가 되는 일. `order.confirmed`로 알린다. 도메인 용어 "확정"은 `commit`에만 쓴다 |
 | 취소 | `cancel` | 결제 전 주문을 `CANCELLED`로 끝내는 일. 회원 요청 또는 만료 |
-| 배송지 | `recipient_name` · `recipient_phone` · `address` | 받는 사람 · 연락처 · 주소. 주문 때 받는다 |
+| 배송지 | `recipient_name` · `recipient_phone` · `address` | 받는 사람 · 연락처 · 주소. 주문 때 받는다. 값 타입은 `RecipientName` · `RecipientPhone` · `Address`다 |
 | 주문 줄 | `order_line` | 주문의 상품 · 단가 · 수량 · 줄 금액 |
 | 상품 금액 | `items_amount` | 줄 금액의 합 |
 | 배송비 | `shipping_fee` | §2 규칙으로 정한 금액 |
@@ -98,7 +102,7 @@
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -108,6 +112,9 @@
 | `PaymentId` | `String` (UUID) | UUID 형식 |
 | `ShipmentId` | `String` (UUID) | UUID 형식 |
 | `ImageUrl` | `String` | `http://` · `https://`로 시작하는 절대 URL 또는 `/`로 시작하는 경로. 1~2,048자, 공백 · 제어 문자 없음 |
+| `RecipientName` | `String` | 앞뒤 공백을 지운 뒤 1~50자 |
+| `RecipientPhone` | `String` | 숫자(`0`~`9`)와 하이픈(`-`)만, 9~13자. 하이픈도 글자 수에 든다 |
+| `Address` | `String` | 앞뒤 공백을 지운 뒤 1~200자 |
 | `Money` | `Long` (원) | `>= 0`, 덧셈 · 곱셈은 `Math.*Exact` |
 | `Quantity` | `Long` (개) | `>= 0` |
 | `OrderLineItem` | `ProductId` · `Quantity` | 수량 `> 0` |
@@ -216,6 +223,22 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 - 값이 틀린 `sort` · `size` · `q`(51자 이상) · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
 - 인덱스: `product (published_at DESC, product_id DESC) WHERE status = 'PUBLISHED'`, `product (price, product_id) WHERE status = 'PUBLISHED'`.
 
+**관리자의 상품 목록**
+
+관리자의 상품 목록(`GET /api/admin/products`)은 `DRAFT`를 포함한 모든 상품을 준다. 등록만 한 상품을 다시 찾아 공개하는 데 쓴다.
+
+| 쿼리 | 값 | 없으면 | 규칙 |
+|---|---|---|---|
+| `status` | `DRAFT` · `PUBLISHED` | 전체 | 그 상태의 상품만 |
+| `size` | 1~50 | 20 | 한 페이지의 행 수 |
+| `cursor` | 앞 응답의 `nextCursor` | 첫 페이지 | 같은 `status`와 함께 보낸다 |
+
+- 순서는 `created_at` 내림차순이고 동률이면 `product_id` 내림차순이다. `DRAFT`에는 `published_at`이 없어 공개 목록의 `LATEST`를 쓰지 못한다. 분류 · 검색어 · 정렬은 받지 않는다.
+- 페이지는 "상품 찾기"와 같은 keyset이다. 커서는 마지막 행의 (`created_at`, `product_id`)를 담은 불투명 문자열이다.
+- 페이지 사이에 상품이 공개되면 `status`로 좁힌 목록에서 그 행이 빠질 수 있다. 행이 겹치지는 않는다.
+- 값이 틀린 `status` · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
+- 인덱스: `product (created_at DESC, product_id DESC)`.
+
 ### 5.3 `commerce_inventory`
 
 | 표 | 주요 컬럼 | 불변식 |
@@ -256,6 +279,7 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 |---|---|---|
 | `orders` | `order_id`, `user_id`, `status`, `items_amount`, `shipping_fee`, `total_amount`, `recipient_name`, `recipient_phone`, `address`, `idempotency_key`, `payment_deadline`, `reject_reason`, `cancel_reason`, `placed_at` | PK `order_id`. (`user_id`, `idempotency_key`) UNIQUE. `total_amount = items_amount + shipping_fee`. 상태와 사유 · 시한의 짝을 CHECK로 |
 | `order_line` | `order_id`, `line_no`, `product_id`, `product_name`, `image_url`, `unit_price`, `quantity`, `line_amount` | PK (`order_id`, `line_no`). `line_amount = unit_price × quantity`. (`order_id`, `product_id`) UNIQUE. `product_name` · `image_url`은 접수 때 사본의 값이고 그 뒤 바뀌지 않는다. `image_url`은 NULL일 수 있다 |
+| `order_shortage` | `order_id`, `product_id`, `requested`, `available` | PK (`order_id`, `product_id`). `requested > 0`, `available >= 0`. `inventory.reservation.rejected.v1`의 `shortages[]` 사본이고 넣은 뒤 바뀌지 않는다 |
 | `order_event` | `order_id`, `seq`, `event_type`, `detail`, `occurred_at` | append-only. PK (`order_id`, `seq`) |
 | `product_copy` | `product_id`, `name`, `price`, `image_url`, `published_at` | `catalog.product.published.v1` 사본. `image_url`은 NULL일 수 있다 |
 
@@ -287,6 +311,30 @@ stateDiagram-v2
 - 상태 변경은 조건부 UPDATE(`WHERE order_id = ? AND status = ?`)로 한다. 0행일 때의 처리는 §7 "토픽 사이의 순서"다.
 - `PENDING`에는 타임아웃이 없다. `order.placed` · `reservation.*`이 DLT로 가면 그 주문은 DLT를 다시 넣을 때까지 `PENDING`에 남는다 (§7 DLT, §12).
 
+**모자란 상품 (`order_shortage`)**
+
+- `order`는 `reservation.rejected`를 받으면 `PENDING → REJECTED` 전이와 같은 트랜잭션에 `shortages[]`의 줄을 `order_shortage`에 넣는다. 어느 줄이 담기는지는 §8.2의 표다.
+- `available`은 `inventory`가 거절한 때의 가용 재고다. 지금의 재고가 아니다. `order`는 이 값을 고치거나 다시 묻지 않는다 (재고의 소유자는 `inventory`다, §9-3).
+- `reason`이 `UNKNOWN_PRODUCT`이면 `available`은 0이고 "재고 0"이 아니라 "아직 모르는 상품"이라는 뜻이다. 구별은 `orders.reject_reason`으로 한다.
+- 주문 상세(`GET /api/orders/{orderId}`)가 `shortages[]`(`productId` · `requested` · `available`)로 준다. `REJECTED`가 아닌 주문은 빈 배열이다. 주문 목록에는 싣지 않는다.
+- 재처리로 같은 `rejected`가 다시 와도 전이의 조건부 UPDATE가 0행이라 다시 넣지 않는다 (§7).
+
+**주문 찾기 (상태 · 페이지)**
+
+주문 목록(`GET /api/orders`)은 그 회원의 주문만 준다.
+
+| 쿼리 | 값 | 없으면 | 규칙 |
+|---|---|---|---|
+| `status` | 주문 상태 일곱 가운데 하나 | 전체 | 그 상태의 주문만 |
+| `size` | 1~50 | 20 | 한 페이지의 행 수 |
+| `cursor` | 앞 응답의 `nextCursor` | 첫 페이지 | 같은 `status`와 함께 보낸다 |
+
+- 순서는 접수 시각(`placed_at`) 내림차순이고 동률이면 `order_id` 내림차순이다.
+- 페이지는 상품 목록과 같은 keyset이다 (§5.2 "상품 찾기"). 커서는 마지막 행의 (`placed_at`, `order_id`)를 담은 불투명 문자열이고, `size + 1`행을 읽어 한 행이 남으면 `nextCursor`를 준다.
+- `placed_at`과 `order_id`는 바뀌지 않으므로 페이지 사이에 행이 겹치지 않는다. 그 사이 접수한 주문은 첫 페이지 쪽에 들어가 뒤 페이지에는 나오지 않는다. `status`로 좁힌 목록에서는 페이지 사이에 상태가 바뀐 주문이 빠질 수 있다.
+- 값이 틀린 `status` · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
+- 인덱스: `orders (user_id, placed_at DESC, order_id DESC)`.
+
 ### 5.6 `commerce_payment`
 
 | 표 | 주요 컬럼 | 불변식 |
@@ -304,6 +352,22 @@ stateDiagram-v2
 |---|---|---|
 | `shipment` | `shipment_id`, `order_id`, `user_id`, `recipient_name`, `recipient_phone`, `address`, `status`, `tracking_no`, `created_at`, `shipped_at`, `delivered_at` | PK `shipment_id`. `order_id` UNIQUE. 상태 `READY` → `SHIPPED` → `DELIVERED`. 상태와 시각 · 송장의 짝을 CHECK로 |
 | `shipment_event` | `shipment_id`, `seq`, `event_type`, `occurred_at` | append-only. PK (`shipment_id`, `seq`) |
+
+**관리자의 배송 목록**
+
+관리자의 배송 목록(`GET /api/admin/shipments`)은 모든 회원의 배송을 준다. 출고 · 배송 완료에 필요한 `shipmentId`를 여기서 얻는다. 회원의 배송 조회(`GET /api/shipments?orderId=`)는 자기 주문의 것만 준다.
+
+| 쿼리 | 값 | 없으면 | 규칙 |
+|---|---|---|---|
+| `status` | `READY` · `SHIPPED` · `DELIVERED` | 전체 | 그 상태의 배송만 |
+| `size` | 1~50 | 20 | 한 페이지의 행 수 |
+| `cursor` | 앞 응답의 `nextCursor` | 첫 페이지 | 같은 `status`와 함께 보낸다 |
+
+- 순서는 `created_at` 내림차순이고 동률이면 `shipment_id` 내림차순이다. 페이지는 상품 목록과 같은 keyset이고(§5.2 "상품 찾기"), 커서는 마지막 행의 (`created_at`, `shipment_id`)를 담은 불투명 문자열이다.
+- 행은 `shipmentId` · `orderId` · 상태 · 배송지 · 송장 번호 · 시각 셋이다. `shipping`은 주문 줄을 갖지 않으므로(§4) 무엇을 보내는지는 싣지 않는다.
+- 페이지 사이에 출고 · 배송 완료된 배송은 `status`로 좁힌 목록에서 빠질 수 있다. 행이 겹치지는 않는다.
+- 값이 틀린 `status` · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
+- 인덱스: `shipment (created_at DESC, shipment_id DESC)`.
 
 ## 6. 진입점 API (gateway 뒤)
 
@@ -324,8 +388,9 @@ stateDiagram-v2
 | `GET /api/carts/me` | cart | 회원 | `CartQueryWebAdapter` | 200 줄(사본의 이름 · 가격 · `imageUrl`) · 사본 가격 합 |
 | `PUT /api/carts/me/lines/{productId}` | cart | 회원 | `CartCommandWebAdapter` | 200 (수량을 정한다) |
 | `DELETE /api/carts/me/lines/{productId}` | cart | 회원 | `CartCommandWebAdapter` | 204 |
-| `POST /api/orders` (`Idempotency-Key`) | order | 회원 | `OrderCommandWebAdapter` | 202 `orderId` · `PENDING` |
-| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | order | 회원 | `OrderQueryWebAdapter` | 200 (자기 주문만). 주문 줄에 `imageUrl` |
+| `POST /api/orders` (`Idempotency-Key`) | order | 회원 | `OrderCommandWebAdapter` | 202 `orderId` · `PENDING`. 본문은 배송지(`recipientName` · `recipientPhone` · `address`, §3의 값 타입) |
+| `GET /api/orders?status=&size=&cursor=` | order | 회원 | `OrderQueryWebAdapter` | 200 `items[]` · `nextCursor` (자기 주문만). 순서 · 페이지는 §5.5 "주문 찾기". 주문 줄에 `imageUrl` |
+| `GET /api/orders/{orderId}` | order | 회원 | `OrderQueryWebAdapter` | 200 (자기 주문만). 주문 줄에 `imageUrl`. `REJECTED`이면 `shortages[]` (§5.5 "모자란 상품") |
 | `POST /api/orders/{orderId}/cancel` | order | 회원 | `OrderCommandWebAdapter` | 200 `CANCELLED` |
 | `POST /api/payments` (`Idempotency-Key`) | payment | 회원 | `PaymentCommandWebAdapter` | 200 `APPROVED` · `DECLINED` |
 | `GET /api/payments?orderId=` | payment | 회원 | `PaymentQueryWebAdapter` | 200 |
@@ -341,10 +406,12 @@ stateDiagram-v2
 | `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
 | `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. `imageUrl`은 선택) |
 | `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
+| `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). §5.2 "관리자의 상품 목록". 행에 `status` · `categoryId` · `imageUrl` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
 | `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약 |
 | `POST /api/admin/shipments/{shipmentId}/ship` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `SHIPPED` |
 | `POST /api/admin/shipments/{shipmentId}/deliver` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `DELIVERED` |
+| `GET /api/admin/shipments?status=&size=&cursor=` | shipping | `ShipmentAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (모든 회원의 배송). §5.7 "관리자의 배송 목록" |
 
 **서비스 내부 조회**: `/internal/**`이다. gateway에 열지 않고 조회만 있다 (§4).
 
@@ -356,7 +423,7 @@ stateDiagram-v2
 
 | HTTP | 코드 예 | 언제 |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값. 상품 목록의 틀린 `sort` · `size` · `q` · `cursor`도 여기다 (§5.2) |
+| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 배송지 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`도 여기다 (§5.2 · §5.5 · §5.7) |
 | 400 · 404 · 405 … | HTTP status 이름 (`BAD_REQUEST` · `NOT_FOUND` · `METHOD_NOT_ALLOWED` …) | 프레임워크가 낸 오류: 필수 헤더 누락, 읽을 수 없는 본문, 지원하지 않는 `X-API-Version`(ADR-0006), 없는 경로 · 메서드 |
 | 401 | - | 토큰 없음 · 만료 (gateway). 로그인 실패는 아래 표 |
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
@@ -547,11 +614,13 @@ sequenceDiagram
     SH->>SH: shipment(READY)
   else 예약 거절
     IN-)OR: inventory.reservation.rejected.v1
-    OR->>OR: PENDING → REJECTED + 사유
+    OR->>OR: PENDING → REJECTED + 사유 + 모자란 상품(order_shortage)
   end
 ```
 
 **주문 접수 (order)**: 1 · 4는 `read { }`, 3은 트랜잭션 밖의 HTTP 조회, 6만 `write { }`다 (ADR-0010). 6이 UNIQUE 위반이면 §6의 멱등 규칙으로 답한다.
+
+먼저 요청의 배송지를 값 타입으로 만든다 (§3). 만들 수 없으면 400 `INVALID_REQUEST`이고 아래 단계로 가지 않는다.
 
 1. 같은 (회원, `Idempotency-Key`)가 있으면 §6의 멱등 규칙대로 그 주문 또는 422를 돌려준다.
 2. 접수 시각(`placed_at`)을 `Clock`에서 잡는다. 장바구니를 읽기 전에 잡아야, 읽은 뒤에 바뀐 장바구니 줄의 `updated_at`이 접수 시각보다 뒤가 된다 (두 서비스의 시계가 같을 때).
@@ -568,6 +637,8 @@ sequenceDiagram
 | `OUT_OF_STOCK` | 상품은 모두 알고, 가용 재고가 모자란 줄이 있다 | 모자란 줄만. `available`은 그때의 가용 재고 |
 
 `available = 0`이 "모르는 상품"인지 "재고 0"인지는 `reason`으로 구별한다.
+
+**거절 반영 (order)**: `rejected`를 받으면 `PENDING → REJECTED`로 바꾸고 `reject_reason`을 적는다. 같은 트랜잭션에 `shortages[]`를 `order_shortage`에 넣는다 (§5.5 "모자란 상품"). 다음 이벤트는 나가지 않는다.
 
 **결제 대기 (order)**: `reserved`를 받으면 `AWAITING_PAYMENT`로 바꾸고 `payment_deadline = reservedAt + 30분`을 적는다. 시한은 `inventory`가 예약한 시각에서 센다. 같은 트랜잭션에 outbox(`order.order.confirmed.v1`)를 쓰고, 페이로드에 접수 시각(`placedAt`)과 주문한 상품(`productIds[]`)을 싣는다.
 
@@ -630,6 +701,7 @@ sequenceDiagram
 - **기록**: `order`는 늦게 온 `approved`에 상태를 바꾸지 않고 `order_event`(`PAYMENT_AFTER_CANCEL`)를 남긴 뒤 ack한다. `order.paid`는 나가지 않는다. `payment`는 `cancelled`를 받아도 `PAID`를 바꾸지 않는다.
 - **감사 쿼리**: 결제가 `APPROVED`인데 주문이 `CANCELLED`인 주문을 찾는다. `commerce_payment`에서 `payment.status = 'APPROVED'`인 `order_id`를, `commerce_order`에서 `status = 'CANCELLED'`인 `order_id`를 뽑아 두 목록에 모두 있는 주문을 본다 (DB가 달라 쿼리 둘의 결과를 맞춘다). `PAYMENT_AFTER_CANCEL`이 있는 주문은 늘 이 집합에 든다. `order`가 `payment.approved`를 모두 소비했고 그 DLT가 비어 있으면 두 집합이 같다. 차이가 나는 주문은 승인 이벤트가 아직 닿지 않았거나 DLT에 있다.
 - **환불**: 늦은 승인의 환불은 M2다 (§12). M1에서는 승인된 결제가 환불되지 않은 채 남는다.
+- **화면**: 콘솔은 주문이 `CANCELLED`인데 그 주문의 결제 조회(`GET /api/payments?orderId=`)에 `APPROVED`가 있으면 "주문이 취소된 뒤 결제가 승인되었습니다. 환불은 준비 중입니다"라고 안내한다. 두 조회의 결과만으로 판단하므로 M1의 백엔드에 더하는 것은 없다.
 
 ## 9. 정합성 불변식
 

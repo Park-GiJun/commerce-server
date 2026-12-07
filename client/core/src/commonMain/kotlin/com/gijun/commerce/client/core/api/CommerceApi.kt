@@ -1,6 +1,8 @@
 package com.gijun.commerce.client.core.api
 
 import com.gijun.commerce.client.contract.ApiErrorCode
+import com.gijun.commerce.client.core.model.AdminProductQuery
+import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.Order
@@ -12,6 +14,7 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductPage
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
 
@@ -100,6 +103,8 @@ interface CommerceApi {
 
     suspend fun publishProduct(productId: String): Product
 
+    suspend fun adminProducts(query: AdminProductQuery = AdminProductQuery()): ProductPage
+
     suspend fun receiveStock(
         idempotencyKey: String,
         productId: String,
@@ -114,4 +119,6 @@ interface CommerceApi {
     ): Shipment
 
     suspend fun deliverShipment(shipmentId: String): Shipment
+
+    suspend fun adminShipments(query: AdminShipmentQuery = AdminShipmentQuery()): ShipmentPage
 }

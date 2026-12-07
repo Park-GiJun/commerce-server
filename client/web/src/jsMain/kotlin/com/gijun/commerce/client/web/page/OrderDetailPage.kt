@@ -45,6 +45,7 @@ import com.gijun.commerce.client.web.ui.OrderStatusBadge
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.ShipmentStatusBadge
 import com.gijun.commerce.client.web.ui.Steps
+import com.gijun.commerce.client.web.ui.Thumb
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.confirm
 import com.gijun.commerce.client.web.ui.toast
@@ -163,7 +164,10 @@ fun OrderDetailPage(orderId: String) {
             Span({ classes("step-label") }) { Text(OrderText.step(step.at)) }
         }
         Div({ classes("order-layout") }) {
-            StatusNoteCard(current, now)
+            Div({ classes("order-notes") }) {
+                StatusNoteCard(current, now)
+                if (OrderRules.isLateApproval(current.status, loaded.payments)) LateApprovalCard()
+            }
             Aside({
                 classes("card", "order-side")
                 attr("aria-label", "결제")
@@ -197,6 +201,7 @@ fun OrderDetailPage(orderId: String) {
             }
             Div({ classes("order-main") }) {
                 if (OrderRules.hasShipment(current.status)) ShipmentCard(loaded.shipments)
+                if (current.shortages.isNotEmpty()) ShortagesCard(current)
                 Card("주문 상품", "order-lines-card") {
                     Ul({ classes("order-lines") }) {
                         current.lines.forEach { line ->
@@ -259,6 +264,39 @@ private fun StatusNoteCard(
             OrderStatus.REJECTED -> Button("장바구니 보기", ButtonVariant.Primary, icon = "shopping-cart") { Router.go(Route.CART_URL) }
             OrderStatus.CANCELLED -> Button("상품 보러 가기", ButtonVariant.Secondary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
             else -> Unit
+        }
+    }
+}
+
+@Composable
+private fun LateApprovalCard() {
+    val note = PaymentText.lateApproval
+    Section({
+        classes("card", "order-note", "is-warning")
+        attr("role", "status")
+    }) {
+        Icon("triangle-alert", "ds-icon-xl", "order-note-icon")
+        Div({ classes("order-note-text") }) {
+            H2({ classes("order-note-title") }) { Text(note.headline) }
+            P({ classes("order-note-detail") }) { Text(note.detail) }
+        }
+    }
+}
+
+@Composable
+private fun ShortagesCard(order: Order) {
+    Card(OrderText.SHORTAGES, "shortages-card") {
+        Ul({ classes("order-lines") }) {
+            order.shortages.forEach { shortage ->
+                val line = order.lines.firstOrNull { it.productId == shortage.productId }
+                Li({ classes("order-line", "shortage-line") }) {
+                    Thumb(line?.imageUrl, "order-line-thumb")
+                    Div({ classes("order-line-info") }) {
+                        AppLink(Route.productUrl(shortage.productId), "order-line-name") { Text(line?.productName ?: shortage.productId) }
+                        Span({ classes("order-line-unit", "shortage-detail") }) { Text(OrderText.shortage(shortage, order.rejectReason)) }
+                    }
+                }
+            }
         }
     }
 }

@@ -24,7 +24,7 @@ object AdminApiPaths {
     const val CATEGORIES = "/api/admin/categories"
     const val PRODUCTS = "/api/admin/products"
     private const val INVENTORY = "/api/admin/inventory"
-    private const val SHIPMENTS = "/api/admin/shipments"
+    const val SHIPMENTS = "/api/admin/shipments"
 
     fun category(categoryId: String): String = "$CATEGORIES/$categoryId"
 

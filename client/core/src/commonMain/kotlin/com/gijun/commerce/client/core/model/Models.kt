@@ -34,7 +34,7 @@ data class ProductQuery(
     val categoryId: String? = null,
     val q: String? = null,
     val sort: ProductSort = ProductSort.DEFAULT,
-    val size: Int = CommerceRules.PRODUCT_PAGE_SIZE_DEFAULT,
+    val size: Int = CommerceRules.PAGE_SIZE_DEFAULT,
     val cursor: String? = null,
 )
 
@@ -81,6 +81,12 @@ data class OrderLine(
     val imageUrl: String? = null,
 )
 
+data class Shortage(
+    val productId: String,
+    val requested: Long,
+    val available: Long,
+)
+
 data class PlacedOrder(
     val orderId: String,
     val status: OrderStatus,
@@ -98,11 +104,25 @@ data class Order(
     val paymentDeadlineMillis: Long? = null,
     val rejectReason: ReservationRejectReason? = null,
     val cancelReason: CancelReason? = null,
+    val shortages: List<Shortage> = emptyList(),
 )
 
 data class OrderQuery(
     val status: OrderStatus? = null,
     val cursor: String? = null,
+    val size: Int = CommerceRules.PAGE_SIZE_DEFAULT,
+)
+
+data class AdminProductQuery(
+    val status: ProductStatus? = null,
+    val cursor: String? = null,
+    val size: Int = CommerceRules.PAGE_SIZE_DEFAULT,
+)
+
+data class AdminShipmentQuery(
+    val status: ShipmentStatus? = null,
+    val cursor: String? = null,
+    val size: Int = CommerceRules.PAGE_SIZE_DEFAULT,
 )
 
 data class OrderPage(
@@ -129,4 +149,9 @@ data class Shipment(
     val trackingNo: String? = null,
     val shippedAtMillis: Long? = null,
     val deliveredAtMillis: Long? = null,
+)
+
+data class ShipmentPage(
+    val items: List<Shipment>,
+    val nextCursor: String? = null,
 )

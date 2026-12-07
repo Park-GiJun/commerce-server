@@ -2,6 +2,7 @@ package com.gijun.commerce.client.web
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.page.AdminPage
 import com.gijun.commerce.client.web.page.CartPage
 import com.gijun.commerce.client.web.page.CheckoutPage
@@ -38,6 +39,15 @@ private fun Page(route: Route) {
         }
         return
     }
+    if (route.requiresAdmin && !Session.isAdmin) {
+        PageHeader(AdminText.ADMIN_ONLY_TITLE)
+        Card {
+            StateBlock("lock", AdminText.ADMIN_ONLY_TITLE, AdminText.ADMIN_ONLY_BODY) {
+                Button("상품 목록", ButtonVariant.Primary, icon = "list") { Router.go(Route.PRODUCTS_URL) }
+            }
+        }
+        return
+    }
     when (route) {
         Route.Products -> ProductsPage(null)
         is Route.Category -> ProductsPage(route.categoryId)
@@ -47,7 +57,7 @@ private fun Page(route: Route) {
         Route.Orders -> OrdersPage()
         is Route.Order -> OrderDetailPage(route.orderId)
         Route.Login -> LoginPage()
-        Route.Admin -> AdminPage()
+        is Route.Admin -> AdminPage(route.section)
         is Route.NotFound -> {
             PageHeader("없는 화면", route.path)
             Card {

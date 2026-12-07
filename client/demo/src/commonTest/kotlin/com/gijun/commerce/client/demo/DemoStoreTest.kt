@@ -30,7 +30,7 @@ class DemoStoreTest {
             val first = DemoFixture()
             first.api.setCartLine(APPLE, 2)
             val placed = first.api.placeOrder("order-1", DemoFixture.ADDRESS)
-            first.api.createCategory("도서")
+            first.asAdmin { first.api.createCategory("도서") }
 
             val second = DemoFixture(first.storage, first.now + DemoFixture.DELAY)
             assertEquals(OrderStatus.AWAITING_PAYMENT, second.api.order(placed.orderId).status)
@@ -40,7 +40,7 @@ class DemoStoreTest {
 
             val third = DemoFixture(second.storage, second.now)
             assertEquals(OrderStatus.PAID, third.api.order(placed.orderId).status)
-            assertEquals("C0024", third.api.createCategory("음반").categoryId)
+            assertEquals("C0024", third.asAdmin { third.api.createCategory("음반") }.categoryId)
         }
 
     @Test
@@ -77,10 +77,10 @@ class DemoStoreTest {
 
         val short = Reservation.judge(lines, listOf(StockRecord("P0001", 2, 0), StockRecord("P0002", 4, 9)))
         assertEquals(ReservationRejectReason.OUT_OF_STOCK, short?.reason)
-        assertEquals(listOf(Shortage("P0002", 5, 4)), short?.shortages)
+        assertEquals(listOf(ShortageRecord("P0002", 5, 4)), short?.shortages)
 
         val unknown = Reservation.judge(lines, listOf(StockRecord("P0001", 0, 0)))
         assertEquals(ReservationRejectReason.UNKNOWN_PRODUCT, unknown?.reason)
-        assertEquals(listOf(Shortage("P0002", 5, 0)), unknown?.shortages)
+        assertEquals(listOf(ShortageRecord("P0002", 5, 0)), unknown?.shortages)
     }
 }

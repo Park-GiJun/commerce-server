@@ -25,12 +25,7 @@ data class ListParams(
         ): ListParams = ListParams(q?.trim()?.take(CommerceRules.SEARCH_QUERY_MAX_LENGTH)?.trim()?.ifEmpty { null }, sort)
 
         fun parse(search: String): ListParams {
-            val values =
-                search
-                    .removePrefix("?")
-                    .split('&')
-                    .filter { it.contains('=') }
-                    .associate { it.substringBefore('=') to PercentCodec.decode(it.substringAfter('=')) }
+            val values = PercentCodec.query(search)
             return of(values[ApiQuery.Q], ProductSort.of(values[ApiQuery.SORT]) ?: ProductSort.DEFAULT)
         }
     }
@@ -44,6 +39,13 @@ object PercentCodec {
     private const val HIGH_SHIFT = 4
     private const val LOW_MASK = 0x0F
     private const val ESCAPE_LENGTH = 2
+
+    fun query(search: String): Map<String, String> =
+        search
+            .removePrefix("?")
+            .split('&')
+            .filter { it.contains('=') }
+            .associate { it.substringBefore('=') to decode(it.substringAfter('=')) }
 
     fun encode(value: String): String =
         buildString {

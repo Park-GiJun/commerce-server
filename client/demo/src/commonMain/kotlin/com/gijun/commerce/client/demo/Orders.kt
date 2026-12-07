@@ -2,9 +2,11 @@ package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.ApiErrorCode
 import com.gijun.commerce.client.contract.CancelReason
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.core.api.ApiException
+import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.rule.OrderAmounts
 import com.gijun.commerce.client.core.rule.PaymentWindow
@@ -18,6 +20,42 @@ internal fun DemoState.ordersOf(
     orders
         .filter { it.userId == userId && (status == null || it.status == status) }
         .sortedWith(compareByDescending<OrderRecord> { it.placedAt }.thenByDescending { it.orderId })
+
+internal const val ORDER_PAGE_SIZE = 10
+
+internal data class OrderRecordPage(
+    val items: List<OrderRecord>,
+    val nextCursor: String?,
+)
+
+internal object OrderCursor {
+    private const val SEPARATOR = '~'
+
+    fun encode(record: OrderRecord): String = record.placedAt.toString() + SEPARATOR + record.orderId
+
+    fun decode(cursor: String): Pair<Long, String> {
+        val placedAt = cursor.substringBefore(SEPARATOR, "").toLongOrNull()
+        val orderId = cursor.substringAfter(SEPARATOR, "")
+        if (placedAt == null || !CommerceRules.isOrderId(orderId)) fail(ApiErrorCode.INVALID_REQUEST)
+        return placedAt to orderId
+    }
+}
+
+internal fun DemoState.orderPage(
+    userId: String,
+    query: OrderQuery,
+    size: Int = ORDER_PAGE_SIZE,
+): OrderRecordPage {
+    val matched = ordersOf(userId, query.status)
+    val rest =
+        query.cursor?.let { cursor ->
+            val (placedAt, orderId) = OrderCursor.decode(cursor)
+            matched.filter { it.placedAt < placedAt || (it.placedAt == placedAt && it.orderId < orderId) }
+        } ?: matched
+    val items = rest.take(size)
+    val next = if (rest.size > size) OrderCursor.encode(items.last()) else null
+    return OrderRecordPage(items, next)
+}
 
 internal fun DemoState.findOrder(
     userId: String,

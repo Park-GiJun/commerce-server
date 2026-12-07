@@ -1,10 +1,11 @@
 package com.gijun.commerce.client.core.api
 
 import com.gijun.commerce.client.contract.ApiErrorCode
-import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.Order
+import com.gijun.commerce.client.core.model.OrderPage
+import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.PlacedOrder
 import com.gijun.commerce.client.core.model.Product
@@ -59,7 +60,7 @@ interface CommerceApi {
         shippingAddress: ShippingAddress,
     ): PlacedOrder
 
-    suspend fun orders(status: OrderStatus? = null): List<Order>
+    suspend fun orders(query: OrderQuery = OrderQuery()): OrderPage
 
     suspend fun order(orderId: String): Order
 

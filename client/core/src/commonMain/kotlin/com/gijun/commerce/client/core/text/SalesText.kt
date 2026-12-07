@@ -22,6 +22,11 @@ object SalesText {
     val paymentWindow: String =
         "주문한 뒤 ${CommerceRules.PAYMENT_WINDOW_MINUTES}분 안에 결제하지 않으면 주문이 만료됩니다"
 
+    const val ORDER_WHOLE_CART = "장바구니에 담은 상품 전체를 한 번에 주문합니다"
+
+    val orderSteps: String =
+        "주문하면 먼저 재고를 잡습니다. 재고가 잡힌 뒤 ${CommerceRules.PAYMENT_WINDOW_MINUTES}분 안에 결제해 주세요"
+
     val amountLimit: String =
         "한 주문의 결제 금액은 ${Format.won(CommerceRules.ORDER_AMOUNT_LIMIT)}을 넘을 수 없습니다. 수량을 줄여 주세요"
 

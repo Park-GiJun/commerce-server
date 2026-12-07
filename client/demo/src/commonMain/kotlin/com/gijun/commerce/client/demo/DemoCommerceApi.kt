@@ -1,7 +1,6 @@
 package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.CategoryStatus
-import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.CommerceApi
 import com.gijun.commerce.client.core.model.Cart
@@ -9,6 +8,8 @@ import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderLine
+import com.gijun.commerce.client.core.model.OrderPage
+import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.PlacedOrder
 import com.gijun.commerce.client.core.model.Product
@@ -75,9 +76,12 @@ class DemoCommerceApi(
         }
     }
 
-    override suspend fun orders(status: OrderStatus?): List<Order> {
+    override suspend fun orders(query: OrderQuery): OrderPage {
         val userId = user()
-        return read { current -> current.ordersOf(userId, status).map { it.toModel() } }
+        return read { current ->
+            val page = current.orderPage(userId, query)
+            OrderPage(page.items.map { it.toModel() }, page.nextCursor)
+        }
     }
 
     override suspend fun order(orderId: String): Order {

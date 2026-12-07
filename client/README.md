@@ -1,7 +1,7 @@
 # commerce-client
 
 모의 커머스 콘솔. Kotlin Multiplatform이고 루트 Gradle 빌드와 따로 도는 독립 빌드다 ([ADR-0011](../docs/adr/0011-console-client-kmp-compose-html.md)). 계획과 진행 상황은 [M4](../docs/plan/M4-console.md)다.
-앱은 웹 콘솔(`web`) 하나이고 백엔드에 붙지 않는다. 더미 백엔드(`DemoCommerceApi`)가 시드 데이터 위에서 F001 §2의 판매 규칙을 지키며 돈다. 구매자 화면 가운데 분류 · 상품 목록 · 상세 · 장바구니가 더미 위에서 돈다 ([M4-03](../docs/plan/M4/03-buyer-catalog-cart.md)).
+앱은 웹 콘솔(`web`) 하나이고 백엔드에 붙지 않는다. 더미 백엔드(`DemoCommerceApi`)가 시드 데이터 위에서 F001 §2의 판매 규칙을 지키며 돈다. 구매자 화면(분류 · 상품 목록 · 상세 · 장바구니 · 주문서 · 결제 · 주문 내역 · 배송 조회)이 더미 위에서 한 바퀴 돈다 ([M4-03](../docs/plan/M4/03-buyer-catalog-cart.md) · [M4-04](../docs/plan/M4/04-order-flow.md)).
 
 ## 실행
 
@@ -22,7 +22,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText`), `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText`), `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
 | `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송의 순수 로직. 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`page`), 디자인 시스템 부품(`ui`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원 |
 
@@ -35,12 +35,16 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/` | 전체 상품 | 없어도 됨 | 카드 목록. 검색어 · 정렬 · "더 보기"(20개씩) |
 | `/categories/{categoryId}` | 분류의 상품 | 없어도 됨 | 그 분류와 아래 분류의 상품. 빵부스러기 · 옆 메뉴 · 좁히기 칩 |
 | `/products/{productId}` | 상품 상세 | 없어도 됨 | 대표 이미지 · 가격 · 배송비 · 수량 · 장바구니 담기 |
-| `/cart` | 장바구니 | 필요 | 줄마다 수량 바꾸기 · 빼기, 상품 금액 · 배송비 · 결제 금액. 주문하기는 단계 04 |
-| `/orders` | 주문 내역 | 필요 | 자리만 |
+| `/cart` | 장바구니 | 필요 | 줄마다 수량 바꾸기 · 빼기, 상품 금액 · 배송비 · 결제 금액, 주문하기 |
+| `/checkout` | 주문서 | 필요 | 배송지(받는 사람 · 연락처 · 주소), 주문 상품, 결제 금액. 내면 주문 상세로 간다 |
+| `/orders` | 주문 내역 | 필요 | 최근 주문부터 10건씩 "더 보기", 상태 필터(`?status=`) |
+| `/orders/{orderId}` | 주문 상세 | 필요 | 진행 단계, 상태 안내, 결제 시한과 남은 시간, 카드 결제(거절 뒤 다시), 결제 전 취소, 배송 조회, 결제 내역 |
 | `/admin` | 관리자 | 필요 | 자리만. 역할(`ADMIN`) 구분은 아직 없다 |
 | `/login` | 로그인 (더미) | - | 이메일 형식만 본다 |
 
-목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면으로 갔다가 보던 주소로 돌아온다.
+목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면으로 갔다가 보던 주소로 돌아온다. 주문 내역 주소의 `?status=`가 상태 필터다.
+
+주문 상세는 `PENDING`이면 재고 예약 결과가 올 때까지, 시한이 지난 결제 대기면 만료될 때까지 다시 조회한다. 카드 번호는 입력 칸에만 있고 응답을 받으면 지운다.
 
 로그인은 형식만 보는 더미이고 `localStorage`의 `commerce-demo-user`에 이메일을 둔다. 테마는 `commerce-theme`, 더미 백엔드의 저장본은 `commerce-demo-state`에 둔다.
 
@@ -50,7 +54,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 
 - **상태는 한 덩어리다.** `DemoState`를 바꿀 때마다 JSON으로 `KeyValueStore`에 통째로 쓴다. 로직은 `DemoState`를 받아 새 `DemoState`를 돌려주는 순수 함수라, 거절된 요청은 아무것도 바꾸지 않는다.
 - **시간은 `EpochClock`만 본다.** 타이머가 없다. 호출마다 먼저 밀린 일을 시각 순으로 처리한다: 접수 뒤 지연(기본 1.5초)이 지난 `PENDING` 주문의 재고 예약, 결제 시한 + 유예가 지난 주문의 만료.
-- **주문은 `PENDING`으로 접수된다.** 다시 조회하면 `AWAITING_PAYMENT` 또는 `REJECTED`다. 결제가 승인되면 같은 호출에서 `PAID` · 배송 `READY`가 된다.
+- **주문은 `PENDING`으로 접수된다.** 다시 조회하면 `AWAITING_PAYMENT` 또는 `REJECTED`다. 주문 목록은 접수 시각 내림차순으로 10건씩 주고 `cursor`로 잇는다. 결제가 승인되면 같은 호출에서 `PAID` · 배송 `READY`가 된다.
 - **시드**: 분류 22개(비활성 3), 상품 32개(공개 31). 공개 상품의 `imageUrl`은 `web`의 `/images/products/*.svg`(소분류마다 한 장, 자리 그림)를 가리키고, 한 상품(유리 밀폐 용기 6종)은 이미지가 없다. 재고 0인 `P0004`는 주문이 거절되고, 카드 끝자리 `0000` · `9999`는 결제가 거절된다.
 - 저장본을 지우려면 `localStorage`의 `commerce-demo-state`를 지운다. 코드에서는 `Backend.resetDemo()`.
 
@@ -59,7 +63,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 위치 | 담는 것 |
 |---|---|
 | `web/.../Backend` · `Session` · `Theme` · `Router` · `CategoryMenu` · `CartBadge` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기. 화면은 `Backend.api`(`CommerceApi`)만 부른다 |
-| `web/.../ui` | 디자인 시스템을 감싼 공통 부품 (`Shell`(상단 바 · 검색창 · 분류 줄), `DsGrid`, `Button`, `Card`, `StateBlock`, `Icon`, `Breadcrumb`, `Thumb`, `Price`, `QuantityStepper`) |
+| `web/.../ui` | 디자인 시스템을 감싼 공통 부품 (`Shell`(상단 바 · 검색창 · 분류 줄), `DsGrid`, `Button`, `Card`, `StateBlock`, `Icon`, `Breadcrumb`, `Thumb`, `Price`, `QuantityStepper`, `Steps`, `OrderStatusBadge`, `OrderLineRow`, `Field`, `confirm`) |
 | `web/.../page` | 화면 |
 | `web/src/jsMain/resources/ds` · `fonts` | `@gijunpark/design-system` 0.3.0 생성물 (`ds/VERSION`). 직접 고치지 않는다 |
 | `web/src/jsMain/resources/styles.css` | 화면 CSS와 앱 변수 `--cm-*` |
@@ -67,7 +71,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 
 ## 디자인
 
-- 구매자 화면의 구성은 지마켓을 참고했다: 상단 바의 검색창, 그 아래 분류 줄과 "전체 분류" 패널, 옆 메뉴로 좁히는 카드 목록, 상세의 구매 상자, 장바구니의 금액 요약. 로고 · 브랜드 색 · 이미지 · 문구는 가져오지 않고 색 · 글꼴 · 부품은 디자인 시스템 것을 쓴다 (ADR-0011).
+- 구매자 화면의 구성은 지마켓을 참고했다: 상단 바의 검색창, 그 아래 분류 줄과 "전체 분류" 패널, 옆 메뉴로 좁히는 카드 목록, 상세의 구매 상자, 장바구니의 금액 요약, 장바구니 → 주문서 → 주문 상세(결제) → 주문 내역으로 이어지는 순서. 로고 · 브랜드 색 · 이미지 · 문구는 가져오지 않고 색 · 글꼴 · 부품은 디자인 시스템 것을 쓴다 (ADR-0011).
 - 관리자 화면(단계 05)은 표(`<ds-grid>`) 중심이다.
 - 기본 테마는 light다. 시스템 설정을 따르지 않는다. 상단 바의 버튼으로 바꾸면 그 선택을 남긴다. `index.html`의 스크립트가 첫 그리기 전에 남긴 테마를 맞춘다.
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.

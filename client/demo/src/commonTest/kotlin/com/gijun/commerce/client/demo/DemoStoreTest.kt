@@ -60,7 +60,7 @@ class DemoStoreTest {
             val demo = DemoFixture()
             demo.confirmedOrder(APPLE, 2)
             demo.api.reset()
-            assertTrue(demo.api.orders().isEmpty())
+            assertTrue(demo.api.orders().items.isEmpty())
             assertTrue(demo.api.cart().lines.isEmpty())
             assertEquals(APPLE_STOCK, demo.available(APPLE))
         }

@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlin.js.Promise
+import kotlinx.coroutines.await
 import org.jetbrains.compose.web.dom.TagElement
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
@@ -87,6 +89,27 @@ fun escapeHtml(value: String): String =
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
+
+suspend fun confirm(
+    title: String,
+    message: String,
+    confirmText: String,
+    cancelText: String,
+    tone: Tone = Tone.Info,
+): Boolean {
+    val elements: dynamic = js("globalThis.DsElements")
+    val asked =
+        elements.confirm(
+            dsObject(
+                "title" to title,
+                "message" to message,
+                "confirmText" to confirmText,
+                "cancelText" to cancelText,
+                "tone" to tone.key,
+            ),
+        )
+    return asked.unsafeCast<Promise<Boolean>>().await()
+}
 
 fun toast(
     message: String,

@@ -26,6 +26,12 @@ object Router {
         window.scrollTo(0.0, 0.0)
     }
 
+    fun replace(url: String) {
+        window.history.replaceState(null, "", url)
+        sync()
+        window.scrollTo(0.0, 0.0)
+    }
+
     fun goLogin() {
         if (window.location.pathname != Route.LOGIN_URL) afterLogin = here()
         go(Route.LOGIN_URL)

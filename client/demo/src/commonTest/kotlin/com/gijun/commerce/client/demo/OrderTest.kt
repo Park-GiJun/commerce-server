@@ -5,6 +5,7 @@ import com.gijun.commerce.client.contract.CancelReason
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.ReservationRejectReason
 import com.gijun.commerce.client.core.api.ApiException
+import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.demo.DemoFixture.Companion.ADDRESS
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE_PEAR
@@ -138,7 +139,7 @@ class OrderTest {
             api.setCartLine(APPLE, 1)
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.placeOrder("order-1", ADDRESS.copy(address = " ")) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.placeOrder(" ", ADDRESS) }
-            assertTrue(api.orders().isEmpty())
+            assertTrue(api.orders().items.isEmpty())
         }
 
     @Test
@@ -150,13 +151,13 @@ class OrderTest {
             val again = api.placeOrder("order-1", ADDRESS)
             assertEquals(first.orderId, again.orderId)
             assertEquals(OrderStatus.AWAITING_PAYMENT, again.status)
-            assertEquals(1, api.orders().size)
+            assertEquals(1, api.orders().items.size)
             assertApiError(ApiErrorCode.IDEMPOTENCY_KEY_REUSED) { api.placeOrder("order-1", ADDRESS.copy(address = "다른 주소")) }
 
             assertApiError(ApiErrorCode.CART_EMPTY) { api.placeOrder("order-2", ADDRESS) }
             api.setCartLine(APPLE, 1)
             assertEquals(OrderStatus.PENDING, api.placeOrder("order-2", ADDRESS).status)
-            assertEquals(2, api.orders().size)
+            assertEquals(2, api.orders().items.size)
         }
 
     @Test
@@ -170,7 +171,7 @@ class OrderTest {
             val huge = api.publishProduct(api.createProduct(APPLE_PEAR, "넘치는 상품", "", Long.MAX_VALUE).productId)
             api.setCartLine(huge.productId, 2)
             assertStatusError(ApiException.UNPROCESSABLE) { api.placeOrder("order-1", ADDRESS) }
-            assertTrue(api.orders().isEmpty())
+            assertTrue(api.orders().items.isEmpty())
         }
 
     @Test
@@ -218,8 +219,41 @@ class OrderTest {
 
             assertEquals(OrderStatus.CANCELLED, api.order(first.orderId).status)
             assertEquals(OrderStatus.AWAITING_PAYMENT, api.order(second.orderId).status)
-            assertEquals(listOf(second.orderId, first.orderId), api.orders().map { it.orderId })
-            assertEquals(listOf(first.orderId), api.orders(OrderStatus.CANCELLED).map { it.orderId })
+            assertEquals(listOf(second.orderId, first.orderId), api.orders().items.map { it.orderId })
+            assertEquals(listOf(first.orderId), api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId })
+        }
+
+    @Test
+    fun orderListIsNewestFirstAndPagedByCursor() =
+        runTest {
+            val placed =
+                (1..ORDER_PAGE_SIZE + 2).map { index ->
+                    api.setCartLine(APPLE, 1)
+                    val orderId = api.placeOrder("order-$index", ADDRESS).orderId
+                    demo.advance(DELAY)
+                    orderId
+                }
+            api.cancelOrder(placed.first())
+
+            val first = api.orders()
+            assertEquals(placed.reversed().take(ORDER_PAGE_SIZE), first.items.map { it.orderId })
+            val second = api.orders(OrderQuery(cursor = first.nextCursor))
+            assertEquals(placed.reversed().drop(ORDER_PAGE_SIZE), second.items.map { it.orderId })
+            assertNull(second.nextCursor)
+
+            val waiting = api.orders(OrderQuery(OrderStatus.AWAITING_PAYMENT))
+            assertEquals(ORDER_PAGE_SIZE, waiting.items.size)
+            val waitingRest = api.orders(OrderQuery(OrderStatus.AWAITING_PAYMENT, waiting.nextCursor))
+            assertEquals(listOf(placed[1]), waitingRest.items.map { it.orderId })
+            assertEquals(listOf(placed.first()), api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId })
+            assertNull(api.orders(OrderQuery(OrderStatus.CANCELLED)).nextCursor)
+        }
+
+    @Test
+    fun malformedOrderCursorIsInvalidRequest() =
+        runTest {
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(cursor = "nowhere")) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(cursor = "12~not-an-order")) }
         }
 
     @Test
@@ -227,7 +261,7 @@ class OrderTest {
         runTest {
             val orderId = demo.confirmedOrder()
             demo.user = OTHER
-            assertTrue(api.orders().isEmpty())
+            assertTrue(api.orders().items.isEmpty())
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.order(orderId) }
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.cancelOrder(orderId) }
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.pay("pay-1", orderId, GOOD_CARD) }

@@ -83,6 +83,7 @@ enum class ButtonVariant(
     Primary(listOf("ds-button")),
     Secondary(listOf("ds-button", "ds-button-secondary")),
     Ghost(listOf("ds-button", "ds-button-ghost")),
+    DangerSoft(listOf("ds-button", "ds-button-danger-soft")),
 }
 
 @Composable

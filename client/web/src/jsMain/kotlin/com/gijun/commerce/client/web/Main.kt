@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.web.page.AdminPage
 import com.gijun.commerce.client.web.page.CartPage
+import com.gijun.commerce.client.web.page.CheckoutPage
 import com.gijun.commerce.client.web.page.LoginPage
+import com.gijun.commerce.client.web.page.OrderDetailPage
 import com.gijun.commerce.client.web.page.OrdersPage
 import com.gijun.commerce.client.web.page.ProductPage
 import com.gijun.commerce.client.web.page.ProductsPage
@@ -41,7 +43,9 @@ private fun Page(route: Route) {
         is Route.Category -> ProductsPage(route.categoryId)
         is Route.Product -> ProductPage(route.productId)
         Route.Cart -> CartPage()
+        Route.Checkout -> CheckoutPage()
         Route.Orders -> OrdersPage()
+        is Route.Order -> OrderDetailPage(route.orderId)
         Route.Login -> LoginPage()
         Route.Admin -> AdminPage()
         is Route.NotFound -> {

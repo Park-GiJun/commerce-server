@@ -85,6 +85,16 @@ class ContractTest {
     }
 
     @Test
+    fun orderIdIsUuid() {
+        assertTrue(CommerceRules.isOrderId("00000000-0000-4000-8000-000000000001"))
+        assertTrue(CommerceRules.isOrderId("9B2F6C1E-3A4D-4E5F-8A9B-0C1D2E3F4A5B"))
+        assertFalse(CommerceRules.isOrderId("00000000-0000-4000-8000-00000000000"))
+        assertFalse(CommerceRules.isOrderId("00000000000040008000000000000001"))
+        assertFalse(CommerceRules.isOrderId("P0001"))
+        assertFalse(CommerceRules.isOrderId(""))
+    }
+
+    @Test
     fun categoryIdIsCFollowedByFourToNineDigits() {
         assertTrue(CommerceRules.isCategoryId("C0001"))
         assertFalse(CommerceRules.isCategoryId("P0001"))

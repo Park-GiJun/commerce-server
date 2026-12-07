@@ -1,0 +1,156 @@
+package com.gijun.commerce.client.core.text
+
+import com.gijun.commerce.client.contract.CancelReason
+import com.gijun.commerce.client.contract.CommerceRules
+import com.gijun.commerce.client.contract.OrderStatus
+import com.gijun.commerce.client.contract.PaymentDeclineReason
+import com.gijun.commerce.client.contract.PaymentStatus
+import com.gijun.commerce.client.contract.ReservationRejectReason
+import com.gijun.commerce.client.contract.ShipmentStatus
+import com.gijun.commerce.client.core.format.Format
+import com.gijun.commerce.client.core.model.Order
+import com.gijun.commerce.client.core.rule.AddressField
+import com.gijun.commerce.client.core.rule.OrderRules
+import com.gijun.commerce.client.core.rule.StepState
+
+data class StatusNote(
+    val headline: String,
+    val detail: String,
+)
+
+object OrderText {
+    const val ALL = "전체"
+    const val CART_KEPT = "장바구니는 그대로 남아 있습니다."
+    private const val STOCK_RELEASED = "잡아 둔 재고는 풀렸습니다. 다시 사려면 새로 주문해 주세요."
+
+    fun status(status: OrderStatus): String =
+        when (status) {
+            OrderStatus.PENDING -> "재고 확인 중"
+            OrderStatus.REJECTED -> "주문 거절"
+            OrderStatus.AWAITING_PAYMENT -> "결제 대기"
+            OrderStatus.CANCELLED -> "주문 취소"
+            OrderStatus.PAID -> "결제 완료"
+            OrderStatus.SHIPPED -> "배송 중"
+            OrderStatus.DELIVERED -> "배송 완료"
+        }
+
+    fun step(status: OrderStatus): String = if (status == OrderStatus.PENDING) "주문 접수" else status(status)
+
+    fun stepState(state: StepState): String =
+        when (state) {
+            StepState.DONE -> "끝남"
+            StepState.CURRENT -> "지금"
+            StepState.TODO -> "아직"
+            StepState.STOPPED -> "여기서 끝남"
+        }
+
+    fun linesSummary(order: Order): String {
+        val first = order.lines.firstOrNull()?.productName ?: return "주문 상품 없음"
+        val rest = order.lines.size - 1
+        return if (rest == 0) first else "$first 외 ${rest}건"
+    }
+
+    fun note(
+        order: Order,
+        nowMillis: Long,
+    ): StatusNote =
+        when (order.status) {
+            OrderStatus.PENDING -> StatusNote("재고를 확인하고 있습니다", "잠시만 기다려 주세요. 재고가 잡히면 바로 결제할 수 있습니다.")
+            OrderStatus.REJECTED -> rejected(order.rejectReason)
+            OrderStatus.AWAITING_PAYMENT ->
+                if (OrderRules.isOverdue(order, nowMillis)) {
+                    StatusNote("결제 시한이 지났습니다", "이 주문은 곧 만료되고 잡아 둔 재고가 풀립니다. 다시 사려면 새로 주문해 주세요.")
+                } else {
+                    StatusNote("재고를 잡았습니다. 결제해 주세요", SalesText.paymentWindow + ". 만료되면 잡아 둔 재고가 풀립니다.")
+                }
+            OrderStatus.CANCELLED -> cancelled(order.cancelReason)
+            OrderStatus.PAID -> StatusNote("결제가 끝났습니다", "배송을 준비하고 있습니다. 출고되면 송장 번호가 붙습니다.")
+            OrderStatus.SHIPPED -> StatusNote("상품이 출고됐습니다", "배송 조회에서 송장 번호를 볼 수 있습니다.")
+            OrderStatus.DELIVERED -> StatusNote("배송이 끝났습니다", "주문한 상품을 모두 보냈습니다.")
+        }
+
+    private fun rejected(reason: ReservationRejectReason?): StatusNote =
+        when (reason) {
+            ReservationRejectReason.UNKNOWN_PRODUCT ->
+                StatusNote("아직 주문을 받을 수 없는 상품이 있습니다", "잠시 뒤 다시 주문해 주세요. $CART_KEPT")
+            ReservationRejectReason.OUT_OF_STOCK, null ->
+                StatusNote("재고가 모자라 주문을 받지 못했습니다", "한 상품이라도 재고가 모자라면 주문 전체가 거절됩니다. $CART_KEPT")
+        }
+
+    private fun cancelled(reason: CancelReason?): StatusNote =
+        when (reason) {
+            CancelReason.PAYMENT_EXPIRED -> StatusNote("결제 시한이 지나 주문이 만료됐습니다", STOCK_RELEASED)
+            CancelReason.USER_REQUESTED, null -> StatusNote("주문을 취소했습니다", STOCK_RELEASED)
+        }
+}
+
+object PaymentText {
+    const val CARD_MASK = "•••• "
+    const val APPROVED = "결제가 승인됐습니다"
+    const val OVERDUE = "결제 시한이 지나 결제할 수 없습니다"
+
+    val cardNumberRule: String = "카드 번호 ${CommerceRules.CARD_NUMBER_LENGTH}자리를 숫자로 입력해 주세요"
+
+    val mockPgHint: String =
+        "모의 결제입니다. 실제 카드 번호를 넣지 마세요. 끝 네 자리가 ${CommerceRules.CARD_SUFFIX_INSUFFICIENT_FUNDS} · " +
+            "${CommerceRules.CARD_SUFFIX_CARD_EXPIRED}이면 거절되고 나머지는 승인됩니다"
+
+    fun status(status: PaymentStatus): String =
+        when (status) {
+            PaymentStatus.APPROVED -> "승인"
+            PaymentStatus.DECLINED -> "거절"
+        }
+
+    fun declineReason(reason: PaymentDeclineReason?): String =
+        when (reason) {
+            PaymentDeclineReason.INSUFFICIENT_FUNDS -> "잔액 부족"
+            PaymentDeclineReason.CARD_EXPIRED -> "카드 유효기간 만료"
+            null -> "사유 없음"
+        }
+
+    fun declined(reason: PaymentDeclineReason?): String =
+        "결제가 거절됐습니다 (${declineReason(reason)}). 결제 시한 안에 다른 카드로 다시 결제할 수 있습니다"
+
+    fun card(last4: String): String = CARD_MASK + last4
+
+    fun remaining(millis: Long): String = "남은 시간 ${Format.countdown(millis)}"
+
+    fun payButton(amount: Long): String = "${Format.won(amount)} 결제하기"
+}
+
+object ShipmentText {
+    const val NOT_YET = "아직"
+    const val NO_TRACKING = "출고되면 붙습니다"
+
+    fun status(status: ShipmentStatus): String =
+        when (status) {
+            ShipmentStatus.READY -> "배송 준비 중"
+            ShipmentStatus.SHIPPED -> "배송 중"
+            ShipmentStatus.DELIVERED -> "배송 완료"
+        }
+
+    fun step(status: ShipmentStatus): String =
+        when (status) {
+            ShipmentStatus.READY -> "배송 준비"
+            ShipmentStatus.SHIPPED -> "출고"
+            ShipmentStatus.DELIVERED -> "배송 완료"
+        }
+}
+
+object CheckoutText {
+    fun label(field: AddressField): String =
+        when (field) {
+            AddressField.RECIPIENT_NAME -> "받는 사람"
+            AddressField.RECIPIENT_PHONE -> "연락처"
+            AddressField.ADDRESS -> "주소"
+        }
+
+    fun missing(field: AddressField): String =
+        when (field) {
+            AddressField.RECIPIENT_NAME -> "받는 사람을 입력해 주세요"
+            AddressField.RECIPIENT_PHONE -> "연락처를 입력해 주세요"
+            AddressField.ADDRESS -> "주소를 입력해 주세요"
+        }
+
+    fun orderButton(amount: Long): String = "${Format.won(amount)} 주문하기"
+}

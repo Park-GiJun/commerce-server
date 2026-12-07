@@ -1,7 +1,7 @@
 # ADR-0007. 마이그레이션은 앱 바깥의 Flyway 컨테이너가 앱 롤로 적용한다
 
 - 상태: Accepted · 2026-12-04
-- 관련: [ADR-0001](0001-inherit-trading-server-skeleton.md), `infra/db/README.md`, `CLAUDE.md` "리액티브 스택에서 지키는 것"
+- 관련: [ADR-0001](0001-inherit-trading-server-skeleton.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), [infra/db/README.md](../../infra/db/README.md), `CLAUDE.md` "리액티브 스택에서 지키는 것"
 
 ## 맥락
 - 스키마는 `infra/db/<svc>/V{N}__*.sql`이고 database가 일곱 개다. 무엇이 어디까지 적용됐는지 기록이 있어야 한다.

@@ -22,7 +22,7 @@
 - 기준은 "이 읽기가 방금 쓴 것을 봐야 하는가, 이 읽기로 무엇을 바꾸는가"다. 둘 중 하나라도 그렇다면 primary다. 사람에게 보여 주고 끝나는 조회만 replica다.
 - outbox relay가 replica를 읽으면 `sent_at`을 적은 행이 아직 미전송으로 보여 같은 행을 다시 보낸다. 그래서 relay는 `read { }`다 (ADR-0005).
 - 서비스 내부 조회(`order → cart`)는 주문 접수라는 명령 안의 조회이므로 primary다.
-- CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다. 리뷰 체크리스트에 넣는다.
+- CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다. `CLAUDE.md` 리뷰 체크리스트 10이 이것을 본다.
 
 ### 조회 엔드포인트별 연결
 F001 §6의 `GET`은 아래 블록으로 읽는다. "방금 바꾼 것을 곧바로 다시 보는 화면"이어도 그 변경이 원래 비동기(이벤트로 반영)이거나 쓰기 응답이 이미 최신 값을 돌려주면 replica 지연(수십 ms)은 화면에 보이는 차이를 만들지 않으므로 `query { }`다. 쓰기 응답이 화면에 필요한 값을 돌려주지 않고 바로 뒤의 `GET`이 그 값을 보여 주는 화면만 primary에서 읽는다.
@@ -35,7 +35,7 @@ F001 §6의 `GET`은 아래 블록으로 읽는다. "방금 바꾼 것을 곧바
 | `GET /api/admin/categories` | `query { }` | 생성 응답이 `categoryId`를 주므로 하위 분류 생성은 그 값을 쓴다. 생성 · 이름 변경의 검증(중복 · 활성 · 깊이)은 명령 안의 조회라 `read { }`다 |
 | `GET /api/admin/inventory/{productId}` | `query { }` | 입고 응답이 수량을 준다. 예약 · 확정은 이벤트로 일어나 원래 늦게 보인다 |
 | `GET /api/carts/me` | **`read { }`** | 담기(`PUT`) · 빼기(`DELETE`) 응답이 장바구니를 돌려주지 않고, 회원은 바로 장바구니 화면을 연다. 방금 담은 줄이 빠져 보이면 다시 담아 수량이 틀어진다. 회원 한 명의 행 몇 개라 primary 부담이 작다 |
-| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | `query { }` | 상태(`AWAITING_PAYMENT` · `PAID` · `SHIPPED` …)는 이벤트로 바뀌어 클라이언트가 원래 다시 조회한다. 접수 직후 404는 §6의 계약대로 다시 조회한다 |
+| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | `query { }` | 상태(`AWAITING_PAYMENT` · `PAID` · `SHIPPED` …)는 이벤트로 바뀌어 클라이언트가 원래 다시 조회한다. 접수 직후 404는 F001 §6의 계약대로 다시 조회한다 |
 | `GET /api/payments?orderId=` | `query { }` | 결제 응답이 `APPROVED` · `DECLINED`를 primary 값으로 준다. 결제 직후 주문 상세의 `PAID`는 이벤트 뒤라 replica 지연과 상관없이 늦다 |
 | `GET /api/shipments?orderId=` | `query { }` | 배송 생성 · 출고 · 완료가 모두 이벤트나 관리자 명령 뒤에 일어난다 |
 | `GET /internal/carts/{userId}` | `read { }` | 주문 접수라는 명령 안의 조회다 |
@@ -43,7 +43,7 @@ F001 §6의 `GET`은 아래 블록으로 읽는다. "방금 바꾼 것을 곧바
 - `GET /api/carts/me`는 QueryHandler가 처리하지만 `read { }`를 연다. 담기 · 빼기 응답에 장바구니를 담도록 계약을 바꾸면 `query { }`로 옮긴다.
 
 ### API 계약
-- 조회 API는 최신 쓰기보다 늦을 수 있다. F001 §6에 적는다. 쓰기 응답은 primary에서 만든 값이므로 클라이언트는 그 값을 쓴다.
+- 조회 API는 최신 쓰기보다 늦을 수 있다. 이 계약은 F001 §6 "조회의 지연"에 있다. 쓰기 응답은 primary에서 만든 값이므로 클라이언트는 그 값을 쓴다.
 
 ### 연결
 - 서비스마다 연결 둘: `commerce.db.url`(primary)과 `commerce.db.read-url`(replica). config-repo는 `read-url`을 `<SVC>_DB_READ`, 없으면 `<SVC>_DB`로 만든다. compose도 `<SVC>_DB_READ`가 비면 `<SVC>_DB`를 넘긴다.

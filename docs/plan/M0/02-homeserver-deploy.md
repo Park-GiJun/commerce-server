@@ -1,12 +1,12 @@
 # M0-02. 홈서버 배포 (compose · Gitea 레지스트리 · Jenkins)
 
-> 근거: [ADR-0008](../../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0009](../../adr/0009-homeserver-deploy-registry-images.md). 쓰는 법: [deploy/README.md](../../../deploy/README.md).
+> 근거: [ADR-0008](../../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0009](../../adr/0009-homeserver-deploy-registry-images.md) · [ADR-0010](../../adr/0010-read-replica-for-query-api.md). 쓰는 법: [deploy/README.md](../../../deploy/README.md).
 > 끝나면: `https://sub.gijun.net` 뒤에서 gateway와 빈 서비스 일곱이 홈서버에 떠 있고, Jenkins 잡 `commerce-server`로 다시 배포 · 롤백할 수 있다.
 
 ## 단계
 
 - [x] 1. ADR-0008(토픽 `commerce.` · 그룹 `commerce-` 접두사), F001 §7, `CLAUDE.md` (Claude)
-- [x] 2. `CommerceTopics` · `infra/kafka/topics.txt` · 테스트, `config-repo/<svc>.yml` group-id 기본값 (Claude)
+- [x] 2. `CommerceTopics` · `infra/kafka/topics.txt` · 테스트, `config-repo/<svc>-service.yml` group-id 기본값 (Claude)
 - [x] 3. ADR-0009, `Dockerfile` · `.dockerignore` · `Jenkinsfile` · `deploy/{deploy.sh, deploy-test.sh, docker-compose.yml, .env.example, README.md, nginx/sub.gijun.net.conf}` (Claude)
 - [x] 4. `./gradlew build` · `bash deploy/deploy-test.sh` 통과 (Claude)
 - [x] 5. 홈서버: `infra-postgres`에 database 7개 + `commerce_app`, 마이그레이션 V1, `infra-kafka`에 토픽 22개, env 파일 `~/deploy-src/commerce.env` (Claude)
@@ -14,11 +14,17 @@
 - [ ] 6a. 레지스트리 push · pull 경로 확인: 토큰이 아직 없어 6은 push · pull을 빼고 로컬 이미지로 띄웠다. 7 뒤에 Jenkins `SERVICE=all`로 처음 push · pull을 확인한다
 - [ ] 7. 사용자: Gitea 토큰 → Jenkins credential `commerce-registry` · Secret file `commerce-server-env` · 잡 `commerce-server`, 홈서버 `docker login git.gijun.net`
 - [ ] 8. 사용자: nginx `sub.gijun.net` → `127.0.0.1:19601` 반영
-- [ ] 9. lab-server: Alloy scrape 대상 9개 (lab-server 저장소)
-- [ ] 10. Jenkins `SERVICE=changed`로 한 번, `TAG=<해시>`로 롤백 한 번 돌려 본다
+- [ ] 9. lab-server: Alloy scrape 대상 10개 (lab-server 저장소)
+- [ ] 10. Jenkins `SERVICE=changed`로 한 번, `TAG=<VERSION>`으로 롤백 한 번 돌려 본다
 
 ## 확인 기준
 
-- `docker ps`에 `commerce-*` 9개가 `git.gijun.net/gijunpark/commerce-<module>:<해시>`로 떠 있다.
+- `docker ps`에 `commerce-*` 10개가 `git.gijun.net/gijunpark/commerce-<module>:<VERSION>`으로 떠 있다.
 - Eureka(`commerce-discovery-server:19602`)에 gateway · 서비스 8개가 등록돼 있다.
 - `curl -i http://127.0.0.1:19601/api/orders` → 401.
+
+## 기록
+
+- 단계 3 뒤에 이미지 태그를 커밋 해시에서 루트 `VERSION`으로 바꿨다 (PR #4, ADR-0009). 그 전에 push한 이미지만 해시 태그다.
+- 단계에 없던 일: 조회 API를 읽기 replica로 보냈다 (ADR-0010, PR #14 · #15 · #16). compose와 `deploy/.env.example`에 `<SVC>_DB_READ` 일곱이 생겼다. 비워 두면 primary를 읽는다. 홈서버 env 파일에 넣었는지는 확인하지 않았다.
+- 단계 6의 "이미지 9개"는 그때 적은 수다. compose의 Spring 앱은 10개(플랫폼 3 + 서비스 7)다.

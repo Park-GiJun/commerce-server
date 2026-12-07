@@ -1,7 +1,7 @@
 # ADR-0001. 스택 · 컨벤션 · 골격은 trading-server를 승계한다
 
 - 상태: Accepted · 2026-12-04
-- 관련: `CLAUDE.md`, [M0](../plan/M0-bootstrap.md)
+- 관련: `CLAUDE.md`, [ADR-0009](0009-homeserver-deploy-registry-images.md), [M0](../plan/M0-bootstrap.md)
 
 ## 맥락
 - 같은 홈서버에서 같은 스택으로 만든 sibling 저장소 `trading-server`(그 앞은 `reserve-server` · `fds-service`)에 빌드 · 공유 모듈 · outbox relay · 멱등 소비 · gateway JWT 검증 · 로컬 개발 인프라가 이미 있다.
@@ -12,7 +12,7 @@
 - **골격을 그대로 가져와 이름만 바꾼다**: `build-logic`(convention plugins `commerce.*`), `gradle/libs.versions.toml`(버전 같음), `libs/{kernel,shared,contracts}`, `platform/{api-gateway,config-server,discovery-server}`, `infra/` 스크립트, `./dev`.
 - **이름**: 패키지 루트 `com.gijun.commerce`, 포트 대역 196xx, DB `commerce_*`, 앱 롤 `commerce_app`, 설정 접두사 `commerce.*`, 로컬 dev Postgres `25432` · Kafka `29092`(trading-server의 로컬 인프라와 함께 띄울 수 있게).
 - **도메인은 가져오지 않는다**: 거래 도메인의 페이로드 · 값 타입 · `EventIds`는 뺐다. `CommerceTopics`에는 F001 §7의 토픽만 둔다.
-- **가져오지 않은 것**: 배포(`deploy/` · `Dockerfile` · `Jenkinsfile`), 클라이언트(`client/`). 배포는 M0의 남은 단계에서, 콘솔은 M4에서 다시 정한다.
+- **가져오지 않은 것**: 배포(`deploy/` · `Dockerfile` · `Jenkinsfile`), 클라이언트(`client/`). 배포는 ADR-0009로 다시 정했고, 콘솔은 M4에서 정한다.
 
 ## 대안
 - **빈 저장소에서 새로 세운다**: 골격 구간을 한 번 더 지나야 한다.

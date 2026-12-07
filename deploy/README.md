@@ -23,7 +23,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | 대상 | 뜻 |
 |---|---|
 | `changed` (기본) | `DEPLOYED_COMMIT`부터 HEAD까지 바뀐 파일로 고른다. 성공하면 `DEPLOYED_COMMIT`을 HEAD로 바꾼다. 기준이 없으면 전부 배포한다 |
-| `all` | 백엔드 9개 · 토픽 전부. 성공하면 `DEPLOYED_COMMIT`을 HEAD로 바꾼다. 처음 배포는 이것으로 한다 |
+| `all` | 백엔드 10개 · 토픽 전부. 성공하면 `DEPLOYED_COMMIT`을 HEAD로 바꾼다. 처음 배포는 이것으로 한다 |
 | 쉼표 목록 | 예: `order-service,api-gateway`. 이름은 위의 모듈과 `topics`. `DEPLOYED_COMMIT`은 그대로 둔다 |
 
 | 옵션 | 뜻 |
@@ -73,7 +73,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | `services/<svc>/**`, `platform/<x>/**` | 그 모듈 |
 | `platform/config-server/src/main/resources/config-repo/<svc>.yml` | `config-server` 빌드 + `<svc>` 재기동 |
 | `.../config-repo/application.yml` | `config-server` 빌드 + gateway · 서비스 7개 재기동 |
-| `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 9개 전부 |
+| `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 10개 전부 |
 | `infra/kafka/**` | 토픽 스크립트 |
 | `infra/db/**`, `infra/init-databases.sql` | 없음. `infra/db/migrate.sh`로 따로 적용하라고 알린다 ([infra/db/README.md](../infra/db/README.md)) |
 | `dev`, `.env.dev.example`, `infra/dev/**` | 없음 (로컬 개발 환경) |
@@ -118,7 +118,7 @@ bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env
 4. 레지스트리 토큰 → Jenkins credential `commerce-registry`, 홈서버 `docker login git.gijun.net`.
 5. 첫 배포는 `all`.
 6. nginx: `deploy/nginx/sub.gijun.net.conf`를 `/etc/nginx/sites-available/sub.gijun.net`에 복사하고 reload (root).
-7. 지표: lab-server 저장소의 Alloy scrape 대상에 `commerce-<module>:<포트>/actuator/prometheus` 9개를 더한다 (lab-server 소유).
+7. 지표: lab-server 저장소의 Alloy scrape 대상에 `commerce-<module>:<포트>/actuator/prometheus` 10개를 더한다 (lab-server 소유).
 
 ## 주의
 

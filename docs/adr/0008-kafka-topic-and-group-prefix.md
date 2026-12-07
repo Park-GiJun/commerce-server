@@ -1,7 +1,7 @@
 # ADR-0008. Kafka 토픽 이름과 컨슈머 그룹에 `commerce` 접두사를 붙인다
 
 - 상태: Accepted · 2026-12-04
-- 관련: [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), F001 §7, `CLAUDE.md` "Kafka 규칙"
+- 관련: [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), [F001 §7](../design/F001-core-commerce-loop.md), `CLAUDE.md` "Kafka 규칙"
 
 ## 맥락
 - 홈서버에는 Kafka 브로커가 한 대(`infra-kafka`)뿐이고 trading-server 등 다른 저장소와 함께 쓴다. 이 저장소가 따로 브로커를 띄우지 않는다 (ADR-0009).
@@ -13,7 +13,7 @@
 - **토픽 이름은 `commerce.<context>.<subject>.<event>.v<N>`이다.** 예: `commerce.order.order.placed.v1`. DLT는 그 뒤에 `.DLT`를 붙인다 (`commerce.order.order.placed.v1.DLT`).
   - 정본은 `libs/contracts`의 `CommerceTopics`이고 `infra/kafka/topics.txt`는 거기서 만든다. F001 §7 표도 같은 이름을 쓴다.
   - envelope의 `eventType`은 토픽에서 `.v<N>`을 뺀 것이므로 접두사를 포함한다 (`commerce.order.order.placed`).
-- **컨슈머 그룹은 `commerce-<svc>`다.** 예: `commerce-order-service`. 서비스별 yml(`config-repo/<svc>.yml`)의 `${KAFKA_GROUP_<SVC>:commerce-<svc>}` 기본값으로 둔다.
+- **컨슈머 그룹은 `commerce-<svc>-service`다.** 예: `commerce-order-service`. 서비스별 yml(`config-repo/<svc>-service.yml`)의 `${KAFKA_GROUP_<SVC>:commerce-<svc>-service}` 기본값으로 둔다.
 - 로컬 dev 브로커도 같은 이름을 쓴다. 환경마다 이름이 달라지지 않게 접두사를 env로 바꾸지 않는다.
 - `processed_event.consumer`(`<서비스 이름>.<리스너 이름>`)는 DB 안의 값이라 접두사를 붙이지 않는다.
 

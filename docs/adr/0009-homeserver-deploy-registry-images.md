@@ -1,7 +1,7 @@
 # ADR-0009. 홈서버에 compose로 올리고, 이미지는 Gitea 레지스트리에 push한 뒤 VERSION 태그로 pull해 배포한다
 
 - 상태: Accepted · 2026-12-04
-- 관련: [ADR-0002](0002-discovery-and-config-server.md), [ADR-0004](0004-jwt-es256-gateway-verification.md), [ADR-0007](0007-flyway-container-outside-apps.md), [ADR-0008](0008-kafka-topic-and-group-prefix.md), [deploy/README.md](../../deploy/README.md), trading-server ADR-0013 · ADR-0014
+- 관련: [ADR-0002](0002-discovery-and-config-server.md), [ADR-0004](0004-jwt-es256-gateway-verification.md), [ADR-0007](0007-flyway-container-outside-apps.md), [ADR-0008](0008-kafka-topic-and-group-prefix.md), [ADR-0010](0010-read-replica-for-query-api.md), [deploy/README.md](../../deploy/README.md), trading-server ADR-0013 · ADR-0014
 
 ## 맥락
 - 학습 · 포트폴리오 프로젝트라 사람이 볼 수 있는 곳에 떠 있어야 한다. 홈서버(N100, 4코어 · RAM 32GB) 한 대에 Postgres(`infra-postgres`) · Kafka(`infra-kafka`) · Jenkins(`ci-jenkins`) · 관측(lab-server) · Gitea(`git.gijun.net`)가 이미 있다.
@@ -13,10 +13,10 @@
 ## 결정
 
 ### 어디에 · 무엇을
-- **홈서버에 compose 프로젝트 `commerce`로 올린다** (`deploy/docker-compose.yml`). 대상은 Spring 앱 9개: `config-server` · `discovery-server` · `api-gateway` · 서비스 7개. 컨테이너 이름은 `commerce-<module>`, 내부 망은 `commerce-net`.
+- **홈서버에 compose 프로젝트 `commerce`로 올린다** (`deploy/docker-compose.yml`). 대상은 Spring 앱 10개: `config-server` · `discovery-server` · `api-gateway` · 서비스 7개. 컨테이너 이름은 `commerce-<module>`, 내부 망은 `commerce-net`.
 - **DB · Kafka는 공유 인프라를 쓴다.** DB 서비스 7개는 external 망 `infra-net`에 붙어 `infra-postgres:5432/commerce_<svc>`에 앱 롤 `commerce_app`으로 접속한다. Kafka는 `kafka:9092`이고 토픽 · 그룹 이름은 접두사로 가른다 (ADR-0008). database · 롤은 `infra/init-databases.sql`, 스키마는 `infra/db/migrate.sh`로 배포와 따로 적용한다 (ADR-0007).
 - **호스트에 여는 포트는 gateway 하나**, `127.0.0.1:19601`(컨테이너 안 19600)이다. 공개 주소는 `sub.gijun.net`이고 호스트 nginx가 TLS를 끝내고 `127.0.0.1:19601`로 넘긴다. 저장소 사본은 `deploy/nginx/sub.gijun.net.conf`이고 적용은 사람이 한다 (root). gateway의 `/actuator/**`(health · prometheus, 인증 없음)는 nginx가 404로 막는다. 수집은 `lab-otlp` 망 안에서만 한다.
-- **관측은 lab-server가 소유한다.** 9개 모두 external 망 `lab-otlp`에 붙는다. trace는 `http://lab-alloy:4318/v1/traces`(OTLP), 지표는 lab-server Alloy가 `commerce-<module>:<포트>/actuator/prometheus`를 긁는다(pull, trading ADR-0014와 같다). 대상 목록은 lab-server 저장소가 갖는다. 로그는 stdout JSON(logstash 형식).
+- **관측은 lab-server가 소유한다.** 10개 모두 external 망 `lab-otlp`에 붙는다. trace는 `http://lab-alloy:4318/v1/traces`(OTLP), 지표는 lab-server Alloy가 `commerce-<module>:<포트>/actuator/prometheus`를 긁는다(pull, trading ADR-0014와 같다). 대상 목록은 lab-server 저장소가 갖는다. 로그는 stdout JSON(logstash 형식).
 - 시크릿(`DB_*` · `<SVC>_DB` · `JWT_PRIVATE_KEY` · `JWT_PUBLIC_KEY`)은 env 파일 하나로 받는다. Jenkins Secret file `commerce-server-env`, 수동 배포는 홈서버의 `~/deploy-src/commerce.env`(저장소 밖, 권한 600). 키 목록은 `deploy/.env.example`. compose는 fallback 없이 `:?`로 받는다.
 
 ### 빌드 → push
@@ -30,7 +30,7 @@
 ### pull → 기동
 - **배포는 VERSION 태그로 한다.** compose의 `image:`는 `${IMAGE_PREFIX}/commerce-<module>:${TAG_<MODULE>}`이고, `deploy.sh`가 모듈마다 태그를 정해 생성 env 파일로 compose에 넘긴다. `latest`는 사람이 손으로 받아 볼 때의 편의일 뿐 배포에 쓰지 않는다.
   - 이번 대상은 새 태그(빌드했으면 HEAD의 VERSION, 롤백이면 지정한 태그), 대상이 아닌 모듈은 **지금 떠 있는 컨테이너의 태그**를 그대로 쓴다. 상태 파일이 아니라 실제 컨테이너가 기준이라 Jenkins와 수동 배포가 섞여도 다른 모듈을 옛 태그로 되돌리지 않는다.
-- 대상만 `docker compose pull` 한 뒤, 플랫폼(`config-server` · `discovery-server`)을 `up -d --wait`로 먼저 올리고 나머지 대상을 `up -d` 한다. `config-repo/<svc>.yml`만 바뀐 서비스는 config-server를 새로 올린 뒤 `restart` 한다.
+- 대상만 `docker compose pull` 한 뒤, 플랫폼(`config-server` · `discovery-server`)을 `up -d --wait`로 먼저 올리고 나머지 대상을 `up -d` 한다. `config-repo/<svc>-service.yml`만 바뀐 서비스는 config-server를 새로 올린 뒤 `restart` 한다.
 - **롤백은 태그를 지정해 다시 배포하는 것이다.** `deploy.sh --tag <VERSION> <대상>`(Jenkins 파라미터 `TAG`)는 빌드하지 않고 그 태그를 pull해 띄운다. VERSION을 도입하기 전에 push한 이미지는 커밋 해시 태그라 `--tag`가 해시(7~40자)도 받는다. 대상은 쉼표 목록이나 `all`이고 `changed`와 함께 쓰지 않는다. 그 모듈이 그 버전으로 빌드된 적이 없으면 pull이 실패하고 아무것도 바꾸지 않는다. 롤백은 `DEPLOYED_COMMIT`을 바꾸지 않는다.
 
 ### 인증
@@ -40,7 +40,7 @@
 - **trading 방식 그대로 (홈서버에서 빌드해 바로 띄운다, 레지스트리 없음)**: 가장 단순하고 이미 검증됐다. 대신 무엇이 떠 있는지가 서버 로컬 이미지에만 있고, 롤백은 옛 커밋을 다시 빌드하는 일이라 몇 분 걸리며 빌드가 깨져 있으면 되돌릴 수도 없다.
 - **커밋 짧은 해시를 태그로 쓴다**: 따로 관리할 파일이 없고 태그가 커밋과 1:1이다. 대신 대시보드 · `docker ps`에서 `commerce-order-service:37c15e1`처럼 읽혀 무엇이 앞선 것인지 알 수 없고, 롤백할 태그를 고르기도 어렵다. 커밋은 revision 라벨로 남기므로 해시 태그 없이도 찾을 수 있다.
 - **`latest`로 배포한다**: compose 파일이 단순해진다. 대신 같은 compose가 시점마다 다른 이미지를 띄우고, 일부만 빌드한 뒤 다른 모듈이 다시 뜨면 의도하지 않은 이미지를 받는다. 무엇이 떠 있는지 태그로 알 수 없다.
-- **모든 모듈을 매번 같은 태그로 빌드 · push한다**: 태그가 하나라 롤백이 "그 커밋 전부"로 단순해진다. 대신 한 줄 고쳐도 9개를 빌드 · push하고, Gradle 한 번은 줄어도 이미지 9개 · 레이어 업로드가 매번 든다. 지금은 모듈별 태그를 컨테이너에서 읽는 것으로 충분하다.
+- **모든 모듈을 매번 같은 태그로 빌드 · push한다**: 태그가 하나라 롤백이 "그 커밋 전부"로 단순해진다. 대신 한 줄 고쳐도 10개를 빌드 · push하고, Gradle 한 번은 줄어도 이미지 10개 · 레이어 업로드가 매번 든다. 지금은 모듈별 태그를 컨테이너에서 읽는 것으로 충분하다.
 - **CI가 따로 빌드하고(GitHub Actions 등) 홈서버는 받기만 한다**: 홈서버 부하가 준다. 대신 레지스트리가 홈서버 안에 있어 밖의 러너가 push하려면 레지스트리를 공개 쓰기로 열어야 하고, JDK 25 · 캐시를 러너에서 다시 맞춰야 한다.
 - **BuildKit 캐시 마운트로 Dockerfile 안에서 빌드한다**: buildx가 없어 쓸 수 없다 (trading ADR-0013).
 - **이 저장소 전용 Postgres · Kafka를 띄운다**: 격리는 좋다. 대신 홈서버 자원을 더 쓰고 lab-server의 exporter · 대시보드가 보지 못한다.

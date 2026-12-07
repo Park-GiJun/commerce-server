@@ -1,6 +1,6 @@
 # M1-00. 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트
 
-> 근거: [F001 §5 · §9](../../design/F001-core-commerce-loop.md) (분류는 §5.2). 선행: M0.
+> 근거: [F001 §5 · §9](../../design/F001-core-commerce-loop.md) (분류는 §5.2) · [ADR-0007](../../adr/0007-flyway-container-outside-apps.md). 선행: M0.
 > 끝나면: 서비스마다 F001 §5의 표가 `infra/db/<svc>/V2__*.sql` 이후의 V 파일로 올라가고, `<Agg>Table` 로 넣고 읽을 수 있으며, 주요 제약이 이름으로 판별된다.
 
 도메인 모델 · VO · `toModel` / `assign` · 포트 · 어댑터는 이 단계에 없다. 모델과 VO가 생기는 단계(M1-01 이후)에서 같은 `<Agg>Table.kt` 파일에 `toModel` / `assign` 을 더한다.
@@ -14,12 +14,13 @@
   - `category`: `category_id` `VARCHAR(10)` `^C[0-9]{4,9}$`, UNIQUE (`category_id`, `depth`), `depth` · `parent_id` · `parent_depth` 짝 CHECK, 복합 FK (`parent_id`, `parent_depth`) → (`category_id`, `depth`), 상태 · `deactivated_at` 짝 CHECK, 이름 부분 UNIQUE 인덱스 두 개, `idx_category_parent`
   - `product`: `category_depth` CHECK = 3, 복합 FK (`category_id`, `category_depth`) → `category` (`category_id`, `depth`), 공개 상품의 분류 인덱스
   - `CategoryTable` · `CategoryStatus` · `CategoryTableTest`(깊이 짝, 깊이 불일치 FK 거절, 형제 이름 · 대분류 이름 겹침, 소분류가 아닌 분류에 상품 FK 거절), `ProductTable` · `ProductTableTest`에 분류 컬럼
+- [ ] 1c. catalog `V2`~`V5`를 Flyway 경로로 적용해 확인한다: 로컬 `./dev migrate`, 홈서버 `infra/db/migrate.sh migrate`. 지금까지는 테스트(embedded-postgres)로만 확인했다
 - [ ] 2. user: `app_user`
 - [ ] 3. inventory: `stock_item` · `reservation` · `reservation_line` · `stock_event`
 - [ ] 4. cart: `cart_line` · `product_copy`
-- [ ] 5. order: `orders` · `order_line` · `order_event` · `product_copy` …
-- [ ] 6. payment
-- [ ] 7. shipping
+- [ ] 5. order: `orders` · `order_line` · `order_event` · `product_copy`
+- [ ] 6. payment: `payable_order` · `payment`
+- [ ] 7. shipping: `shipment` · `shipment_event`
 
 ## 기록
 

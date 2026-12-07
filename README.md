@@ -2,7 +2,7 @@
 
 모의 커머스 MSA. 상품 · 재고 · 장바구니 · 주문 · 결제 · 배송을 내 서비스가 소유하고, 주문은 Kafka 이벤트 사가로 흐른다. 학습 · 포트폴리오 프로젝트다. 실제 PG · 택배사에 요청을 보내지 않는다.
 
-> **상태: 골격과 설계가 있다.** 핵심 루프 설계는 [F001](docs/design/F001-core-commerce-loop.md)이고, 도메인 코드는 M1에서 쓴다. 진행 상황은 [docs/plan](docs/plan/M0-bootstrap.md).
+> **상태: M1(핵심 루프)을 만드는 중이다.** 골격과 설계가 있고 도메인 코드는 catalog부터 쓰고 있다. 핵심 루프 설계는 [F001](docs/design/F001-core-commerce-loop.md), 진행 상황은 [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md)이다.
 
 ## 구성
 
@@ -12,12 +12,12 @@
 | `discovery-server` | 19602 | - | Eureka 서버 |
 | `config-server` | 19604 | - | Config Server(native). 설정 저장소는 이 모듈의 `config-repo/` |
 | `user-service` | 19610 | `commerce_user` | 회원, 로그인, 토큰 발급 |
-| `catalog-service` | 19612 | `commerce_catalog` | 상품 등록 · 공개 |
-| `inventory-service` | 19614 | `commerce_inventory` | 재고, 입고, 주문별 재고 예약 |
+| `catalog-service` | 19612 | `commerce_catalog` | 분류, 상품 등록 · 공개 |
+| `inventory-service` | 19614 | `commerce_inventory` | 재고, 입고, 주문별 재고 예약 · 확정 · 해제 |
 | `cart-service` | 19616 | `commerce_cart` | 장바구니 |
-| `order-service` | 19618 | `commerce_order` | 주문 접수 · 상태, 결제 시한 · 만료 |
-| `payment-service` | 19620 | `commerce_payment` | 결제, 모의 PG |
-| `shipping-service` | 19622 | `commerce_shipping` | 배송 |
+| `order-service` | 19618 | `commerce_order` | 주문 접수 · 금액 계산 · 상태, 결제 시한 · 만료 |
+| `payment-service` | 19620 | `commerce_payment` | 결제 요청, 모의 PG 승인 · 거절 |
+| `shipping-service` | 19622 | `commerce_shipping` | 배송 생성 · 출고 · 배송 완료 |
 
 ## 주문 흐름
 
@@ -25,6 +25,7 @@
 장바구니 → POST /api/orders ─ order.placed ─▶ inventory (재고 예약)
                                               │ reservation.reserved / rejected
         ◀──────────── order (AWAITING_PAYMENT / REJECTED) ◀┘
+                      │ order.confirmed ─▶ payment (결제 대상) · cart (주문한 줄 비우기)
   POST /api/payments ─▶ payment (모의 PG) ─ payment.approved ─▶ order (PAID) ─ order.paid ─▶ inventory (확정) · shipping (배송)
                                                                  ◀─ shipment.shipped / delivered ─┘
 결제 시한(30분) 만료 · 회원 취소 ─ order.cancelled ─▶ inventory (해제) · payment (결제 대상 닫기)
@@ -52,11 +53,14 @@ docker만 있으면 된다. Postgres(DB 7개 + 롤 `commerce_app`) · Kafka(단�
 ./dev up       # 처음엔 .env.dev 를 .env.dev.example 에서 만든다. 여러 번 해도 안전하다
 ./dev down     # 내린다 (데이터는 남는다)
 ./dev reset    # 데이터까지 지우고 다시 up
-./dev migrate  # 새 V*.sql 을 더했을 때 · ./dev topics: CommerceTopics 를 고쳤을 때 · ./dev status · ./dev psql <svc>
+./dev migrate  # 새 V*.sql 을 더했을 때
+./dev topics   # CommerceTopics 를 고쳤을 때
+./dev status   # 마이그레이션 · 토픽 상태
+./dev psql <svc>
 ./dev keys     # .env.dev 의 JWT 키 쌍이 비어 있으면 만들어 채운다 (up 도 부른다)
 ```
 
-Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
+Postgres는 `127.0.0.1:25432`(16. 홈서버는 18이다, [ADR-0010](docs/adr/0010-read-replica-for-query-api.md)), Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
 
 띄우는 순서는 `config-server`(19604) · `discovery-server`(19602) → gateway · 서비스다.
 
@@ -83,4 +87,6 @@ JWT 키 두 개는 PEM에서 `BEGIN` · `END` 줄을 뺀 base64 본문 한 줄�
 |---|---|
 | [docs/design/F001](docs/design/F001-core-commerce-loop.md) | 판매 규칙, 용어, 서비스 경계, 데이터, API, 이벤트 계약, 흐름, 불변식 |
 | [docs/adr](docs/adr/README.md) | 되돌리기 어려운 결정 |
-| [docs/plan](docs/plan/M0-bootstrap.md) | 마일스톤과 단계 |
+| docs/plan: [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md) | 마일스톤과 단계. 진행 상황은 단계 파일에 있다 |
+| [deploy/README.md](deploy/README.md) | 홈서버 배포 · 롤백 (ADR-0009) |
+| [infra/db/README.md](infra/db/README.md) | 마이그레이션 (ADR-0007) |

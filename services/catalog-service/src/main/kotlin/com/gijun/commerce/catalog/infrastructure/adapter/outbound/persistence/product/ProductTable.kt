@@ -1,7 +1,15 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
+import com.gijun.commerce.catalog.domain.product.model.ProductModel
+import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
+import com.gijun.commerce.catalog.domain.product.vo.ProductName
+import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.ImageUrl
+import com.gijun.commerce.contracts.vo.Money
+import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.infrastructure.persistence.instant
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
 
 object ProductTable : Table("product") {
@@ -11,9 +19,23 @@ object ProductTable : Table("product") {
     val name = varchar("name", 100)
     val description = text("description")
     val price = long("price")
+    val imageUrl = varchar("image_url", 2048).nullable()
     val status = enumerationByName<ProductStatus>("status", 16)
     val createdAt = instant("created_at")
     val publishedAt = instant("published_at").nullable()
 
     override val primaryKey = PrimaryKey(productId)
+
+    fun toModel(row: ResultRow): ProductModel =
+        ProductModel(
+            productId = ProductId(row[productId]),
+            categoryId = CategoryId(row[categoryId]),
+            name = ProductName(row[name]),
+            description = ProductDescription(row[description]),
+            price = Money(row[price]),
+            imageUrl = row[imageUrl]?.let(::ImageUrl),
+            status = row[status],
+            createdAt = row[createdAt],
+            publishedAt = row[publishedAt],
+        )
 }

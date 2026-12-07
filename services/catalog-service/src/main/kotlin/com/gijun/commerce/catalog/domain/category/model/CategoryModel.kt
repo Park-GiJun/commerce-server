@@ -1,0 +1,31 @@
+package com.gijun.commerce.catalog.domain.category.model
+
+import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
+import com.gijun.commerce.catalog.domain.category.vo.CategoryName
+import com.gijun.commerce.contracts.vo.CategoryId
+import java.time.Instant
+
+data class CategoryModel(
+    val categoryId: CategoryId,
+    val parentId: CategoryId?,
+    val depth: Int,
+    val name: CategoryName,
+    val status: CategoryStatus,
+    val createdAt: Instant,
+    val deactivatedAt: Instant?,
+) {
+    init {
+        require(depth in ROOT_DEPTH..LEAF_DEPTH) { "분류의 깊이는 $ROOT_DEPTH~$LEAF_DEPTH 이다: $depth" }
+        require((depth == ROOT_DEPTH) == (parentId == null)) { "대분류만 상위 분류가 없다: $categoryId depth=$depth" }
+        require((status == CategoryStatus.INACTIVE) == (deactivatedAt != null)) { "비활성 분류만 비활성 시각이 있다: $categoryId" }
+    }
+
+    val isActive: Boolean get() = status == CategoryStatus.ACTIVE
+
+    val isLeaf: Boolean get() = depth == LEAF_DEPTH
+
+    companion object {
+        const val ROOT_DEPTH = 1
+        const val LEAF_DEPTH = 3
+    }
+}

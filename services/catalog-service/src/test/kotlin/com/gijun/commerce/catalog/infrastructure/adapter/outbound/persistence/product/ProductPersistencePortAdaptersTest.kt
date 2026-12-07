@@ -1,0 +1,279 @@
+package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
+
+import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
+import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
+import com.gijun.commerce.catalog.domain.product.enums.ProductSort
+import com.gijun.commerce.catalog.domain.product.model.ProductModel
+import com.gijun.commerce.catalog.domain.product.service.ProductCursorCodec
+import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
+import com.gijun.commerce.catalog.domain.product.vo.ProductName
+import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.active
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryTable
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product.ProductFixtures.PUBLISHED_AT
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product.ProductFixtures.insertProduct
+import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.ImageUrl
+import com.gijun.commerce.contracts.vo.Money
+import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.shared.testing.TestDatabase
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.r2dbc.update
+
+class ProductPersistencePortAdaptersTest :
+    FunSpec({
+        val adapter = ProductQueryPersistenceAdapter()
+
+        fun criteria(
+            categoryId: String? = null,
+            keyword: String? = null,
+            sort: ProductSort = ProductSort.LATEST,
+            limit: Int = 50,
+        ) = PublishedProductCriteria(categoryId?.let(::CategoryId), keyword?.let(::SearchKeyword), sort, null, limit)
+
+        suspend fun TestDatabase.find(criteria: PublishedProductCriteria): List<ProductModel> =
+            transactions.query { adapter.findPublished(criteria) }
+
+        suspend fun TestDatabase.ids(criteria: PublishedProductCriteria): List<String> = find(criteria).map { it.productId.value }
+
+        suspend fun TestDatabase.pagesOf(
+            sort: ProductSort,
+            size: Int,
+            base: PublishedProductCriteria = criteria(sort = sort),
+        ): List<List<String>> {
+            val pages = mutableListOf<List<String>>()
+            var cursor = base.cursor
+            do {
+                val rows = find(base.copy(cursor = cursor, limit = size + 1))
+                val page = rows.take(size)
+                pages += page.map { it.productId.value }
+                cursor = if (rows.size > size) ProductCursorCodec.after(sort, page.last()) else null
+            } while (cursor != null)
+            return pages
+        }
+
+        suspend fun TestDatabase.deactivate(categoryId: String) {
+            transactions.write {
+                CategoryTable.update({ CategoryTable.categoryId eq categoryId }) {
+                    it[status] = CategoryStatus.INACTIVE
+                    it[deactivatedAt] = CategoryFixtures.CREATED_AT.plusSeconds(10)
+                }
+            }
+        }
+
+        suspend fun TestDatabase.seedWideTree() {
+            seedTree()
+            transactions.write {
+                CategoryTable.insert { active(it, "C0004", 3, MIDDLE, "접시") }
+                CategoryTable.insert { active(it, "C0005", 2, TOP, "조리 도구") }
+                CategoryTable.insert { active(it, "C0006", 3, "C0005", "냄비") }
+                CategoryTable.insert { active(it, "C0007", 1, null, "가전") }
+                CategoryTable.insert { active(it, "C0008", 2, "C0007", "주방 가전") }
+                CategoryTable.insert { active(it, "C0009", 3, "C0008", "토스터") }
+            }
+        }
+
+        test("공개된 상품 하나를 모델로 읽는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", name = "머그컵", price = 12_000, imageUrl = "/images/products/mug.webp")
+
+                val found = db.transactions.query { adapter.findPublishedById(ProductId("P0001")) }
+
+                found?.productId shouldBe ProductId("P0001")
+                found?.categoryId shouldBe CategoryId(LEAF)
+                found?.name shouldBe ProductName("머그컵")
+                found?.description shouldBe ProductDescription("설명 P0001")
+                found?.price shouldBe Money(12_000)
+                found?.imageUrl shouldBe ImageUrl("/images/products/mug.webp")
+                found?.publishedAt shouldBe PUBLISHED_AT
+            }
+        }
+
+        test("없는 상품과 DRAFT 상품은 읽지 않는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", publishedAt = null)
+
+                db.transactions.query { adapter.findPublishedById(ProductId("P0001")) } shouldBe null
+                db.transactions.query { adapter.findPublishedById(ProductId("P9999")) } shouldBe null
+            }
+        }
+
+        test("분류가 비활성이 돼도 공개된 상품의 상세와 분류 없는 목록은 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001")
+                db.deactivate(LEAF)
+
+                db.transactions.query { adapter.findPublishedById(ProductId("P0001")) }?.productId shouldBe ProductId("P0001")
+                db.ids(criteria()) shouldContainExactly listOf("P0001")
+            }
+        }
+
+        test("목록은 PUBLISHED 만 준다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001")
+                db.insertProduct("P0002", publishedAt = null)
+
+                db.ids(criteria()) shouldContainExactly listOf("P0001")
+            }
+        }
+
+        test("LATEST 는 공개 시각 내림차순이고 동률이면 상품 번호 내림차순이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", publishedAt = PUBLISHED_AT)
+                db.insertProduct("P0002", publishedAt = PUBLISHED_AT.plusSeconds(60))
+                db.insertProduct("P0003", publishedAt = PUBLISHED_AT)
+                db.insertProduct("P0004", publishedAt = PUBLISHED_AT.minusSeconds(60))
+
+                db.ids(criteria(sort = ProductSort.LATEST)) shouldContainExactly listOf("P0002", "P0003", "P0001", "P0004")
+            }
+        }
+
+        test("PRICE_ASC 는 가격 오름차순이고 동률이면 상품 번호 오름차순이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", price = 30_000)
+                db.insertProduct("P0002", price = 10_000)
+                db.insertProduct("P0003", price = 30_000)
+                db.insertProduct("P0004", price = 20_000)
+
+                db.ids(criteria(sort = ProductSort.PRICE_ASC)) shouldContainExactly listOf("P0002", "P0004", "P0001", "P0003")
+            }
+        }
+
+        test("PRICE_DESC 는 가격 내림차순이고 동률이면 상품 번호 오름차순이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", price = 30_000)
+                db.insertProduct("P0002", price = 10_000)
+                db.insertProduct("P0003", price = 30_000)
+                db.insertProduct("P0004", price = 20_000)
+
+                db.ids(criteria(sort = ProductSort.PRICE_DESC)) shouldContainExactly listOf("P0001", "P0003", "P0004", "P0002")
+            }
+        }
+
+        test("정렬 셋 모두 페이지를 이어 붙이면 한 번에 읽은 것과 같다: 동률이 페이지 경계에 걸려도 겹치거나 빠지지 않는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                (1..23).forEach { n ->
+                    db.insertProduct(
+                        productId = "P%04d".format(n),
+                        price = 10_000L * (n % 4 + 1),
+                        publishedAt = PUBLISHED_AT.plusSeconds(60L * (n % 5)),
+                    )
+                }
+
+                ProductSort.entries.forEach { sort ->
+                    val all = db.ids(criteria(sort = sort, limit = 100))
+                    all.size shouldBe 23
+                    listOf(1, 4, 5, 23, 50).forEach { size ->
+                        val pages = db.pagesOf(sort, size)
+                        pages.flatten() shouldContainExactly all
+                        pages.dropLast(1).forEach { it.size shouldBe size }
+                    }
+                }
+            }
+        }
+
+        test("마이크로초까지 같은 공개 시각도 커서가 그대로 잇는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val precise = PUBLISHED_AT.plusNanos(123_456_000)
+                (1..5).forEach { db.insertProduct("P000$it", publishedAt = precise) }
+
+                db.pagesOf(ProductSort.LATEST, 2).flatten() shouldContainExactly listOf("P0005", "P0004", "P0003", "P0002", "P0001")
+            }
+        }
+
+        test("검색어는 상품명의 부분 일치이고 대소문자를 가리지 않는다. 설명은 보지 않는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", name = "USB-C 허브")
+                db.insertProduct("P0002", name = "무선 마우스", description = "usb 동글")
+                db.insertProduct("P0003", name = "Usb 메모리")
+
+                db.ids(criteria(keyword = "usb")) shouldContainExactlyInAnyOrder listOf("P0001", "P0003")
+                db.ids(criteria(keyword = "마우스")) shouldContainExactly listOf("P0002")
+                db.ids(criteria(keyword = "무선마우스")).shouldBeEmpty()
+            }
+        }
+
+        test("검색어의 % · _ · 역슬래시는 글자 그대로 찾는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", name = "할인 50% 쿠폰")
+                db.insertProduct("P0002", name = "할인 500 쿠폰")
+                db.insertProduct("P0003", name = "A_B 케이블")
+                db.insertProduct("P0004", name = "AxB 케이블")
+                db.insertProduct("P0005", name = """C\D 어댑터""")
+                db.insertProduct("P0006", name = "CD 어댑터")
+
+                db.ids(criteria(keyword = "50%")) shouldContainExactly listOf("P0001")
+                db.ids(criteria(keyword = "%")) shouldContainExactly listOf("P0001")
+                db.ids(criteria(keyword = "A_B")) shouldContainExactly listOf("P0003")
+                db.ids(criteria(keyword = "_")) shouldContainExactly listOf("P0003")
+                db.ids(criteria(keyword = """C\D""")) shouldContainExactly listOf("P0005")
+                db.ids(criteria(keyword = """\""")) shouldContainExactly listOf("P0005")
+            }
+        }
+
+        test("대 · 중 · 소분류로 거르면 그 아래 소분류의 상품이 모두 나온다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedWideTree()
+                db.insertProduct("P0001", categoryId = LEAF)
+                db.insertProduct("P0002", categoryId = "C0004")
+                db.insertProduct("P0003", categoryId = "C0006")
+                db.insertProduct("P0004", categoryId = "C0009")
+
+                db.ids(criteria(categoryId = LEAF)) shouldContainExactly listOf("P0001")
+                db.ids(criteria(categoryId = MIDDLE)) shouldContainExactlyInAnyOrder listOf("P0001", "P0002")
+                db.ids(criteria(categoryId = TOP)) shouldContainExactlyInAnyOrder listOf("P0001", "P0002", "P0003")
+                db.ids(criteria(categoryId = "C0007")) shouldContainExactly listOf("P0004")
+                db.ids(criteria()) shouldContainExactlyInAnyOrder listOf("P0001", "P0002", "P0003", "P0004")
+            }
+        }
+
+        test("분류로 거를 때 비활성 소분류의 상품은 빠진다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedWideTree()
+                db.insertProduct("P0001", categoryId = LEAF)
+                db.insertProduct("P0002", categoryId = "C0004")
+                db.deactivate("C0004")
+
+                db.ids(criteria(categoryId = MIDDLE)) shouldContainExactly listOf("P0001")
+                db.ids(criteria(categoryId = TOP)) shouldContainExactly listOf("P0001")
+                db.ids(criteria(categoryId = "C0004")).shouldBeEmpty()
+            }
+        }
+
+        test("분류 · 검색어 · 정렬 · 커서를 함께 쓴다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedWideTree()
+                db.insertProduct("P0001", name = "흰 머그컵", price = 9_000, categoryId = LEAF)
+                db.insertProduct("P0002", name = "검은 머그컵", price = 7_000, categoryId = LEAF)
+                db.insertProduct("P0003", name = "머그컵 받침", price = 7_000, categoryId = "C0004")
+                db.insertProduct("P0004", name = "유리컵", price = 5_000, categoryId = LEAF)
+                db.insertProduct("P0005", name = "머그컵 토스터", price = 1_000, categoryId = "C0009")
+
+                val base = criteria(categoryId = TOP, keyword = "머그컵", sort = ProductSort.PRICE_ASC)
+
+                db.pagesOf(ProductSort.PRICE_ASC, 2, base) shouldContainExactly listOf(listOf("P0002", "P0003"), listOf("P0001"))
+            }
+        }
+    })

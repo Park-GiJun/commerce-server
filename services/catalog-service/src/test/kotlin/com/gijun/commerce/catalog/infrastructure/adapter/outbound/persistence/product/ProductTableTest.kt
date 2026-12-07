@@ -1,10 +1,16 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
+import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
+import com.gijun.commerce.catalog.domain.product.vo.ProductName
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
+import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.ImageUrl
+import com.gijun.commerce.contracts.vo.Money
+import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -223,6 +229,84 @@ class ProductTableTest :
                 db.seedTree()
 
                 db.violationOf { ProductTable.insert { draft(it, categoryId = "C9999") } } shouldBe "fk_product_category"
+            }
+        }
+
+        test("대표 이미지는 없을 수 있고, 넣은 주소는 그대로 읽힌다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.transactions.write {
+                    ProductTable.insert { draft(it) }
+                    ProductTable.insert {
+                        draft(it, productId = "P0002")
+                        it[imageUrl] = "/images/products/mug.webp"
+                    }
+                }
+
+                db.find("P0001")[ProductTable.imageUrl] shouldBe null
+                db.find("P0002")[ProductTable.imageUrl] shouldBe "/images/products/mug.webp"
+            }
+        }
+
+        test("대표 이미지 주소는 2,048자까지 들어간다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val longest = "/" + "a".repeat(2_047)
+
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[imageUrl] = longest
+                    }
+                } shouldBe null
+                db.find("P0001")[ProductTable.imageUrl] shouldBe longest
+            }
+        }
+
+        test("빈 대표 이미지 주소는 chk_product_image_url 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[imageUrl] = ""
+                    }
+                } shouldBe "chk_product_image_url"
+            }
+        }
+
+        test("읽은 행을 모델로 바꾼다: DRAFT 는 공개 시각이 없고 PUBLISHED 는 있다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.transactions.write {
+                    ProductTable.insert {
+                        draft(it)
+                        it[imageUrl] = "https://cdn.example.com/mug.webp"
+                    }
+                }
+
+                val draft = ProductTable.toModel(db.find("P0001"))
+                draft.productId shouldBe ProductId("P0001")
+                draft.categoryId shouldBe CategoryId(LEAF)
+                draft.name shouldBe ProductName("머그컵")
+                draft.description shouldBe ProductDescription("350ml 세라믹")
+                draft.price shouldBe Money(12_000)
+                draft.imageUrl shouldBe ImageUrl("https://cdn.example.com/mug.webp")
+                draft.status shouldBe ProductStatus.DRAFT
+                draft.createdAt shouldBe createdAt
+                draft.publishedAt shouldBe null
+                draft.isPublished shouldBe false
+
+                db.transactions.write {
+                    ProductTable.update({ ProductTable.productId eq "P0001" }) {
+                        it[status] = ProductStatus.PUBLISHED
+                        it[ProductTable.publishedAt] = publishedAt
+                    }
+                }
+                val published = ProductTable.toModel(db.find("P0001"))
+                published.status shouldBe ProductStatus.PUBLISHED
+                published.publishedAt shouldBe publishedAt
+                published.isPublished shouldBe true
             }
         }
     })

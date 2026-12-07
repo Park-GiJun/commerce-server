@@ -100,6 +100,16 @@ data class Order(
     val cancelReason: CancelReason? = null,
 )
 
+data class OrderQuery(
+    val status: OrderStatus? = null,
+    val cursor: String? = null,
+)
+
+data class OrderPage(
+    val items: List<Order>,
+    val nextCursor: String? = null,
+)
+
 data class Payment(
     val paymentId: String,
     val orderId: String,

@@ -172,8 +172,15 @@ private fun Summary(cart: Cart) {
                 attr("role", "alert")
             }) { Text(SalesText.amountLimit) }
         }
-        Button("주문하기", ButtonVariant.Primary, block = true, enabled = false, extraClass = "ds-button-lg")
-        P({ classes("cart-hint") }) { Text("주문서 화면을 만드는 중입니다. 지금은 담기 · 수량 · 빼기까지 됩니다.") }
+        Button(
+            "주문하기",
+            ButtonVariant.Primary,
+            icon = "receipt",
+            block = true,
+            enabled = amounts.withinLimit,
+            extraClass = "ds-button-lg",
+        ) { Router.go(Route.CHECKOUT_URL) }
+        P({ classes("cart-hint") }) { Text(SalesText.ORDER_WHOLE_CART) }
         Button("쇼핑 계속하기", ButtonVariant.Secondary, block = true) { Router.go(Route.PRODUCTS_URL) }
     }
 }

@@ -36,6 +36,26 @@ object BrowserClock : EpochClock {
     override fun nowMillis(): Long = Date.now().toLong()
 }
 
+private const val DATE_PART_DIGITS = 2
+private const val RADIX_HEX = 16
+
+fun newIdempotencyKey(): String {
+    val crypto: dynamic = js("globalThis.crypto")
+    if (crypto != null && crypto.randomUUID != null) return crypto.randomUUID().unsafeCast<String>()
+    return Date.now().toLong().toString(RADIX_HEX) + "-" +
+        js("Math.random()")
+            .unsafeCast<Double>()
+            .toString()
+            .substringAfter('.')
+}
+
+fun formatDateTime(millis: Long): String {
+    val date = Date(millis.toDouble())
+
+    fun two(value: Int): String = value.toString().padStart(DATE_PART_DIGITS, '0')
+    return "${date.getFullYear()}.${two(date.getMonth() + 1)}.${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}"
+}
+
 private val mirrorScope = CoroutineScope(Dispatchers.Unconfined)
 
 fun <T> StateFlow<T>.asComposeState(): State<T> {

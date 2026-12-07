@@ -22,11 +22,14 @@ object CommerceRules {
 
     private val PRODUCT_ID = Regex("^P[0-9]{4,9}$")
     private val CATEGORY_ID = Regex("^C[0-9]{4,9}$")
+    private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     private val IMAGE_URL_PREFIXES = listOf("https://", "http://", "/")
 
     fun isProductId(value: String): Boolean = PRODUCT_ID.matches(value)
 
     fun isCategoryId(value: String): Boolean = CATEGORY_ID.matches(value)
+
+    fun isOrderId(value: String): Boolean = UUID.matches(value)
 
     fun isProductPageSize(size: Int): Boolean = size in PRODUCT_PAGE_SIZE_MIN..PRODUCT_PAGE_SIZE_MAX
 

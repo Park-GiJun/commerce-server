@@ -95,7 +95,7 @@ fun Shell(
             }
         }) {
             Div({ classes("shell-top-inner") }) {
-                AppLink(Route.PRODUCTS_URL, "shell-brand") {
+                AppLink(Route.MAIN_URL, "shell-brand") {
                     Icon("cpu", "shell-brand-mark")
                     Span { Text(ShopText.NAME) }
                 }
@@ -275,7 +275,7 @@ private fun Account() {
     }) { Text(email) }
     Button("로그아웃", ButtonVariant.Secondary, icon = "log-out", small = true) {
         Session.signOut()
-        Router.go(Route.PRODUCTS_URL)
+        Router.go(Route.MAIN_URL)
     }
 }
 

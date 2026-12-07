@@ -2,6 +2,7 @@ package com.gijun.commerce.client.web.page
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.PageHeader
@@ -16,6 +17,8 @@ private val AdminSection.iconName: String
             AdminSection.PRODUCTS -> "package"
             AdminSection.INVENTORY -> "package-check"
             AdminSection.SHIPMENTS -> "truck"
+            AdminSection.PROMOTIONS -> "bell"
+            AdminSection.EXHIBITIONS -> "gift"
         }
 
 private val AdminSection.sub: String
@@ -25,6 +28,8 @@ private val AdminSection.sub: String
             AdminSection.PRODUCTS -> "소분류에 상품을 등록하고 공개합니다."
             AdminSection.INVENTORY -> "공개한 상품의 재고를 보고 입고합니다."
             AdminSection.SHIPMENTS -> "결제된 주문의 배송을 출고하고 배송 완료로 바꿉니다."
+            AdminSection.PROMOTIONS -> DisplayText.ADMIN_PROMOTIONS_SUB
+            AdminSection.EXHIBITIONS -> DisplayText.ADMIN_EXHIBITIONS_SUB
         }
 
 @Composable
@@ -46,5 +51,7 @@ fun AdminPage(section: AdminSection) {
         AdminSection.PRODUCTS -> AdminProductsSection()
         AdminSection.INVENTORY -> AdminInventorySection()
         AdminSection.SHIPMENTS -> AdminShipmentsSection()
+        AdminSection.PROMOTIONS -> AdminPromotionsSection()
+        AdminSection.EXHIBITIONS -> AdminExhibitionsSection()
     }
 }

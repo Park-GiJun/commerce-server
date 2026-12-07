@@ -39,6 +39,12 @@ object ErrorText {
             ApiErrorCode.CATEGORY_INACTIVE -> "비활성 분류입니다"
             ApiErrorCode.CATEGORY_DEPTH_EXCEEDED -> "소분류 아래에는 분류를 만들 수 없습니다"
             ApiErrorCode.CART_UNAVAILABLE -> "장바구니를 읽지 못했습니다. 잠시 뒤 다시 주문해 주세요"
+            ApiErrorCode.PROMOTION_NOT_FOUND -> "이벤트를 찾을 수 없습니다"
+            ApiErrorCode.EXHIBITION_NOT_FOUND -> "기획전을 찾을 수 없습니다"
+            ApiErrorCode.INVALID_PROMOTION_STATE -> "초안 상태의 이벤트만 공개할 수 있습니다"
+            ApiErrorCode.INVALID_EXHIBITION_STATE -> "초안 상태의 기획전만 공개할 수 있습니다"
+            ApiErrorCode.DISPLAY_PERIOD_ENDED -> "끝 시각이 이미 지나 공개할 수 없습니다. 기간을 바꿔 새로 만들어 주세요"
+            ApiErrorCode.PRODUCT_NOT_DISPLAYABLE -> "공개되지 않은 상품이 들어 있어 기획전에 넣을 수 없습니다"
             ApiErrorCode.BAD_REQUEST,
             ApiErrorCode.NOT_FOUND,
             ApiErrorCode.METHOD_NOT_ALLOWED,

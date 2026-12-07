@@ -39,7 +39,7 @@ fun Breadcrumb(
         attr("aria-label", "지금 위치")
     }) {
         Ol {
-            Li { AppLink(Route.PRODUCTS_URL) { Text(HOME) } }
+            Li { AppLink(Route.MAIN_URL) { Text(HOME) } }
             path.forEachIndexed { index, category ->
                 Li {
                     if (index == tail && last == null) {

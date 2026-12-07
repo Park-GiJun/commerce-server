@@ -6,7 +6,9 @@ import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.page.AdminPage
 import com.gijun.commerce.client.web.page.CartPage
 import com.gijun.commerce.client.web.page.CheckoutPage
+import com.gijun.commerce.client.web.page.ExhibitionPage
 import com.gijun.commerce.client.web.page.LoginPage
+import com.gijun.commerce.client.web.page.MainPage
 import com.gijun.commerce.client.web.page.OrderDetailPage
 import com.gijun.commerce.client.web.page.OrdersPage
 import com.gijun.commerce.client.web.page.ProductPage
@@ -49,7 +51,9 @@ private fun Page(route: Route) {
         return
     }
     when (route) {
+        Route.Main -> MainPage()
         Route.Products -> ProductsPage(null)
+        is Route.Exhibition -> ExhibitionPage(route.exhibitionId)
         is Route.Category -> ProductsPage(route.categoryId)
         is Route.Product -> ProductPage(route.productId)
         Route.Cart -> CartPage()
@@ -61,8 +65,8 @@ private fun Page(route: Route) {
         is Route.NotFound -> {
             PageHeader("없는 화면", route.path)
             Card {
-                StateBlock("circle-help", "이 주소에는 화면이 없습니다", "주소를 다시 확인하거나 상품 목록에서 시작해 주세요.") {
-                    Button("상품 목록", ButtonVariant.Primary, icon = "list") { Router.go(Route.PRODUCTS_URL) }
+                StateBlock("circle-help", "이 주소에는 화면이 없습니다", "주소를 다시 확인하거나 첫 화면에서 시작해 주세요.") {
+                    Button("첫 화면", ButtonVariant.Primary, icon = "house") { Router.go(Route.MAIN_URL) }
                 }
             }
         }

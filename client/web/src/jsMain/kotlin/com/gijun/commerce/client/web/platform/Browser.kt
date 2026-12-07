@@ -58,6 +58,28 @@ fun formatDateTime(millis: Long): String {
     return "${date.getFullYear()}.${two(date.getMonth() + 1)}.${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}"
 }
 
+private const val LOCAL_INPUT_LENGTH = 16
+
+fun formatDate(millis: Long): String = formatDateTime(millis).substringBefore(' ')
+
+fun formatPeriod(
+    startsAtMillis: Long,
+    endsAtMillis: Long,
+): String = formatDate(startsAtMillis) + " ~ " + formatDate(endsAtMillis - 1)
+
+fun toLocalInput(millis: Long): String {
+    val date = Date(millis.toDouble())
+
+    fun two(value: Int): String = value.toString().padStart(DATE_PART_DIGITS, '0')
+    return "${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}"
+}
+
+fun parseLocalInput(value: String): Long? {
+    if (value.length < LOCAL_INPUT_LENGTH) return null
+    val time = Date(value).getTime()
+    return if (time.isNaN()) null else time.toLong()
+}
+
 private val mirrorScope = CoroutineScope(Dispatchers.Unconfined)
 
 fun <T> StateFlow<T>.asComposeState(): State<T> {

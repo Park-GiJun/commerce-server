@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="#8a8f98" stroke-opacity="0.55" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="620" y="110" width="520" height="190" rx="18"/>
+  <path d="M660 150h36M720 150h36M780 150h36M840 150h36M900 150h36M960 150h36M1020 150h36M1080 150h24"/>
+  <path d="M660 195h50M734 195h36M794 195h36M854 195h36M914 195h36M974 195h36M1034 195h70"/>
+  <path d="M660 240h70M754 240h36M814 240h36M874 240h36M934 240h36M994 240h110"/>
+  <path d="M700 275h60M790 275h220M1040 275h60"/>
+  <rect x="640" y="325" width="480" height="30" rx="15"/>
+</svg>

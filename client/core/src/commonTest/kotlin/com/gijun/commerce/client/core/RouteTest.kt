@@ -11,8 +11,9 @@ import kotlin.test.assertTrue
 class RouteTest {
     @Test
     fun parsesKnownPaths() {
-        assertEquals(Route.Products, Route.parse("/"))
-        assertEquals(Route.Products, Route.parse(""))
+        assertEquals(Route.Main, Route.parse("/"))
+        assertEquals(Route.Main, Route.parse(""))
+        assertEquals(Route.Products, Route.parse("/products/"))
         assertEquals(Route.Cart, Route.parse("/cart/"))
         assertEquals(Route.Orders, Route.parse("/orders?status=PAID"))
         assertEquals(Route.Login, Route.parse("/login#top"))
@@ -25,7 +26,6 @@ class RouteTest {
     fun unknownPathAndMalformedProductIdAreNotFound() {
         assertEquals(Route.NotFound("/nowhere"), Route.parse("/nowhere"))
         assertEquals(Route.NotFound("/products/abc"), Route.parse("/products/abc"))
-        assertEquals(Route.NotFound("/products"), Route.parse("/products/"))
     }
 
     @Test

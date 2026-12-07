@@ -18,7 +18,7 @@
 | 모듈 | 담는 것 | 의존 | 타깃 |
 |---|---|---|---|
 | `contract` | 서버와의 약속을 옮긴 상수: API 경로 · 쿼리 이름 · 헤더 · 에러코드(F001 §6), 와이어 enum(F001 §3 · §5 · §7), 판매 규칙 값과 ID 형식(F001 §2 · §3) | 없음 | js · jvm |
-| `core` | 화면 모델, 포맷, 라우트, 화면 문구, `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`), 불러오기 상태 `Load` | `contract`, coroutines | js · jvm |
+| `core` | 화면 모델, 포맷, 라우트, 화면 문구, `CommerceApi` 포트와 `ApiException`, 그 HTTP 구현 `GatewayCommerceApi`(`gateway`), 플랫폼 포트(`KeyValueStore` · `EpochClock` · `HttpTransport`), 공통 상태(`SessionStore` · `ThemeStore`), 불러오기 상태 `Load` | `contract`, coroutines | js · jvm |
 | `demo` | `CommerceApi`의 더미 구현 `DemoCommerceApi`. F001의 규칙을 순수 로직으로 흉내 낸다 | `core` | js · jvm |
 | `web` | 브라우저 앱: Compose HTML 화면, 디자인 시스템을 감싼 부품, 브라우저 어댑터(`localStorage` · `Date.now()` · history), 정적 자원 | `core`, `demo`, Compose | js |
 

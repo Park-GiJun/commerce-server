@@ -449,6 +449,41 @@ stateDiagram-v2
 | `GET /internal/carts/{userId}` | cart | order (주문 접수) | `CartInternalQueryWebAdapter` |
 | `GET /internal/products?size=&cursor=` | catalog | display (상품 사본 채우기, M5. 응답 · 순서는 F002 §6) | `ProductInternalQueryWebAdapter` |
 
+**응답 본문**
+
+본문은 JSON 객체 하나이고 칸은 `data`와 `error` 둘이다. 성공(2xx)이면 `data`에 값이 있고 `error`는 `null`이다. 실패면 `data`가 `null`이고 `error`에 `code`(아래 "오류"의 코드)와 `message`(사람이 읽는 설명)가 있다. 클라이언트는 `code`로 판단하고 `message`의 글자에 기대지 않는다. 값이 없는 칸은 빼지 않고 `null`로 싣는다. 시각은 UTC ISO-8601 문자열(`2026-12-04T02:00:00Z`)이고 금액은 원 단위 정수다.
+
+**`catalog` 공개 조회의 응답** (`data`의 모양)
+
+`GET /api/categories`: 대분류의 배열이다. 분류 하나는 아래 칸을 갖고, `children`에 아래 분류가 같은 모양으로 들어 있다 (나무). 활성 분류만 싣는다. 비활성화가 아래에서 위로만 되므로(§2) 실린 분류의 위쪽은 모두 활성이다. 형제는 만든 순서(`created_at` 오름차순, 동률이면 `category_id` 오름차순)로 놓는다. 분류가 하나도 없으면 빈 배열이다.
+
+| 칸 | 타입 | `null` | 뜻 |
+|---|---|---|---|
+| `categoryId` | 문자열 | 아니다 | `CategoryId` |
+| `name` | 문자열 | 아니다 | 분류 이름 |
+| `depth` | 정수 | 아니다 | 1 · 2 · 3 |
+| `parentId` | 문자열 | 대분류만 `null` | 상위 분류의 `categoryId` |
+| `children` | 배열 | 아니다 | 아래 활성 분류. 소분류는 빈 배열 |
+
+`GET /api/products`: `items`(행의 배열)와 `nextCursor`(문자열, 마지막 페이지면 `null`)다. 맞는 상품이 없으면 `items`가 빈 배열이고 `nextCursor`가 `null`이다. 행은 아래 칸을 갖는다. 설명(`description`)은 싣지 않는다.
+
+| 칸 | 타입 | `null` | 뜻 |
+|---|---|---|---|
+| `productId` | 문자열 | 아니다 | `ProductId` |
+| `categoryId` | 문자열 | 아니다 | 상품이 붙은 소분류 |
+| `name` | 문자열 | 아니다 | 상품 이름 |
+| `price` | 정수 | 아니다 | 원 |
+| `imageUrl` | 문자열 | 이미지가 없으면 `null` | `ImageUrl` |
+| `publishedAt` | 문자열 (시각) | 아니다 | 공개 시각 |
+
+`GET /api/products/{productId}`: 상품 하나다. 목록의 행과 같은 칸에 `description`(문자열, `null`이 아니다)이 더해진다.
+
+- 분류를 주지 않은 목록과 상세는 분류의 상태를 보지 않는다. 분류가 비활성이 돼도 공개된 상품은 판매 상태가 그대로이기 때문이다 (§2). `categoryId`를 준 목록만 활성 소분류의 상품으로 좁힌다 (§5.2 "분류로 상품 찾기").
+- `categoryId`가 가리키는 분류가 없거나 비활성이면 404 `CATEGORY_NOT_FOUND`다. 빈 목록이 아니다.
+- 없는 상품과 공개되지 않은(`DRAFT`) 상품의 상세는 404 `PRODUCT_NOT_FOUND`다.
+- 형식이 틀린 `categoryId` · `productId`(§3의 값 타입으로 만들 수 없는 값)는 400 `INVALID_REQUEST`다. 틀린 `sort` · `size` · `q` · `cursor`도 같다 (§5.2). 다른 `sort`로 받은 `cursor`는 풀 수 없는 `cursor`다.
+- `q`는 서버가 앞뒤 공백을 지운다. 지운 뒤 비면 보내지 않은 것과 같다 (§5.2).
+
 **오류**
 
 | HTTP | 코드 예 | 언제 |

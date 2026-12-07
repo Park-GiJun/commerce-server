@@ -28,7 +28,7 @@
 | 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog는 `product` · `category`) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입(`UserId`도 UUID 형식), 페이로드 11개(`order.confirmed`에 `placedAt`, `order.paid`의 줄에 `productName` · `imageUrl`), `EventIds` | contracts |
 | 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일), `GET /api/users/me`. 가입 이메일 중복 409, 로그인 실패 401 | user |
-| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수, `imageUrl` 선택) · 공개 · 상품 찾기(분류 · 검색어 · 정렬 · 커서 페이지, F001 §5.2) · 관리자의 상품 목록, 재고 행 · 입고 · 재고 조회(하나 · 여러 건, F001 §5.3). 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
+| 03 | [M1/03-catalog-inventory.md](M1/03-catalog-inventory.md) | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수, `imageUrl` 선택) · 공개 · 상품 찾기(분류 · 검색어 · 정렬 · 커서 페이지, F001 §5.2) · 관리자의 상품 목록, 재고 행 · 입고 · 재고 조회(하나 · 여러 건, F001 §5.3). 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
 | 04 | M1/04-cart-order.md | 상품 사본(`image_url` 포함), 주문 줄의 `image_url`, 장바구니(`updated_at`, 공개되지 않은 상품 담기 404), 주문 접수(배송지 값 타입, 접수 시각 → 장바구니 조회, 금액 상한 초과 422), 주문 조회 · 주문 찾기(상태 · 커서 페이지, F001 §5.5) | cart · order |
 | 05 | M1/05-reservation.md | 재고 예약 · 거절(`UNKNOWN_PRODUCT` · `OUT_OF_STOCK`의 `shortages[]`), `AWAITING_PAYMENT` · `REJECTED`(모자란 상품 `order_shortage` 저장 · 주문 상세에 `shortages[]`), `order.confirmed` 뒤 접수 시각으로 거른 장바구니 비우기 | inventory · order · cart |
 | 06 | M1/06-payment.md | 결제 대상, 모의 PG, 결제 API · 결제 조회, `PAID`, `payment.declined` → `order_event`(`PAYMENT_DECLINED`), 재고 확정 | payment · order · inventory |

@@ -48,7 +48,7 @@ class CatalogTest {
     fun productsArePublishedOnlyAndNeedNoLogin() =
         runTest {
             demo.user = null
-            val products = api.products()
+            val products = api.allProducts()
             assertEquals(PUBLISHED_COUNT, products.size)
             assertTrue(products.all { it.status == ProductStatus.PUBLISHED })
             assertEquals("P0001", api.product(APPLE).productId)
@@ -61,20 +61,20 @@ class CatalogTest {
     @Test
     fun categoryFilterCoversEveryLeafBelow() =
         runTest {
-            assertEquals(listOf(APPLE, PEAR, "P0018"), api.products(APPLE_PEAR).map { it.productId })
-            assertEquals(listOf("P0001", "P0002", "P0003", "P0004", "P0018", "P0019", "P0020"), api.products(FRUIT).map { it.productId })
-            assertEquals(14, api.products(FOOD).size)
-            assertTrue(api.products(FOOD).all { it.categoryId in setOf(APPLE_PEAR, CITRUS, "C0006", "C0007") })
+            assertEquals(listOf(APPLE, PEAR, "P0018"), api.allProducts(APPLE_PEAR).map { it.productId })
+            assertEquals(listOf("P0001", "P0002", "P0003", "P0004", "P0018", "P0019", "P0020"), api.allProducts(FRUIT).map { it.productId })
+            assertEquals(14, api.allProducts(FOOD).size)
+            assertTrue(api.allProducts(FOOD).all { it.categoryId in setOf(APPLE_PEAR, CITRUS, "C0006", "C0007") })
         }
 
     @Test
     fun inactiveCategoryIsNotFoundInPublicFilterButItsProductStaysOnSale() =
         runTest {
-            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.products(CLOSED_LEAF) }
-            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.products(CLOSED_LARGE) }
-            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.products("C9999") }
+            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts(CLOSED_LEAF) }
+            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts(CLOSED_LARGE) }
+            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts("C9999") }
             assertEquals(ProductStatus.PUBLISHED, api.product(IN_CLOSED_CATEGORY).status)
-            assertTrue(api.products().any { it.productId == IN_CLOSED_CATEGORY })
+            assertTrue(api.allProducts().any { it.productId == IN_CLOSED_CATEGORY })
             assertEquals(1, api.setCartLine(IN_CLOSED_CATEGORY, 1).lines.size)
         }
 
@@ -118,9 +118,9 @@ class CatalogTest {
             api.deactivateCategory(CITRUS)
             assertEquals(CategoryStatus.INACTIVE, api.deactivateCategory(FRUIT).status)
             assertEquals(CategoryStatus.INACTIVE, api.deactivateCategory(FRUIT).status)
-            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.products(FRUIT) }
-            assertEquals(7, api.products(FOOD).size)
-            assertEquals(PUBLISHED_COUNT, api.products().size)
+            assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts(FRUIT) }
+            assertEquals(7, api.allProducts(FOOD).size)
+            assertEquals(PUBLISHED_COUNT, api.allProducts().size)
         }
 
     @Test

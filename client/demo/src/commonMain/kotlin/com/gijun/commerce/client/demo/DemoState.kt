@@ -28,7 +28,7 @@ internal data class DemoState(
     val shipments: List<ShipmentRecord> = emptyList(),
 ) {
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }
 
@@ -58,6 +58,7 @@ internal data class ProductRecord(
     val status: ProductStatus,
     val createdAt: Long,
     val publishedAt: Long? = null,
+    val imageUrl: String? = null,
 )
 
 @Serializable
@@ -91,6 +92,7 @@ internal data class OrderLineRecord(
     val unitPrice: Long,
     val quantity: Long,
     val lineAmount: Long,
+    val imageUrl: String? = null,
 )
 
 @Serializable

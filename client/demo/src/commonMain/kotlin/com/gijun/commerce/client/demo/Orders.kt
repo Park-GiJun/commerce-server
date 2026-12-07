@@ -50,7 +50,7 @@ internal fun DemoState.placeOrder(
                 products.firstOrNull { it.productId == line.productId && it.status == ProductStatus.PUBLISHED }
                     ?: fail(ApiErrorCode.PRODUCT_NOT_ORDERABLE)
             val lineAmount = amountOrRefuse { OrderAmounts.lineAmount(product.price, line.quantity) }
-            OrderLineRecord(index + 1, product.productId, product.name, product.price, line.quantity, lineAmount)
+            OrderLineRecord(index + 1, product.productId, product.name, product.price, line.quantity, lineAmount, product.imageUrl)
         }
     val amounts = amountOrRefuse { OrderAmounts.of(lines.map { it.lineAmount }) }
     if (!amounts.withinLimit) throw ApiException.ofStatus(ApiException.UNPROCESSABLE, ORDER_AMOUNT_REFUSED)

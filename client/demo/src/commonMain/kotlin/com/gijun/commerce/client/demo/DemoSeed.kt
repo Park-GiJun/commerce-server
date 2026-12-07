@@ -15,6 +15,7 @@ internal object DemoSeed {
         val price: Long,
         val stock: Long,
         val published: Boolean = true,
+        val image: Boolean = true,
     )
 
     private val TREE: List<Pair<String, List<Pair<String, List<Leaf>>>>> =
@@ -137,7 +138,7 @@ internal object DemoSeed {
             "차" to Item("얼그레이 홍차 100g", "베르가못 향을 입힌 잎차입니다.", 12_500, 35),
             "차" to Item("보이차 357g", "오래 묵힌 병차입니다.", 65_000, 6),
             "조리 도구" to Item("무쇠 냄비 22cm", "열을 오래 머금는 법랑 무쇠 냄비입니다.", 78_000, 9),
-            "식기" to Item("유리 밀폐 용기 6종", "오븐과 전자레인지에 쓸 수 있는 용기입니다.", 28_900, 40),
+            "식기" to Item("유리 밀폐 용기 6종", "오븐과 전자레인지에 쓸 수 있는 용기입니다. 이미지가 없는 상품입니다.", 28_900, 40, image = false),
             "식기" to Item("수저 세트 4인", "스테인리스 수저 네 벌입니다.", 17_000, 55),
             "수건" to Item("발 매트 2장", "물기를 빨리 먹는 규조토 느낌의 면 매트입니다.", 11_900, 70),
             "수건" to Item("샤워 가운", "도톰한 면 테리 가운입니다.", 59_000, 14),
@@ -186,7 +187,8 @@ internal object DemoSeed {
         item: Item,
         now: Long,
     ): DemoState {
-        val created = createProduct(categoryId, item.name, item.description, item.price, now)
+        val image = SeedImages.of(categories.first { it.categoryId == categoryId }.name).takeIf { item.image }
+        val created = createProduct(categoryId, item.name, item.description, item.price, image, now)
         if (!item.published) return created.state
         val published = created.state.publishProduct(created.value.productId, now).state
         return if (item.stock > 0) published.receiveStock(RECEIPT_KEY, created.value.productId, item.stock).state else published

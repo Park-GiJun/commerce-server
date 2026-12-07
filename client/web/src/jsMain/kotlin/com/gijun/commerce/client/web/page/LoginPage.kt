@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.Session
 import com.gijun.commerce.client.web.ui.Button
@@ -50,7 +49,7 @@ fun LoginPage() {
                 }
                 Session.signIn(email)
                 toast("로그인했습니다", Tone.Success)
-                Router.go(Route.PRODUCTS_URL)
+                Router.leaveLogin()
             }
         }) {
             Div({ classes("ds-field") }) {

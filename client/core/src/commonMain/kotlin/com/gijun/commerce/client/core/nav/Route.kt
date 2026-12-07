@@ -5,6 +5,10 @@ import com.gijun.commerce.client.contract.CommerceRules
 sealed interface Route {
     data object Products : Route
 
+    data class Category(
+        val categoryId: String,
+    ) : Route
+
     data class Product(
         val productId: String,
     ) : Route
@@ -27,6 +31,7 @@ sealed interface Route {
         get() =
             when (this) {
                 Products -> "상품"
+                is Category -> "상품"
                 is Product -> productId
                 Cart -> "장바구니"
                 Orders -> "주문 내역"
@@ -42,6 +47,7 @@ sealed interface Route {
         const val LOGIN_URL = "/login"
         const val ADMIN_URL = "/admin"
         private const val PRODUCT_PREFIX = "/products/"
+        private const val CATEGORY_PREFIX = "/categories/"
 
         fun parse(path: String): Route {
             val clean = path.substringBefore('?').substringBefore('#').trimEnd('/').ifEmpty { "/" }
@@ -53,11 +59,15 @@ sealed interface Route {
                 clean == ADMIN_URL -> Admin
                 clean.startsWith(PRODUCT_PREFIX) && CommerceRules.isProductId(clean.removePrefix(PRODUCT_PREFIX)) ->
                     Product(clean.removePrefix(PRODUCT_PREFIX))
+                clean.startsWith(CATEGORY_PREFIX) && CommerceRules.isCategoryId(clean.removePrefix(CATEGORY_PREFIX)) ->
+                    Category(clean.removePrefix(CATEGORY_PREFIX))
                 else -> NotFound(clean)
             }
         }
 
         fun productUrl(productId: String): String = PRODUCT_PREFIX + productId
+
+        fun categoryUrl(categoryId: String): String = CATEGORY_PREFIX + categoryId
     }
 }
 
@@ -73,7 +83,7 @@ enum class MenuItem(
 
     fun isActive(route: Route): Boolean =
         when (this) {
-            PRODUCTS -> route == Route.Products || route is Route.Product
+            PRODUCTS -> route == Route.Products || route is Route.Category || route is Route.Product
             CART -> route == Route.Cart
             ORDERS -> route == Route.Orders
             ADMIN -> route == Route.Admin

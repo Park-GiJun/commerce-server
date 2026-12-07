@@ -45,7 +45,7 @@ class CartTest {
     @Test
     fun twentyFirstLineIsRefusedButExistingLineStillChanges() =
         runTest {
-            val twentyOne = api.products().map { it.productId }.take(21)
+            val twentyOne = api.allProducts().map { it.productId }.take(21)
             assertEquals(21, twentyOne.size)
             twentyOne.take(20).forEach { api.setCartLine(it, 1) }
             assertEquals(20, api.cart().lines.size)

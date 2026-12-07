@@ -47,6 +47,33 @@ class ContractTest {
     }
 
     @Test
+    fun productListQueryFollowsF001() {
+        assertEquals(listOf("q", "sort", "size", "cursor"), listOf(ApiQuery.Q, ApiQuery.SORT, ApiQuery.SIZE, ApiQuery.CURSOR))
+        assertEquals(listOf("LATEST", "PRICE_ASC", "PRICE_DESC"), ProductSort.entries.map { it.name })
+        assertEquals(ProductSort.LATEST, ProductSort.DEFAULT)
+        assertNull(ProductSort.of("POPULAR"))
+        assertEquals(20, CommerceRules.PRODUCT_PAGE_SIZE_DEFAULT)
+        assertTrue(CommerceRules.isProductPageSize(1) && CommerceRules.isProductPageSize(50))
+        assertFalse(CommerceRules.isProductPageSize(0) || CommerceRules.isProductPageSize(51))
+        assertTrue(CommerceRules.isSearchQuery("가".repeat(50)))
+        assertFalse(CommerceRules.isSearchQuery("") || CommerceRules.isSearchQuery("가".repeat(51)))
+    }
+
+    @Test
+    fun imageUrlIsAbsoluteUrlOrRootedPathWithoutSpaces() {
+        assertTrue(CommerceRules.isImageUrl("https://example.com/a.webp"))
+        assertTrue(CommerceRules.isImageUrl("http://example.com/a.webp"))
+        assertTrue(CommerceRules.isImageUrl("/images/products/a.webp"))
+        assertFalse(CommerceRules.isImageUrl(""))
+        assertFalse(CommerceRules.isImageUrl("a.webp"))
+        assertFalse(CommerceRules.isImageUrl("ftp://example.com/a.webp"))
+        assertFalse(CommerceRules.isImageUrl("/a b.webp"))
+        assertFalse(CommerceRules.isImageUrl("/a\nb.webp"))
+        assertTrue(CommerceRules.isImageUrl("/" + "a".repeat(2_047)))
+        assertFalse(CommerceRules.isImageUrl("/" + "a".repeat(2_048)))
+    }
+
+    @Test
     fun productIdIsPFollowedByFourToNineDigits() {
         assertTrue(CommerceRules.isProductId("P0001"))
         assertTrue(CommerceRules.isProductId("P123456789"))

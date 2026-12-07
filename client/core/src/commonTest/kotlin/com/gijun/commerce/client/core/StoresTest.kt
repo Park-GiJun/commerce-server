@@ -35,20 +35,20 @@ class StoresTest {
     }
 
     @Test
-    fun themeIsDarkUntilChosen() {
+    fun themeIsLightUntilChosen() {
         val storage = InMemoryKeyValueStore()
         val theme = ThemeStore(storage)
-        assertEquals(ThemeMode.DARK, theme.mode.value)
+        assertEquals(ThemeMode.LIGHT, theme.mode.value)
         assertNull(storage.get(StorageKeys.THEME))
 
-        assertEquals(ThemeMode.LIGHT, theme.toggle())
-        assertEquals("light", storage.get(StorageKeys.THEME))
-        assertEquals(ThemeMode.LIGHT, ThemeStore(storage).mode.value)
         assertEquals(ThemeMode.DARK, theme.toggle())
+        assertEquals("dark", storage.get(StorageKeys.THEME))
+        assertEquals(ThemeMode.DARK, ThemeStore(storage).mode.value)
+        assertEquals(ThemeMode.LIGHT, theme.toggle())
     }
 
     @Test
     fun themeIgnoresUnknownStoredValue() {
-        assertEquals(ThemeMode.DARK, ThemeStore(InMemoryKeyValueStore(mapOf(StorageKeys.THEME to "sepia"))).mode.value)
+        assertEquals(ThemeMode.LIGHT, ThemeStore(InMemoryKeyValueStore(mapOf(StorageKeys.THEME to "sepia"))).mode.value)
     }
 }

@@ -97,7 +97,7 @@ fun Shell(
         if (Backend.DEMO_MODE) {
             Footer({ classes("shell-foot") }) {
                 P({ classes("shell-note") }) {
-                    Text("더미 백엔드로 동작합니다. 아직 상품 · 주문 데이터가 없습니다.")
+                    Text("더미 백엔드로 동작합니다. 데이터는 이 브라우저에만 남습니다.")
                 }
             }
         }

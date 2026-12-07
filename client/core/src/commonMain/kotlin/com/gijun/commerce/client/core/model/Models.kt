@@ -1,12 +1,21 @@
 package com.gijun.commerce.client.core.model
 
+import com.gijun.commerce.client.contract.CancelReason
+import com.gijun.commerce.client.contract.CategoryStatus
 import com.gijun.commerce.client.contract.OrderStatus
+import com.gijun.commerce.client.contract.PaymentDeclineReason
+import com.gijun.commerce.client.contract.PaymentStatus
+import com.gijun.commerce.client.contract.ProductStatus
+import com.gijun.commerce.client.contract.ReservationRejectReason
+import com.gijun.commerce.client.contract.ShipmentStatus
 
 data class Category(
     val categoryId: String,
     val name: String,
     val depth: Int,
     val children: List<Category> = emptyList(),
+    val parentId: String? = null,
+    val status: CategoryStatus = CategoryStatus.ACTIVE,
 )
 
 data class Product(
@@ -15,6 +24,13 @@ data class Product(
     val name: String,
     val description: String,
     val price: Long,
+    val status: ProductStatus = ProductStatus.PUBLISHED,
+)
+
+data class Stock(
+    val productId: String,
+    val availableQuantity: Long,
+    val reservedQuantity: Long,
 )
 
 data class CartLine(
@@ -32,6 +48,26 @@ data class Cart(
     val itemsAmount: Long get() = lines.fold(0L) { sum, line -> ExactMath.add(sum, line.lineAmount) }
 }
 
+data class ShippingAddress(
+    val recipientName: String,
+    val recipientPhone: String,
+    val address: String,
+)
+
+data class OrderLine(
+    val lineNo: Int,
+    val productId: String,
+    val productName: String,
+    val unitPrice: Long,
+    val quantity: Long,
+    val lineAmount: Long,
+)
+
+data class PlacedOrder(
+    val orderId: String,
+    val status: OrderStatus,
+)
+
 data class Order(
     val orderId: String,
     val status: OrderStatus,
@@ -39,4 +75,30 @@ data class Order(
     val shippingFee: Long,
     val totalAmount: Long,
     val placedAtMillis: Long,
+    val lines: List<OrderLine>,
+    val shippingAddress: ShippingAddress,
+    val paymentDeadlineMillis: Long? = null,
+    val rejectReason: ReservationRejectReason? = null,
+    val cancelReason: CancelReason? = null,
+)
+
+data class Payment(
+    val paymentId: String,
+    val orderId: String,
+    val amount: Long,
+    val status: PaymentStatus,
+    val cardLast4: String,
+    val requestedAtMillis: Long,
+    val declineReason: PaymentDeclineReason? = null,
+)
+
+data class Shipment(
+    val shipmentId: String,
+    val orderId: String,
+    val status: ShipmentStatus,
+    val shippingAddress: ShippingAddress,
+    val createdAtMillis: Long,
+    val trackingNo: String? = null,
+    val shippedAtMillis: Long? = null,
+    val deliveredAtMillis: Long? = null,
 )

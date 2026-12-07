@@ -1,21 +1,263 @@
 package com.gijun.commerce.client.demo
 
-import com.gijun.commerce.client.contract.ApiErrorCode
+import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.CommerceApi
 import com.gijun.commerce.client.core.model.Cart
+import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.Order
+import com.gijun.commerce.client.core.model.OrderLine
+import com.gijun.commerce.client.core.model.Payment
+import com.gijun.commerce.client.core.model.PlacedOrder
 import com.gijun.commerce.client.core.model.Product
+import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.model.ShippingAddress
+import com.gijun.commerce.client.core.model.Stock
+import com.gijun.commerce.client.core.platform.EpochClock
+import com.gijun.commerce.client.core.platform.KeyValueStore
 
-class DemoCommerceApi : CommerceApi {
-    override suspend fun categories(): List<Category> = emptyList()
+class DemoCommerceApi(
+    storage: KeyValueStore,
+    private val clock: EpochClock,
+    private val reservationDelayMillis: Long = DEFAULT_RESERVATION_DELAY_MILLIS,
+    private val currentUser: () -> String?,
+) : CommerceApi {
+    private val store = DemoStore(storage)
+    private var state: DemoState = store.load() ?: DemoSeed.state(clock.nowMillis()).also { store.save(it) }
 
-    override suspend fun products(categoryId: String?): List<Product> = emptyList()
+    fun reset() {
+        keep(DemoSeed.state(clock.nowMillis()))
+    }
 
-    override suspend fun product(productId: String): Product = throw ApiException(ApiErrorCode.PRODUCT_NOT_FOUND)
+    override suspend fun categories(): List<Category> = read { it.categoryTree(includeInactive = false) }
 
-    override suspend fun cart(): Cart = Cart()
+    override suspend fun products(categoryId: String?): List<Product> =
+        read { current -> current.publishedProducts(categoryId).map { it.toModel() } }
 
-    override suspend fun orders(): List<Order> = emptyList()
+    override suspend fun product(productId: String): Product = read { it.publishedProduct(productId).toModel() }
+
+    override suspend fun cart(): Cart {
+        val userId = user()
+        return read { it.cartModel(userId) }
+    }
+
+    override suspend fun setCartLine(
+        productId: String,
+        quantity: Long,
+    ): Cart {
+        val userId = user()
+        return write { current, now ->
+            val next = current.setCartLine(userId, productId, quantity, now)
+            Change(next, next.cartModel(userId))
+        }
+    }
+
+    override suspend fun removeCartLine(productId: String) {
+        val userId = user()
+        write { current, _ -> Change(current.removeCartLine(userId, productId), Unit) }
+    }
+
+    override suspend fun placeOrder(
+        idempotencyKey: String,
+        shippingAddress: ShippingAddress,
+    ): PlacedOrder {
+        val userId = user()
+        return write { current, now ->
+            val change = current.placeOrder(userId, idempotencyKey, shippingAddress, now)
+            Change(change.state, PlacedOrder(change.value.orderId, change.value.status))
+        }
+    }
+
+    override suspend fun orders(status: OrderStatus?): List<Order> {
+        val userId = user()
+        return read { current -> current.ordersOf(userId, status).map { it.toModel() } }
+    }
+
+    override suspend fun order(orderId: String): Order {
+        val userId = user()
+        return read { it.findOrder(userId, orderId).toModel() }
+    }
+
+    override suspend fun cancelOrder(orderId: String): Order {
+        val userId = user()
+        return write { current, _ -> current.cancelOrder(userId, orderId).mapValue { it.toModel() } }
+    }
+
+    override suspend fun pay(
+        idempotencyKey: String,
+        orderId: String,
+        cardNumber: String,
+    ): Payment {
+        val userId = user()
+        return write { current, now ->
+            current.pay(userId, idempotencyKey, orderId, cardNumber, now).mapValue { it.toModel() }
+        }
+    }
+
+    override suspend fun payments(orderId: String): List<Payment> {
+        val userId = user()
+        return read { current -> current.paymentsOf(userId, orderId).map { it.toModel() } }
+    }
+
+    override suspend fun shipments(orderId: String): List<Shipment> {
+        val userId = user()
+        return read { current -> current.shipmentsOf(userId, orderId).map { it.toModel() } }
+    }
+
+    override suspend fun adminCategories(): List<Category> {
+        user()
+        return read { it.categoryTree(includeInactive = true) }
+    }
+
+    override suspend fun createCategory(
+        name: String,
+        parentId: String?,
+    ): Category {
+        user()
+        return write { current, now -> current.createCategory(name, parentId, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun renameCategory(
+        categoryId: String,
+        name: String,
+    ): Category {
+        user()
+        return write { current, _ -> current.renameCategory(categoryId, name).mapValue { it.toModel() } }
+    }
+
+    override suspend fun deactivateCategory(categoryId: String): Category {
+        user()
+        return write { current, now -> current.deactivateCategory(categoryId, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun createProduct(
+        categoryId: String,
+        name: String,
+        description: String,
+        price: Long,
+    ): Product {
+        user()
+        return write { current, now ->
+            current.createProduct(categoryId, name, description, price, now).mapValue { it.toModel() }
+        }
+    }
+
+    override suspend fun publishProduct(productId: String): Product {
+        user()
+        return write { current, now -> current.publishProduct(productId, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun receiveStock(
+        idempotencyKey: String,
+        productId: String,
+        quantity: Long,
+    ): Stock {
+        user()
+        return write { current, _ -> current.receiveStock(idempotencyKey, productId, quantity).mapValue { it.toModel() } }
+    }
+
+    override suspend fun stock(productId: String): Stock {
+        user()
+        return read { it.findStock(productId).toModel() }
+    }
+
+    override suspend fun shipShipment(
+        shipmentId: String,
+        trackingNo: String,
+    ): Shipment {
+        user()
+        return write { current, now -> current.shipShipment(shipmentId, trackingNo, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun deliverShipment(shipmentId: String): Shipment {
+        user()
+        return write { current, now -> current.deliverShipment(shipmentId, now).mapValue { it.toModel() } }
+    }
+
+    private fun user(): String =
+        currentUser()?.trim()?.takeIf { it.isNotEmpty() } ?: throw ApiException.ofStatus(ApiException.UNAUTHORIZED)
+
+    private fun <T> read(block: (DemoState) -> T): T = block(settled())
+
+    private fun <T> write(block: (DemoState, Long) -> Change<T>): T {
+        val now = clock.nowMillis()
+        val change = block(settled(now), now)
+        keep(change.state)
+        return change.value
+    }
+
+    private fun settled(now: Long = clock.nowMillis()): DemoState {
+        keep(state.settle(now, reservationDelayMillis))
+        return state
+    }
+
+    private fun keep(next: DemoState) {
+        if (next == state) return
+        state = next
+        store.save(next)
+    }
+
+    companion object {
+        const val DEFAULT_RESERVATION_DELAY_MILLIS = 1_500L
+    }
 }
+
+private fun <T, R> Change<T>.mapValue(transform: (T) -> R): Change<R> = Change(state, transform(value))
+
+private fun DemoState.categoryTree(includeInactive: Boolean): List<Category> {
+    val visible = categories.filter { includeInactive || it.status == CategoryStatus.ACTIVE }
+    val byParent = visible.groupBy { it.parentId }
+
+    fun build(record: CategoryRecord): Category =
+        record.toModel(byParent[record.categoryId].orEmpty().sortedBy { it.categoryId }.map { build(it) })
+
+    return byParent[null].orEmpty().sortedBy { it.categoryId }.map { build(it) }
+}
+
+private fun DemoState.cartModel(userId: String): Cart =
+    Cart(
+        cartOf(userId).mapNotNull { line ->
+            products
+                .firstOrNull { it.productId == line.productId }
+                ?.let { CartLine(line.productId, it.name, it.price, line.quantity) }
+        },
+    )
+
+private fun CategoryRecord.toModel(children: List<Category> = emptyList()): Category =
+    Category(categoryId, name, depth, children, parentId, status)
+
+private fun ProductRecord.toModel(): Product = Product(productId, categoryId, name, description, price, status)
+
+private fun StockRecord.toModel(): Stock = Stock(productId, availableQuantity, reservedQuantity)
+
+private fun OrderRecord.toModel(): Order =
+    Order(
+        orderId = orderId,
+        status = status,
+        itemsAmount = itemsAmount,
+        shippingFee = shippingFee,
+        totalAmount = totalAmount,
+        placedAtMillis = placedAt,
+        lines = lines.map { OrderLine(it.lineNo, it.productId, it.productName, it.unitPrice, it.quantity, it.lineAmount) },
+        shippingAddress = ShippingAddress(recipientName, recipientPhone, address),
+        paymentDeadlineMillis = paymentDeadline,
+        rejectReason = rejectReason,
+        cancelReason = cancelReason,
+    )
+
+private fun PaymentRecord.toModel(): Payment =
+    Payment(paymentId, orderId, amount, status, cardLast4, requestedAt, declineReason)
+
+private fun ShipmentRecord.toModel(): Shipment =
+    Shipment(
+        shipmentId = shipmentId,
+        orderId = orderId,
+        status = status,
+        shippingAddress = ShippingAddress(recipientName, recipientPhone, address),
+        createdAtMillis = createdAt,
+        trackingNo = trackingNo,
+        shippedAtMillis = shippedAt,
+        deliveredAtMillis = deliveredAt,
+    )

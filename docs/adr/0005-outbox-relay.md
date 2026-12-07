@@ -1,10 +1,10 @@
 # ADR-0005. outbox는 서비스마다 한 줄로 도는 relay가 `id` 순으로 보내고, 실패하면 멈춘다
 
 - 상태: Accepted · 2026-12-04
-- 관련: [F001 §7 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), `CLAUDE.md` "Kafka 규칙"
+- 관련: [F001 §7 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0010](0010-read-replica-for-query-api.md), `CLAUDE.md` "Kafka 규칙"
 
 ## 맥락
-- DB 변경과 함께 나가야 하는 이벤트는 전부 outbox를 거친다 (F001 §7). 모든 DB의 `V1__init.sql`에 `outbox(id, topic, msg_key, payload, created_at, sent_at)`가 있고, 이 표를 Kafka로 옮기는 코드가 아직 없다.
+- DB 변경과 함께 나가야 하는 이벤트는 전부 outbox를 거친다 (F001 §7). 모든 DB의 `V1__init.sql`에 `outbox(id, topic, msg_key, payload, created_at, sent_at)`가 있다. 이 표를 Kafka로 옮기는 방법을 정한다.
 - 이벤트 누락은 허용하지 않는다. 지연은 허용한다.
 - 한 주문의 사가 이벤트는 같은 키(`orderId`) 안에서 순서가 지켜져야 한다 (F001 §7 "파티션 키의 이유").
 - 서비스는 지금 인스턴스 하나씩이다.

@@ -51,26 +51,26 @@
 
 1. **재고 총량.** 상품마다 `available_quantity + reserved_quantity`는 입고(`RECEIVE`)로만 늘고 판매 확정(`COMMIT`)으로만 준다. 예약 · 해제는 둘 사이를 옮길 뿐이다.
 2. **재고는 음수가 되지 않는다.** 조건부 UPDATE와 CHECK 제약으로 막는다. 못 바꾸면 거절이다.
-3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태 · 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품은 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
+3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태 · 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
 4. **재고를 잡지 않은 주문은 결제받지 않는다.** `order.order.confirmed`는 `inventory.reservation.reserved`를 받은 주문에만 나가고, `payment`는 `payable_order`가 `OPEN`일 때만 결제한다.
 5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `COMMITTED` 또는 `RELEASED`로 끝나고, 결제 대기 주문은 결제되거나 시한 + 유예 뒤 만료된다.
 6. **금액은 계산으로만 정한다.** 줄 금액 = 단가 × 수량, 결제 금액 = 상품 금액 + 배송비. 승인된 결제 금액은 주문의 `total_amount`와 같고, 한 주문에 승인은 많아야 하나다.
 7. **주문 가격은 고정이다.** 주문 줄의 단가는 접수 때 사본의 가격이고 그 뒤 바뀌지 않는다.
-8. **상태는 전이로만 바뀐다.** `orders` · `reservation` · `payment` · `shipment` · 원장 행은 지우지 않는다. 바뀐 이유는 `*_event`에 남긴다.
+8. **상태는 전이로만 바뀐다.** `orders` · `reservation` · `payment` · `shipment` · 원장 행은 지우지 않는다. 바뀐 이유는 흔적 표(`stock_event` · `order_event` · `shipment_event`)에 남긴다.
 9. **멱등 ID는 결정적이다.** `eventId`는 F001 §7의 규칙. 재처리 중복은 PK · UNIQUE와 `processed_event`가 흡수하고, 멱등 기록은 도메인 변경과 **같은 트랜잭션**이다.
 10. **계산 함수는 순수 함수다**: 금액 · 배송비, 재고 예약 판정, 결제 시한 · 만료 판정, 모의 PG 판정. I/O · 시계 · 난수를 직접 부르지 않는다. "현재 시각"은 `Clock` 주입.
 11. **장애 시 건너뛰지 않는다.** DB에 쓰지 못하면 그 레코드를 ack하지 않고 재시도한다. 지연은 허용하되 이벤트 누락은 허용하지 않는다.
 
 ## Kafka 규칙 (spring-kafka)
 
-- 토픽 이름은 `commerce.<context>.<subject>.<event>.v<N>`, 컨슈머 그룹은 `commerce-<svc>`다 (공유 브로커, ADR-0008). 상수는 `libs/contracts`의 `CommerceTopics`에 둔다. 계약 없이 리스너부터 만들지 않는다.
+- 토픽 이름은 `commerce.<context>.<subject>.<event>.v<N>`, 컨슈머 그룹은 `commerce-<svc>-service`다 (공유 브로커, ADR-0008). 상수는 `libs/contracts`의 `CommerceTopics`에 둔다. 계약 없이 리스너부터 만들지 않는다.
 - 메시지 key와 value는 `String`, value는 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. 호환 규칙: 필드 추가만 허용한다. 삭제 · 의미 변경은 `v{N+1}` 토픽.
 - **직렬화 · acks · idempotence 설정은 Config Server의 공통 yml(`config-repo/application.yml`) 한 곳에만 둔다.** 서비스별 yml에는 group-id만 둔다.
 - 파티션 키는 순서가 필요한 단위로 잡는다. 주문 흐름은 `orderId`, 상품은 `productId`. 토픽마다 F001 §7 표에 적는다.
 - **`AckMode.MANUAL`**: 처리가 완전히 끝난 뒤에만 `acknowledge()`. auto-commit 금지.
 - 리스너 `concurrency` ≤ 파티션 수. 리스너 안에서 레코드 처리를 **별도 코루틴으로 fire-and-forget 하지 않는다.**
 - **`@KafkaListener`를 `suspend fun`으로 쓰지 않는다.** 리스너는 일반 함수이고 메서드 안에만 `runBlocking(MDCContext()) { … }` 경계를 둔다.
-- 레코드 오류는 `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`. **인프라 장애는 DLT로 보내지 않는다.**
+- 레코드 오류는 `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`. **인프라 장애는 DLT로 보내지 않는다.** 앞 단계 이벤트가 아직 반영되지 않아 기다리는 경우도 DLT로 보내지 않고 재시도한다 (F001 §7 "토픽 사이의 순서").
 - Producer는 `KafkaTemplate.send()`의 ack를 기다린 뒤 다음 단계로 간다.
 - DB 변경과 함께 나가야 하는 메시지는 **outbox**에 같은 트랜잭션으로 적고 relay가 보낸다 (ADR-0005).
 
@@ -85,7 +85,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
   - `query { }`: **QueryHandler의 조회 API만** 쓴다. 읽기 replica로 가고 수 ms~ 늦을 수 있다. CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다.
 - Exposed 트랜잭션 재시도는 **1회로 고정**한다.
 - 기동 시 DB 메타데이터를 미리 읽는다. DB가 없으면 부팅이 실패하는 것이 정상이다.
-- Exposed가 요구하는 코루틴 버전이 Boot BOM보다 높다. 루트 빌드에서 `kotlin-coroutines.version`을 덮어쓴다.
+- Exposed가 요구하는 코루틴 버전이 Boot BOM보다 높다. `build-logic`의 `commerce.spring-service` 플러그인에서 `kotlin-coroutines.version`을 덮어쓴다.
 - **서비스는 스키마를 올리지 않는다.** 마이그레이션은 `infra/db/<service>/V*.sql`이고 앱 바깥의 Flyway 컨테이너가 `infra/db/migrate.sh`로 `commerce_app` 롤로 적용한다 (ADR-0007). 로컬은 `./dev up`. JDBC 드라이버 · 마이그레이션 라이브러리를 서비스에 넣지 않는다 (`r2dbc-postgresql`만).
 - 표 정의 · 쿼리는 **진짜 PostgreSQL로 테스트한다** (embedded-postgres). 표를 만들면 왕복 테스트 `<Agg>TableTest`를 쓴다.
 - 제약 위반은 메시지를 파싱하지 않고 `ConstraintViolations.nameOf(e)`로 제약 이름을 꺼내 판별한다.
@@ -139,7 +139,7 @@ commerce-server/
 | `discovery-server` | 19602 | - | Eureka 서버 |
 | `config-server` | 19604 | - | Config Server(native). 설정 저장소는 이 모듈의 `config-repo/` |
 | `user-service` | 19610 | `commerce_user` | 회원, 로그인, 토큰 발급 |
-| `catalog-service` | 19612 | `commerce_catalog` | 상품 등록 · 공개 |
+| `catalog-service` | 19612 | `commerce_catalog` | 분류, 상품 등록 · 공개 |
 | `inventory-service` | 19614 | `commerce_inventory` | 재고, 입고, 주문별 재고 예약 · 확정 · 해제 |
 | `cart-service` | 19616 | `commerce_cart` | 장바구니 |
 | `order-service` | 19618 | `commerce_order` | 주문 접수 · 금액 계산 · 상태, 결제 시한 · 만료 |
@@ -147,7 +147,7 @@ commerce-server/
 | `shipping-service` | 19622 | `commerce_shipping` | 배송 생성 · 출고 · 배송 완료 |
 
 - 패키지 루트는 `com.gijun.commerce.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `catalog`, `inventory`, `cart`, `order`, `payment`, `shipping`).
-- 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 `commerce.`, 컨슈머 그룹 `commerce-`, 컨테이너 · 이미지 `commerce-` (ADR-0008 · ADR-0009).
+- 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 `commerce.`, 컨슈머 그룹 `commerce-<svc>-service`, 컨테이너 · 이미지 `commerce-` (ADR-0008 · ADR-0009).
 - 로컬 dev 인프라: Postgres `127.0.0.1:25432`, Kafka `127.0.0.1:29092` (trading-server의 15432 · 19092와 겹치지 않는다).
 
 ## 서비스 내부 구조 (헥사고날 + CQRS)
@@ -195,7 +195,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - Postgres에는 `postgres` 롤이 없다고 가정한다. DB · 롤 생성은 admin superuser로 하고, **앱은 전용 롤 `commerce_app`으로만 접속한다.**
 - **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 정본은 `CommerceTopics.PARTITIONS`이고 스크립트는 거기서 만든 `infra/kafka/topics.txt`(DLT 포함)를 읽는다. `CommerceTopics`를 고치면 `./gradlew :libs:contracts:generateTopics`로 다시 만들고, 어긋나면 `TopicsFileTest`가 빌드를 실패시킨다. **파티션 수는 나중에 늘리지 않는다.** RF는 1.
 - 로그는 stdout JSON, trace는 Micrometer Tracing(OTel bridge) → OTLP(env `OTLP_TRACING_ENDPOINT`), 지표는 `/actuator/prometheus`. 관측이 죽어도 주문은 멈추지 않는다.
-- 호스트 IP · 계정명 · 시크릿 · API 키를 저장소에 커밋하지 않는다 (`.env.dev`는 미추적). fallback 기본값을 두지 않는다. 값이 없으면 부팅 실패가 정상이다.
+- 호스트 IP · 계정명 · 시크릿 · API 키를 저장소에 커밋하지 않는다 (`.env.dev`는 미추적). 시크릿과 접속 정보(주소 · 계정 · 키)에는 fallback 기본값을 두지 않는다. 값이 없으면 부팅 실패가 정상이다. 저장소가 정한 값(포트 · 컨슈머 그룹)의 기본값과 `read-url`의 primary 대체(ADR-0010)는 예외다.
 - **DB URL 환경변수는 서비스별로 따로 둔다** (`USER_DB`, `CATALOG_DB`, `INVENTORY_DB`, `CART_DB`, `ORDER_DB`, `PAYMENT_DB`, `SHIPPING_DB`).
 - **기동 순서**: `config-server` · `discovery-server` → gateway · 서비스.
 - `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다. WebFlux · 코루틴 규칙은 gateway와 `services/`에 적용한다.

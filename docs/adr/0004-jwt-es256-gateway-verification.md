@@ -1,7 +1,7 @@
 # ADR-0004. 접근 토큰은 user-service가 ES256으로 서명하고 gateway가 공개키로 검증한다
 
 - 상태: Accepted · 2026-12-04
-- 관련: [F001 §4 · §5.1 · §6](../design/F001-core-commerce-loop.md), `CLAUDE.md` "인증 (gateway)"
+- 관련: [F001 §4 · §5.1 · §6](../design/F001-core-commerce-loop.md), [ADR-0006](0006-api-version-by-header.md), `CLAUDE.md` "인증 (gateway)"
 
 ## 맥락
 - 토큰 발급은 `user-service`, 검증은 gateway 한 곳이다. 두 프로세스가 서명 키를 어떻게 나눌지 정해야 한다.
@@ -14,7 +14,7 @@
 - 클레임: `iss = commerce-user`, `sub = userId`, `scope`(`USER` 또는 `USER ADMIN`, 공백으로 나눈다), `iat`, `exp`, `jti`.
 - **접근 토큰 수명은 30분**, 갱신 토큰은 두지 않는다.
 - gateway는 서명 · `iss` · `exp`(허용 오차 30초)를 검증하고 `X-User-Id = sub`를 넣는다. 클라이언트가 보낸 `X-User-*`는 항상 지운다.
-- 인증 없이 통과하는 경로는 `POST /api/auth/signup` · `POST /api/auth/login` · `GET /api/products/**`뿐이다. `/api/admin/**`은 권한 `SCOPE_ADMIN`(Spring Security가 `scope` 클레임에서 만든다)이 있어야 통과한다.
+- 인증 없이 통과하는 API 경로는 `POST /api/auth/signup` · `POST /api/auth/login` · `GET /api/products/**` · `GET /api/categories`뿐이다 (F001 §6의 인증 "없음"). gateway 자신의 `/actuator/health` · `/actuator/prometheus`도 인증 없이 열고, 밖에서는 nginx가 막는다 (ADR-0009). `/api/admin/**`은 권한 `SCOPE_ADMIN`(Spring Security가 `scope` 클레임에서 만든다)이 있어야 통과한다.
 - 서비스는 역할을 다시 검사하지 않는다. 관리자 경로는 gateway가 막는다.
 
 ## 대안

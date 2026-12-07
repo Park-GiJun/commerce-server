@@ -22,3 +22,7 @@
 
 - `./gradlew build`가 통과한다 (`TopicsFileTest` · `<Svc>ArchitectureTest` 포함).
 - `./dev status`에 database 일곱의 `V1`이 적용돼 있고, 토픽 11개 + DLT 11개가 있다.
+
+## 기록
+
+- 단계에 없던 일: WebAdapter의 이름 · 경로 · command/query 의존 규칙과 `@RestController` 위치 · 이름 규칙을 Konsist로 걸었다 (`ServiceArchitectureSpec`, PR #7 · #18). 규칙은 `CLAUDE.md` "서비스 내부 구조"에 있다.

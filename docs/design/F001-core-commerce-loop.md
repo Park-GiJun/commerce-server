@@ -1,7 +1,8 @@
 # F001. 모의 커머스 핵심 루프
 
 - 상태: Proposed · 2026-12-04
-- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [M1](../plan/M1-core-loop.md)
+- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [M1](../plan/M1-core-loop.md)
+- 목차: [1 요약](#1-한-줄-요약) · [2 판매 규칙](#2-판매-규칙) · [3 용어](#3-용어) · [4 서비스 경계](#4-서비스-경계) · [5 데이터](#5-데이터) · [6 API](#6-진입점-api-gateway-뒤) · [7 이벤트 계약](#7-이벤트-계약) · [8 흐름](#8-흐름) · [9 불변식](#9-정합성-불변식) · [10 마일스톤](#10-마일스톤) · [11 하지 않는 것](#11-하지-않는-것) · [12 미결](#12-미결)
 
 ## 1. 한 줄 요약
 
@@ -35,7 +36,7 @@
 **값 표현**
 
 - 금액 · 수량은 `Long` 하나를 감싼 값 타입(`Money` · `Quantity`, §3)으로 다룬다. 단위는 원과 개다. 부동소수점은 쓰지 않는다. JSON · DB에서는 정수다.
-- 줄 금액은 `Money × Quantity → Money`로 계산하고 안에서 `Math.multiplyExact`를 쓴다. 넘치거나 주문 금액 상한(`10^11`원)을 넘으면 400.
+- 줄 금액은 `Money × Quantity → Money`로 계산하고 안에서 `Math.multiplyExact`를 쓴다. 넘치거나 주문 금액 상한(`10^11`원)을 넘으면 400 (§12-6).
 - 시각은 UTC `Instant`. 결제 시한 판정은 `Clock`을 주입받는다.
 
 ## 3. 용어
@@ -55,6 +56,7 @@
 | 상위 분류 | `parent` (`parent_id`) | 바로 위 단계의 분류. 깊이가 자기보다 하나 작다 |
 | 비활성화 | `deactivate` | `ACTIVE` → `INACTIVE`. 새 상품을 받지 않고 공개 조회에서 빠진다. 되돌리지 않는다 (M1) |
 | 사본 | `product_copy` | 다른 서비스가 이벤트로 받아 둔 상품 값. 원본을 고치지 않는다 |
+| 멱등 키 | `Idempotency-Key` (`idempotency_key`) | 같은 쓰기 요청의 재시도를 한 번으로 묶는 값. 클라이언트가 헤더로 보낸다 (§6) |
 | 재고 | `stock_item` | 상품 하나의 수량. `available_quantity` + `reserved_quantity` |
 | 가용 재고 | `available_quantity` | 지금 주문에 잡을 수 있는 수량 |
 | 예약 재고 | `reserved_quantity` | 주문에 잡혀 결제를 기다리는 수량 |
@@ -64,16 +66,25 @@
 | 해제 | `release` | 취소 · 만료된 주문의 예약 재고를 가용으로 돌린다 |
 | 장바구니 줄 | `cart_line` | 회원 · 상품 · 수량 |
 | 주문 | `order` | 회원의 구매 요청 하나. 상태는 §5.5 |
+| 접수 | `place` | 주문을 `PENDING`으로 만드는 일. 재고는 아직 잡히지 않았다 |
+| 거절 (재고) | `reject` | 재고가 모자라 `inventory`가 예약을 받지 않는 일. 주문은 `REJECTED`가 된다 |
+| 결제 대기 | `confirm` | 재고가 잡혀 주문이 `AWAITING_PAYMENT`가 되는 일. `order.confirmed`로 알린다. 도메인 용어 "확정"은 `commit`에만 쓴다 |
+| 취소 | `cancel` | 결제 전 주문을 `CANCELLED`로 끝내는 일. 회원 요청 또는 만료 |
+| 배송지 | `recipient_name` · `recipient_phone` · `address` | 받는 사람 · 연락처 · 주소. 주문 때 받는다 |
 | 주문 줄 | `order_line` | 주문의 상품 · 단가 · 수량 · 줄 금액 |
 | 상품 금액 | `items_amount` | 줄 금액의 합 |
 | 배송비 | `shipping_fee` | §2 규칙으로 정한 금액 |
 | 결제 금액 | `total_amount` | `items_amount + shipping_fee` |
 | 결제 시한 | `payment_deadline` | 재고가 잡힌 시각 + 30분 |
 | 만료 | `expire` | 결제 시한이 지나 `order`가 주문을 취소하는 일 |
+| 유예 | `expiry-grace` | 결제 시한이 지난 뒤 만료시키기 전에 더 기다리는 시간. 5분 (§8.3) |
 | 결제 대상 | `payable_order` | `payment`가 받아 둔 "결제해도 되는 주문"의 사본 |
 | 결제 | `payment` | 결제 시도 하나. `APPROVED` 또는 `DECLINED` |
+| 승인 | `approve` | 모의 PG가 결제를 받아들이는 일. 주문마다 많아야 한 번 |
+| 거절 (결제) | `decline` | 모의 PG가 결제를 받아들이지 않는 일. 오류가 아니고 다시 결제할 수 있다 |
 | 배송 | `shipment` | 결제된 주문 하나의 배송 |
 | 출고 | `ship` | `READY` → `SHIPPED`. 송장 번호가 붙는다 |
+| 송장 번호 | `tracking_no` | 출고 때 관리자가 넣는 값 |
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
@@ -110,7 +121,7 @@
 
 ## 5. 데이터
 
-DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_event(consumer, event_id)` · `outbox`가 있다 (`V1__init.sql`). 행은 지우지 않는다 (§9-8). 단, 장바구니 줄은 회원이 지우는 값이라 예외다.
+DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_event(consumer, event_id)` · `outbox`가 있다 (`V1__init.sql`). 행은 지우지 않는다 (§9-8). 단, 장바구니 줄은 예외다. 회원이 지우고, 주문의 재고가 잡히면 `cart`가 지운다 (§8.2).
 
 ### 5.1 `commerce_user`
 
@@ -129,7 +140,7 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 
 - `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
-- 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `inventory` · `cart` · `order`의 사본에 그대로 퍼진다.
+- 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 그대로 퍼진다 (`inventory`는 이름을 갖지 않는다).
 
 **분류의 깊이를 DB가 지키는 방법**
 
@@ -230,7 +241,7 @@ stateDiagram-v2
 | `DELIVERED` | 배송 완료 (끝) | - |
 
 - 상태는 위 화살표로만 바뀐다. 전이마다 `order_event` 한 줄을 같은 트랜잭션에 쓴다.
-- 상태 변경은 조건부 UPDATE(`WHERE order_id = ? AND status = ?`)로 한다. 0행이면 이미 다른 전이가 일어난 것이다 (§8.3).
+- 상태 변경은 조건부 UPDATE(`WHERE order_id = ? AND status = ?`)로 한다. 0행일 때의 처리는 §7 "토픽 사이의 순서"다.
 
 ### 5.6 `commerce_payment`
 
@@ -241,6 +252,7 @@ stateDiagram-v2
 
 - 결제 요청은 한 트랜잭션이다. `payable_order`가 `OPEN`이고 시한 전이고 그 회원의 것이며 금액이 같을 때만 모의 PG를 부른다. 승인이면 `payable_order`를 `PAID`로 조건부 UPDATE하고 `payment`(`APPROVED`)와 outbox를 쓴다.
 - 모의 PG는 순수 함수다(§9-10). 외부 호출이 아니므로 트랜잭션 안에서 부른다.
+- `order.cancelled`를 받으면 `OPEN → CLOSED`로 조건부 UPDATE한다. 이미 `PAID`면 바꾸지 않는다 (승인된 결제 기록은 M2 환불의 근거다, §8.3). 행이 아직 없으면 `order.confirmed`가 먼저 처리될 때까지 재시도한다 (§7).
 
 ### 5.7 `commerce_shipping`
 
@@ -299,13 +311,17 @@ stateDiagram-v2
 
 | HTTP | 코드 예 | 언제 |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값, 헤더 누락 |
+| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 |
+| 400 · 404 · 405 … | HTTP status 이름 (`BAD_REQUEST` · `NOT_FOUND` · `METHOD_NOT_ALLOWED` …) | 프레임워크가 낸 오류: 필수 헤더 누락, 읽을 수 없는 본문, 지원하지 않는 `X-API-Version`(ADR-0006), 없는 경로 · 메서드 |
 | 401 | - | 토큰 없음 · 만료 (gateway) |
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
-| 404 | `PRODUCT_NOT_FOUND` · `CATEGORY_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` | 없거나 남의 것. 공개 조회에서 비활성 분류는 없는 것과 같다 |
-| 409 | `INVALID_ORDER_STATE` · `PAYMENT_NOT_ALLOWED` · `CATEGORY_NAME_DUPLICATED` · `CATEGORY_HAS_ACTIVE_CHILDREN` | 지금 상태에서 할 수 없는 일 |
+| 404 | `PRODUCT_NOT_FOUND` · `CATEGORY_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` | 없거나 남의 것. 공개 조회에서 비활성 분류는 없는 것과 같다. 공개되지 않은 상품의 입고(`PRODUCT_NOT_FOUND`), 결제 대상이 없는 주문의 결제(`ORDER_NOT_FOUND`)도 여기다 |
+| 409 | `INVALID_ORDER_STATE` · `INVALID_SHIPMENT_STATE` · `PAYMENT_NOT_ALLOWED` · `CATEGORY_NAME_DUPLICATED` · `CATEGORY_HAS_ACTIVE_CHILDREN` | 지금 상태에서 할 수 없는 일 (`READY`가 아닌 배송의 출고, `SHIPPED`가 아닌 배송의 배송 완료 포함) |
 | 422 | `CART_EMPTY` · `CART_LINE_LIMIT` · `IDEMPOTENCY_KEY_REUSED` · `PRODUCT_NOT_ORDERABLE` · `CATEGORY_NOT_LEAF` · `CATEGORY_INACTIVE` · `CATEGORY_DEPTH_EXCEEDED` | 규칙 위반 |
 | 503 | `CART_UNAVAILABLE` | 주문 접수 중 장바구니 조회 실패 |
+| 500 | `INTERNAL_ERROR` | 처리하지 못한 예외 |
+
+이 표에 없는 경우(가입 이메일 중복, 로그인 실패, 공개되지 않은 상품 담기)는 §12-6이다.
 
 **분류 오류 (`CatalogErrorCode`)**
 
@@ -318,15 +334,36 @@ stateDiagram-v2
 | `CATEGORY_HAS_ACTIVE_CHILDREN` | 409 | 아래에 활성 분류가 남은 분류를 비활성화하려 했다 |
 | `CATEGORY_NAME_DUPLICATED` | 409 | 같은 상위 분류 아래에 같은 이름이 있다 (생성 · 이름 변경) |
 
-- 같은 (회원, `Idempotency-Key`)에 본문이 같으면 처음 응답을 돌려주고, 다르면 422 `IDEMPOTENCY_KEY_REUSED`.
 - 결제 거절은 오류가 아니다. 200에 `DECLINED`와 사유를 담는다.
-- **조회(`GET`)는 읽기 replica에서 읽어 최신 쓰기보다 늦을 수 있다** (ADR-0010). 평소 수십 ms, 복제가 밀리면 더 늦다. 쓰기 요청의 응답(`201 userId` · `202 orderId` 등)은 primary에서 만든 값이라 최신이다. 방금 쓴 것을 곧바로 `GET` 하면 이전 상태나 404가 올 수 있으니 클라이언트는 쓰기 응답의 값을 쓰거나 다시 조회한다. 서비스 내부 조회(`/internal/**`)는 명령 처리 안의 조회이므로 primary에서 읽는다. 공개 조회 중 `GET /api/carts/me`만 담기 · 빼기 직후에 여는 화면이라 primary에서 읽는다. 엔드포인트별 연결은 ADR-0010의 표다.
+
+**멱등 (`Idempotency-Key`)**
+
+같은 키로 다시 온 요청은 새로 처리하지 않고 처음 만든 것을 돌려준다. 요청 본문을 따로 저장하지 않으므로, 같은 요청인지는 저장된 값으로 비교한다. 다르면 422 `IDEMPOTENCY_KEY_REUSED`.
+
+| 요청 | 키의 범위 | 비교하는 값 | 같으면 돌려주는 것 |
+|---|---|---|---|
+| `POST /api/orders` | (회원, 키): `orders` UNIQUE | 배송지 (`recipient_name` · `recipient_phone` · `address`) | 그 주문의 `orderId`와 지금 상태 |
+| `POST /api/payments` | (회원, 키): `payment` UNIQUE | `order_id` · `card_last4` | 그 `payment` 행의 결과 (`APPROVED` · `DECLINED`) |
+| `POST /api/admin/inventory/{productId}/receipts` | (상품, 키): `stock_event` UNIQUE (`event_type`, `ref_id`, `product_id`) | 수량 (`available_delta`) | 다시 더하지 않고 지금 수량 |
+
+- 키는 행이 생긴 요청에만 남는다. 거절된 요청(404 · 409 · 422 · 503)은 키를 남기지 않으므로 같은 키로 다시 보내면 새로 처리한다.
+- 결제는 카드 번호 전체를 저장하지 않아 끝 네 자리까지만 비교한다. 모의 PG가 끝 네 자리만 보므로(§2) 결과가 달라지지 않는다.
+- 같은 키의 요청 둘이 동시에 오면 한쪽은 UNIQUE 위반으로 실패한다. 제약 이름으로 판별하고(`ConstraintViolations`) 먼저 들어간 행을 다시 읽어 위 표대로 답한다.
+
+**조회의 지연**
+
+- 조회(`GET`)는 읽기 replica에서 읽어 최신 쓰기보다 늦을 수 있다 (ADR-0010). 평소 수십 ms, 복제가 밀리면 더 늦다.
+- 쓰기 요청의 응답(`201 userId` · `202 orderId` 등)은 primary에서 만든 값이라 최신이다. 방금 쓴 것을 곧바로 `GET` 하면 이전 상태나 404가 올 수 있으니 클라이언트는 쓰기 응답의 값을 쓰거나 다시 조회한다.
+- primary에서 읽는 조회는 둘이다: 서비스 내부 조회(`/internal/**`, 명령 처리 안의 조회)와 `GET /api/carts/me`(담기 · 빼기 직후에 여는 화면). 엔드포인트별 연결은 ADR-0010의 표다.
 
 ## 7. 이벤트 계약
 
-토픽 이름은 `commerce.<context>.<subject>.<event>.v<N>`(공유 브로커에서 다른 저장소와 겹치지 않게 `commerce.`를 붙인다, ADR-0008), 값은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다** (ADR-0005). 상수는 `CommerceTopics`, 페이로드는 `libs/contracts`의 `<Event>V1`, `eventId`는 `EventIds`가 아래 규칙으로 만든다. 모든 `eventId`는 64자 이하다.
-
-소비자의 멱등 기록 `processed_event(consumer, event_id)`의 `consumer`는 `<서비스 이름>.<리스너 이름>`이고, 리스너 이름은 토픽의 `<subject>-<event>`다. 컨슈머 그룹은 `commerce-<서비스 이름>`이다 (예: `inventory-service.order-placed`). 한 번 정한 값은 바꾸지 않는다.
+- **토픽 이름**은 `commerce.<context>.<subject>.<event>.v<N>`이다. 공유 브로커에서 다른 저장소와 겹치지 않게 `commerce.`를 붙인다 (ADR-0008). 정식 이름은 아래 표와 `CommerceTopics`다. 표 밖의 본문 · 그림에서는 `commerce.`를 떼고 쓰고(`order.order.placed.v1`), 문맥이 분명하면 `order.placed` · `placed`처럼 줄인다.
+- **값**은 JSON envelope(`eventId`, `eventType`, `schemaVersion`, `occurredAt`, `producer`, `payload`)다. `eventType`은 토픽에서 `.v<N>`을 뺀 것이고(`commerce.order.order.placed`) `schemaVersion`은 그 `N`이다. 페이로드는 `libs/contracts`의 `<Event>V1`이다.
+- **`eventId`**는 `EventIds`가 아래 표의 규칙으로 만든다. 모두 64자 이하다.
+- DB 변경과 함께 나가는 이벤트는 **전부 outbox를 거친다** (ADR-0005).
+- **컨슈머 그룹**은 `commerce-<서비스 이름>`이다 (예: `commerce-inventory-service`).
+- **멱등 기록** `processed_event(consumer, event_id)`의 `consumer`는 `<서비스 이름>.<리스너 이름>`이고, 리스너 이름은 토픽의 `<subject>-<event>`다 (예: `inventory-service.order-placed`). 한 번 정한 값은 바꾸지 않는다.
 
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
@@ -345,16 +382,47 @@ stateDiagram-v2
 **파티션 키의 이유**
 
 - 주문 흐름의 이벤트는 모두 `orderId`로 묶는다. 한 주문의 사가가 토픽마다 한 파티션에서 순서대로 처리된다.
-- 토픽이 다르면 순서가 보장되지 않는다. 그래도 순서가 꼬이지 않는 것은 각 이벤트가 앞 단계를 **받은 뒤에만** 나가기 때문이다: `order.cancelled` · `order.paid`는 `order`가 `reservation.reserved`를 받은 뒤(`AWAITING_PAYMENT`)에만 나가고, 그 `reserved`는 `inventory`가 `order.placed`를 처리한 결과다. 그래서 `inventory`는 확정 · 해제를 받을 때 예약이 늘 먼저 있다.
+- 토픽이 다르면 순서가 보장되지 않는다. 그때의 규칙은 아래 "토픽 사이의 순서"다.
 - 여러 주문이 같은 상품 재고를 동시에 잡는 경쟁은 파티션이 아니라 `stock_item` 행 잠금과 조건부 UPDATE가 막는다 (§5.3).
 - 상품은 `productId`로 묶는다.
 - **파티션 수는 늘리지 않는다.** 정본은 `CommerceTopics.PARTITIONS`이고 `infra/kafka/topics.txt`를 거기서 만든다.
+
+**토픽 사이의 순서**
+
+한 소비자가 같은 주문의 이벤트를 두 토픽에서 받으면 나간 순서와 다르게 처리할 수 있다. 대부분은 각 이벤트가 앞 단계를 **받은 뒤에만** 나가기 때문에 꼬이지 않는다.
+
+- `inventory`: `order.cancelled` · `order.paid`는 `order`가 `reservation.reserved`를 받은 뒤(`AWAITING_PAYMENT`)에만 나가고, 그 `reserved`는 `inventory`가 `order.placed`를 처리한 결과다. 확정 · 해제를 받을 때 예약이 늘 먼저 있다.
+- `order`: `payment.approved` · `declined`는 `order`가 낸 `order.confirmed`의 결과이고, `shipment.shipped`는 `order`가 낸 `order.paid`의 결과다.
+- `inventory`가 `product.published`보다 `order.placed`를 먼저 받으면 `UNKNOWN_PRODUCT`로 거절한다 (§8.2). 지연이지 오류가 아니다 (§4-4).
+- `order`가 `payment.declined`를 `approved` · 취소 뒤에 받으면 `order_event`의 순서만 바뀐다. 상태는 바뀌지 않는다.
+
+앞 단계를 기다려야 하는 짝은 둘이다. 둘 다 같은 발행자가 다른 토픽으로 차례로 낸 이벤트다.
+
+| 소비자 | 먼저 나간 것 | 뒤에 나간 것 | 뒤의 것이 먼저 오면 |
+|---|---|---|---|
+| `payment` | `order.confirmed` | `order.cancelled` | 닫을 `payable_order`가 없다 |
+| `order` | `shipment.shipped` | `shipment.delivered` | 주문이 아직 `PAID`다 |
+
+조건부 UPDATE가 0행이면 소비자는 지금 상태를 보고 셋 중 하나로 처리한다.
+
+| 지금 상태 | 뜻 | 처리 |
+|---|---|---|
+| 그 전이가 이미 됐거나 더 뒤 상태다 | 이미 지났다 (재처리, 다른 전이가 먼저 됐다) | 아무것도 바꾸지 않고 `processed_event`를 쓰고 ack한다 |
+| 위 표의 짝에서 앞 단계가 아직 반영되지 않았다 | 앞 단계 전이다 | ack하지 않고 재시도한다. DLT로 보내지 않는다 |
+| 그 밖 (예: `PENDING` 주문에 `shipped`) | 올 수 없는 이벤트다 | 계약 위반이다. DLT로 보낸다 |
+
+- 앞 단계 이벤트는 outbox에 먼저 적혔고 relay가 `id` 순으로 ack를 기다리며 보내므로(ADR-0005) 이미 브로커에 있다. 기다림은 소비 지연만큼이다. 앞 단계가 DLT에 있으면 그 파티션은 재처리할 때까지 멈춘다. 조용히 건너뛰는 것보다 멈춘 것이 지연(lag)으로 드러나는 쪽을 고른다 (§9-11).
+- `payment`가 기다리는 사이에 `confirmed`가 먼저 처리돼 `payable_order`가 잠깐 `OPEN`이 된다. 그 사이 승인된 결제는 "취소된 주문의 늦은 승인"이다 (§8.3).
 
 분류는 `catalog` 안의 값이라 이벤트에 싣지 않는다. `catalog.product.published.v1`에 `categoryId`가 없다. `inventory` · `cart` · `order`는 분류를 몰라도 된다. 분류로 무언가를 하는 소비자가 생기면 그때 필드를 더한다.
 
 필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽이다. enum 값을 더하는 것은 하위 호환이 아니다. 소비자를 먼저 배포한다.
 
-**DLT.** 소비하는 토픽마다 `{topic}.DLT`를 원본과 같은 파티션 수로 둔다. 재시도해도 결과가 같은 레코드 오류(역직렬화 실패, 계약 위반)만 지수 백오프 뒤 DLT로 간다. DB · 브로커 장애는 ack하지 않고 재시도한다 (§9-11).
+**DLT.** 소비하는 토픽마다 `{topic}.DLT`를 원본과 같은 파티션 수로 둔다.
+
+- 재시도해도 결과가 같은 레코드 오류만 DLT로 간다. 역직렬화 실패 · 계약 위반은 바로, 그 밖의 레코드 오류는 지수 백오프로 재시도한 뒤에 간다.
+- DB · 브로커 장애와 "앞 단계 전"(위)은 DLT로 보내지 않고, ack하지 않은 채 재시도한다 (§9-11).
+- 사가 이벤트가 DLT로 가면 그 주문은 그 자리에 멈춘다. 예: `order.placed`가 가면 주문이 `PENDING`에, `inventory`의 `order.cancelled`가 가면 예약이 `RESERVED`에 남는다. DLT의 레코드를 원인을 고친 뒤 다시 처리해야 끝난다. M1에는 재처리 도구와 경보가 없다 (§12-5).
 
 ## 8. 흐름
 
@@ -429,28 +497,28 @@ sequenceDiagram
 
 **주문 접수 (order, 한 트랜잭션 + 그 앞의 조회 하나)**
 
-1. 같은 (회원, `Idempotency-Key`)가 있으면 본문을 비교해 처음 응답 또는 422를 돌려준다.
+1. 같은 (회원, `Idempotency-Key`)가 있으면 §6의 멱등 규칙대로 그 주문 또는 422를 돌려준다.
 2. `cart`에서 장바구니를 읽는다 (timeout 명시). 실패하면 503 `CART_UNAVAILABLE`, 비었으면 422 `CART_EMPTY`.
 3. 줄마다 `order`의 상품 사본을 찾는다. 사본이 없으면 422 `PRODUCT_NOT_ORDERABLE`. 단가는 사본의 가격이다 (장바구니의 가격이 아니다).
 4. 순수 함수가 줄 금액 · 상품 금액 · 배송비 · 결제 금액을 계산한다.
 5. `orders`(`PENDING`) · `order_line` · `order_event`(`PLACED`) · outbox(`order.order.placed.v1`)를 한 트랜잭션에 쓴다.
 
-**재고 예약 (inventory, 한 트랜잭션)**: §5.3. 성공이면 `reservation`(`RESERVED`) · `reservation_line` · 줄마다 `stock_event`(`RESERVE`) · outbox(`reserved`), 거절이면 `processed_event` · outbox(`rejected`)만 쓴다. `stock_item`이 없는 상품(공개 사본이 아직 안 온 경우)은 `UNKNOWN_PRODUCT`로 거절한다.
+**재고 예약 (inventory, 한 트랜잭션)**: §5.3. 성공이면 `reservation`(`RESERVED`) · `reservation_line` · 줄마다 `stock_event`(`RESERVE`) · outbox(`reserved`), 거절이면 `processed_event` · outbox(`rejected`)만 쓴다. `stock_item`이 없는 상품(공개 사본이 아직 안 온 경우)은 `UNKNOWN_PRODUCT`로 거절한다. 이때 `shortages[]`에 무엇을 담을지는 §12-7이다.
 
 **결제 대기 (order)**: `reserved`를 받으면 `AWAITING_PAYMENT`로 바꾸고 `payment_deadline = reservedAt + 30분`을 적는다. 시한은 `inventory`가 예약한 시각에서 센다.
 
 **결제 (payment, 한 트랜잭션)**
 
-1. 같은 (회원, `Idempotency-Key`)가 있으면 처음 결과를 돌려준다.
+1. 같은 (회원, `Idempotency-Key`)가 있으면 §6의 멱등 규칙대로 처음 결과 또는 422를 돌려준다.
 2. `payable_order`가 없거나 남의 것이면 404, `OPEN`이 아니거나 `Clock`의 지금이 시한을 지났으면 409 `PAYMENT_NOT_ALLOWED`. 요청 금액은 받지 않는다. `payable_order.amount`로 결제한다.
 3. 모의 PG(순수 함수)가 승인 · 거절을 정한다.
 4. 승인: `payable_order`를 `OPEN → PAID`로 조건부 UPDATE(0행이면 409), `payment`(`APPROVED`), outbox(`approved`). 거절: `payment`(`DECLINED`), outbox(`declined`). `payable_order`는 `OPEN`에 남는다.
 
-**결제 반영 (order)**: `approved`를 받으면 `AWAITING_PAYMENT → PAID`, outbox(`order.order.paid.v1`). `declined`는 `order_event`(`PAYMENT_DECLINED`)만 남기고 상태를 바꾸지 않는다.
+**결제 반영 (order)**: `approved`를 받으면 `AWAITING_PAYMENT → PAID`, outbox(`order.order.paid.v1`). 주문이 이미 `CANCELLED`면 §8.3이다. `declined`는 `order_event`(`PAYMENT_DECLINED`)만 남기고 상태를 바꾸지 않는다.
 
 **확정 (inventory)**: `paid`를 받으면 `reservation`을 `RESERVED → COMMITTED`로 바꾸고 줄마다 `reserved_quantity -= q`, `stock_event`(`COMMIT`).
 
-**배송 (shipping → order)**: `paid`를 받으면 `shipment`(`READY`)를 만든다. 관리자가 출고하면 `SHIPPED` + outbox(`shipped`) → `order`가 `PAID → SHIPPED`. 배송 완료하면 `DELIVERED` + outbox(`delivered`) → `order`가 `SHIPPED → DELIVERED`.
+**배송 (shipping → order)**: `paid`를 받으면 `shipment`(`READY`)를 만든다. 관리자가 출고하면 `SHIPPED` + outbox(`shipped`) → `order`가 `PAID → SHIPPED`. 배송 완료하면 `DELIVERED` + outbox(`delivered`) → `order`가 `SHIPPED → DELIVERED`. `order`가 `delivered`를 `shipped`보다 먼저 받으면 재시도한다 (§7).
 
 ### 8.3 취소 · 만료
 
@@ -475,7 +543,16 @@ sequenceDiagram
 - 회원 취소는 `AWAITING_PAYMENT`에서만 된다. 다른 상태면 409 `INVALID_ORDER_STATE`.
 - **만료 스캐너**는 `order`에 하나 돈다. 주기마다 `status = 'AWAITING_PAYMENT' AND payment_deadline + 유예 < now` 인 주문을 찾아 주문마다 한 트랜잭션으로 취소한다. 유예는 5분이다 (`commerce.order.expiry-grace`). 만료 판정은 순수 함수이고 `Clock`을 주입받는다.
 - 유예를 두는 이유: `payment`는 시한까지 결제를 받는다. 시한 직전에 승인된 결제의 이벤트가 `order`에 닿기 전에 만료가 먼저 일어나지 않게 한다.
-- 취소와 결제 승인이 겹치면 `order`의 조건부 UPDATE가 먼저 커밋된 쪽 하나만 통과시킨다. 취소가 먼저 됐는데 승인 이벤트가 늦게 오면 `order`는 상태를 바꾸지 않고 `order_event`(`PAYMENT_AFTER_CANCEL`)를 남긴다. 그 결제의 환불은 M2다 (§12-1).
+- `payment`는 `order.cancelled`를 받아 `payable_order`를 닫는다. 받기 전에도 만료된 주문은 `payment`가 자기 `Clock`으로 시한을 보고 결제를 거절한다.
+
+**취소 · 만료와 결제 승인이 겹칠 때**
+
+취소(`order` DB)와 승인(`payment` DB)은 따로 커밋된다. `order`의 조건부 UPDATE는 `order` 안에서 먼저 커밋된 쪽 하나만 통과시킬 뿐, `payment`의 승인을 막지 못한다. 그래서 둘 다 성공할 수 있다.
+
+- **만료**: 유예가 막는 것은 `payment.approved`가 승인 커밋부터 `order`에서 처리되기까지의 지연이 유예(5분)보다 짧을 때뿐이다. 지연에는 상한이 없다 (§9-11: 브로커 장애, 소비 지연, DLT). 두 서비스의 시계 차이도 유예를 깎는다. 지연이 유예를 넘으면 시한 한참 전에 승인된 결제도 만료와 겹친다.
+- **회원 취소**: 유예가 없다. 취소가 `order`에 커밋된 뒤 `payment`가 `order.cancelled`를 처리하기 전까지 `payable_order`가 `OPEN`이라 결제가 승인될 수 있다.
+- **결과**: 주문 `CANCELLED`, 예약 `RELEASED`, `payable_order` `PAID`, `payment` `APPROVED`. 재고는 풀렸고 결제는 승인된 채다.
+- **M1의 처리**: `order`는 늦게 온 `approved`에 상태를 바꾸지 않고 `order_event`(`PAYMENT_AFTER_CANCEL`)를 남긴다. `order.paid`는 나가지 않는다. `payment`는 `cancelled`를 받아도 `PAID`를 바꾸지 않는다. 그 결제의 환불은 M2다 (§12-1).
 
 ## 9. 정합성 불변식
 
@@ -483,12 +560,12 @@ sequenceDiagram
 
 1. **재고 총량.** 상품마다 `available_quantity + reserved_quantity`는 입고(`RECEIVE`)로만 늘고 판매 확정(`COMMIT`)으로만 준다. 예약 · 해제는 둘 사이를 옮길 뿐이다. `stock_event`의 델타 합이 현재 수량과 같다.
 2. **재고는 음수가 되지 않는다.** 수량 변경은 조건부 UPDATE와 CHECK 제약으로 막는다. 못 바꾸면 거절이다.
-3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태와 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품은 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
+3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태와 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
 4. **재고를 잡지 않은 주문은 결제받지 않는다.** `order.order.confirmed`는 `inventory.reservation.reserved`를 받은 주문에만 나가고, `payment`는 `payable_order`가 `OPEN`인 주문만 결제한다.
-5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `RESERVED`에서 `COMMITTED`(결제) 또는 `RELEASED`(취소 · 만료)로 끝난다. `AWAITING_PAYMENT` 주문은 결제되거나 시한 + 유예 뒤 만료된다.
+5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `RESERVED`에서 `COMMITTED`(결제) 또는 `RELEASED`(취소 · 만료)로 끝난다. `AWAITING_PAYMENT` 주문은 결제되거나 시한 + 유예 뒤 만료된다. DLT로 간 사가 이벤트는 다시 처리해야 끝난다 (§7).
 6. **금액은 계산으로만 정한다.** `line_amount = unit_price × quantity`, `items_amount = Σ line_amount`, `total_amount = items_amount + shipping_fee`. 승인된 결제 금액은 그 주문의 `total_amount`와 같고, 한 주문에 승인된 결제는 많아야 하나다.
 7. **주문 가격은 고정이다.** 주문 줄의 단가는 접수 때 사본의 가격이고, 그 뒤 상품 가격이 바뀌어도 바뀌지 않는다.
-8. **상태는 전이로만 바뀐다.** `orders` · `reservation` · `payment` · `shipment` · 원장 행은 지우지 않는다. 바뀐 이유는 `*_event`에 남긴다.
+8. **상태는 전이로만 바뀐다.** `orders` · `reservation` · `payment` · `shipment` · 원장 행은 지우지 않는다. 바뀐 이유는 흔적 표 `stock_event` · `order_event` · `shipment_event`에 남긴다. `reservation`의 전이는 `stock_event`(`RESERVE` · `RELEASE` · `COMMIT`, `ref_id = orderId`)가 흔적이고, `payment`는 시도마다 한 행을 넣고 고치지 않으므로 행이 흔적이다. `payable_order`는 사본이라 흔적을 두지 않는다.
 9. **멱등 ID는 결정적이다.** `eventId`는 §7의 규칙으로 만든다. 재처리 중복은 PK · UNIQUE와 `processed_event`가 흡수하고, 멱등 기록은 도메인 변경과 같은 트랜잭션이다.
 10. **계산 함수는 순수 함수다**: 금액 · 배송비 계산, 재고 예약 판정, 결제 시한 · 만료 판정, 모의 PG 판정. I/O · 시계 · 난수를 직접 부르지 않는다. "현재 시각"은 `Clock` 주입.
 11. **장애 시 건너뛰지 않는다.** DB에 쓰지 못하면 그 레코드를 ack하지 않고 재시도한다. 지연은 허용하되 이벤트 누락은 허용하지 않는다.
@@ -514,6 +591,10 @@ sequenceDiagram
 
 | # | 항목 | 제안 | 막는 곳 |
 |---|---|---|---|
-| 1 | 취소 · 만료된 주문에 늦게 온 결제 승인 | `payment.refund` 흐름으로 환불한다. M1은 `order_event`에 남기고 지표로 센다 | M2 |
-| 2 | 장바구니를 비우는 시점 | 재고가 잡힌 뒤(`order.confirmed`). 거절된 주문은 장바구니가 그대로 남는다 | M1 (확정 전 사용자 확인) |
+| 1 | 취소 · 만료된 주문에 늦게 온 결제 승인 (회원 취소와의 경합, 유예보다 긴 지연 포함, §8.3) | `payment.refund` 흐름으로 환불한다. M1은 `order_event`에 남기고 지표로 센다 | M2 |
+| 2 | 장바구니를 비우는 시점 | 재고가 잡힌 뒤(`order.confirmed`). 거절된 주문은 장바구니가 그대로 남는다 | M1 (이 문서를 Accepted로 올리기 전 사용자 확인) |
 | 3 | 회원당 결제 대기 주문 수 상한 | 5개. 재고를 묶어 두는 남용을 막는다 | M2 |
+| 4 | `PENDING`에 오래 머문 주문 (`order.placed` · `reservation.*`이 DLT로 간 경우) | M1에는 타임아웃이 없다. DLT 재처리로 푼다 | M2 |
+| 5 | DLT 재처리 도구 · 경보 | 원인을 고쳐 배포한 뒤 DLT 레코드를 원본 토픽에 같은 key · value로 다시 넣는다. `eventId`가 같아 중복은 `processed_event`가 흡수한다. 적재는 kafka-exporter 지표(`topic=~"commerce\\..*\\.DLT"`)로 본다 | M2 |
+| 6 | §6 오류 표에 없는 경우의 status · 코드: 가입 이메일 중복, 로그인 실패, 공개되지 않은 상품 담기. 주문 금액 상한 초과는 §2가 400으로 적었지만 요청 본문에 금액이 없다 | 409 · 401 · 404, 금액 상한은 422. 코드 이름은 그 서비스의 `<Svc>ErrorCode`를 만들 때 정한다 | M1 (각 단계) |
+| 7 | `UNKNOWN_PRODUCT` 거절의 `shortages[]`, 없는 상품과 모자란 상품이 섞였을 때의 사유 | 없는 상품이 하나라도 있으면 `UNKNOWN_PRODUCT`. `shortages[]`에는 사유에 해당하는 줄만 담는다 | M1-05 |

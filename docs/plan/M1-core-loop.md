@@ -1,6 +1,6 @@
 # M1. 핵심 루프: 상품 공개 → 장바구니 → 주문 → 재고 예약 → 결제 → 배송
 
-> 상태: 준비 · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0005](../adr/0005-outbox-relay.md). 선행: M0
+> 상태: 진행 중 (00 · 03) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
 
 ## 목표
 
@@ -12,7 +12,7 @@
 - [ ] 비활성 분류 · 대 · 중분류에는 상품을 등록 · 공개할 수 없고, 대 · 중분류로 조회하면 아래 소분류의 공개 상품이 모두 나온다 (F001 §2 · §5.2).
 - [ ] 재고가 모자란 주문은 `REJECTED`이고 재고 · 장바구니가 그대로다.
 - [ ] 결제 거절 뒤 다시 결제해 승인된다. 같은 주문에 승인은 하나뿐이다.
-- [ ] 회원 취소와 결제 시한 만료가 재고를 풀고, 그 뒤 결제는 409다.
+- [ ] 회원 취소와 결제 시한 만료가 재고를 풀고, `payment`가 `order.cancelled`를 받은 뒤의 결제는 409다. 그 전에 승인된 결제는 `order_event`(`PAYMENT_AFTER_CANCEL`)로 남는다 (F001 §8.3).
 - [ ] 감사 쿼리: 상품마다 `available + reserved = Σ RECEIVE - Σ COMMIT`, `stock_event` 델타 합 = 현재 수량 (F001 §9-1).
 - [ ] 같은 이벤트를 두 번 넣어도 수량 · 상태 · outbox 행 수가 그대로다 (서비스마다).
 
@@ -22,16 +22,16 @@
 |---|---|---|---|
 | 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog는 `product` · `category`) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입, 페이로드 11개, `EventIds` | contracts |
-| 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일) | user |
-| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수) · 공개 · 분류 필터, 재고 행 · 입고 | catalog · inventory |
-| 04 | M1/04-cart-order.md | 상품 사본, 장바구니, 주문 접수(장바구니 조회) | cart · order |
+| 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일), `GET /api/users/me` | user |
+| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수) · 공개 · 분류 필터, 재고 행 · 입고 · 재고 조회. gateway의 분류 라우트(`/api/categories/**` · `/api/admin/categories/**`)와 공개 경로 `GET /api/categories` (ADR-0004) | catalog · inventory |
+| 04 | M1/04-cart-order.md | 상품 사본, 장바구니, 주문 접수(장바구니 조회), 주문 조회 | cart · order |
 | 05 | M1/05-reservation.md | 재고 예약 · 거절, `AWAITING_PAYMENT` · `REJECTED`, 장바구니 비우기 | inventory · order · cart |
-| 06 | M1/06-payment.md | 결제 대상, 모의 PG, 결제 API, `PAID`, 재고 확정 | payment · order · inventory |
-| 07 | M1/07-shipping.md | 배송 생성 · 출고 · 완료, `SHIPPED` · `DELIVERED` | shipping · order |
-| 08 | M1/08-cancel-expire.md | 회원 취소, 만료 스캐너, 재고 해제, 결제 대상 닫기 | order · inventory · payment |
+| 06 | M1/06-payment.md | 결제 대상, 모의 PG, 결제 API · 결제 조회, `PAID`, `payment.declined` → `order_event`(`PAYMENT_DECLINED`), 재고 확정 | payment · order · inventory |
+| 07 | M1/07-shipping.md | 배송 생성 · 출고 · 완료 · 배송 조회, `SHIPPED` · `DELIVERED`, `delivered`가 `shipped`보다 먼저 올 때의 재시도 (F001 §7) | shipping · order |
+| 08 | M1/08-cancel-expire.md | 회원 취소, 만료 스캐너, 재고 해제, 결제 대상 닫기, `cancelled`가 `confirmed`보다 먼저 올 때의 재시도 (F001 §7), 늦은 승인 `PAYMENT_AFTER_CANCEL` | order · inventory · payment |
 | 09 | M1/09-verify.md | 감사 쿼리, 한 바퀴 확인 | 전부 |
 
-단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
+단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다. 각 단계는 그 서비스의 `<Svc>ErrorCode`, outbox relay · 멱등 소비 배선, 범위에 든 조회 API를 포함한다.
 
 ## 진행 순서: 흐름을 따라 한 바퀴씩
 
@@ -53,9 +53,8 @@
 
 | # | 항목 | 어디에 | 막는 단계 |
 |---|---|---|---|
-| 1 | F001 · ADR-0003 확정 | F001 · ADR-0003 | 전부 |
+| 1 | F001 · ADR-0003 확정. 둘 다 아직 `Proposed`이고 확정은 사용자가 정한다. 00의 catalog 표는 그 전에 시작했다 | F001 · ADR-0003 | 전부 |
 | 2 | 장바구니를 비우는 시점 (F001 §12-2) | F001 §8.2 | 05 |
-| 3 | ~~`category` 표와 `product.category_id`를 `V2__product.sql`에 고쳐 넣을지, 새 `V3`로 더할지~~ 결정됨: 새 `V3__category.sql`로 더한다. V2는 고치지 않는다 | M1-00 단계 1b | 00 |
 
 ## M1에서 하지 않는 것
 

@@ -1,14 +1,50 @@
 package com.gijun.commerce.client.web.page
 
 import androidx.compose.runtime.Composable
-import com.gijun.commerce.client.web.ui.Card
+import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.web.ui.AppLink
+import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.PageHeader
-import com.gijun.commerce.client.web.ui.StateBlock
+import org.jetbrains.compose.web.dom.Nav
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Text
+
+private val AdminSection.iconName: String
+    get() =
+        when (this) {
+            AdminSection.CATEGORIES -> "list-tree"
+            AdminSection.PRODUCTS -> "package"
+            AdminSection.INVENTORY -> "package-check"
+            AdminSection.SHIPMENTS -> "truck"
+        }
+
+private val AdminSection.sub: String
+    get() =
+        when (this) {
+            AdminSection.CATEGORIES -> "대 · 중 · 소분류를 만들고, 이름을 바꾸고, 비활성화합니다."
+            AdminSection.PRODUCTS -> "소분류에 상품을 등록하고 공개합니다."
+            AdminSection.INVENTORY -> "공개한 상품의 재고를 보고 입고합니다."
+            AdminSection.SHIPMENTS -> "결제된 주문의 배송을 출고하고 배송 완료로 바꿉니다."
+        }
 
 @Composable
-fun AdminPage() {
-    PageHeader("관리자", "분류 · 상품 · 재고 · 배송을 다룹니다.")
-    Card {
-        StateBlock("settings", "관리자 화면을 만드는 중입니다", "분류 만들기, 상품 등록 · 공개, 입고, 출고 · 배송 완료가 여기에 옵니다.")
+fun AdminPage(section: AdminSection) {
+    PageHeader("관리자 · ${section.label}", section.sub)
+    Nav({
+        classes("admin-tabs")
+        attr("aria-label", "관리자 메뉴")
+    }) {
+        AdminSection.entries.forEach { item ->
+            AppLink(item.url, "admin-tab", current = item == section) {
+                Icon(item.iconName)
+                Span { Text(item.label) }
+            }
+        }
+    }
+    when (section) {
+        AdminSection.CATEGORIES -> AdminCategoriesSection()
+        AdminSection.PRODUCTS -> AdminProductsSection()
+        AdminSection.INVENTORY -> AdminInventorySection()
+        AdminSection.SHIPMENTS -> AdminShipmentsSection()
     }
 }

@@ -2,10 +2,13 @@ package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.ApiErrorCode
 import com.gijun.commerce.client.contract.CancelReason
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.ReservationRejectReason
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.model.OrderQuery
+import com.gijun.commerce.client.core.model.ShippingAddress
+import com.gijun.commerce.client.core.model.Shortage
 import com.gijun.commerce.client.demo.DemoFixture.Companion.ADDRESS
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE_PEAR
@@ -163,12 +166,12 @@ class OrderTest {
     @Test
     fun amountOverLimitOrOverflowIsUnprocessable() =
         runTest {
-            val pricey = api.publishProduct(api.createProduct(APPLE_PEAR, "아주 비싼 상품", "", 2_000_000_000).productId)
+            val pricey = demo.asAdmin { api.publishProduct(api.createProduct(APPLE_PEAR, "아주 비싼 상품", "", 2_000_000_000).productId) }
             api.setCartLine(pricey.productId, 99)
             assertStatusError(ApiException.UNPROCESSABLE) { api.placeOrder("order-1", ADDRESS) }
             api.removeCartLine(pricey.productId)
 
-            val huge = api.publishProduct(api.createProduct(APPLE_PEAR, "넘치는 상품", "", Long.MAX_VALUE).productId)
+            val huge = demo.asAdmin { api.publishProduct(api.createProduct(APPLE_PEAR, "넘치는 상품", "", Long.MAX_VALUE).productId) }
             api.setCartLine(huge.productId, 2)
             assertStatusError(ApiException.UNPROCESSABLE) { api.placeOrder("order-1", ADDRESS) }
             assertTrue(api.orders().items.isEmpty())
@@ -226,8 +229,9 @@ class OrderTest {
     @Test
     fun orderListIsNewestFirstAndPagedByCursor() =
         runTest {
+            val pageSize = CommerceRules.PAGE_SIZE_DEFAULT
             val placed =
-                (1..ORDER_PAGE_SIZE + 2).map { index ->
+                (1..pageSize + 2).map { index ->
                     api.setCartLine(APPLE, 1)
                     val orderId = api.placeOrder("order-$index", ADDRESS).orderId
                     demo.advance(DELAY)
@@ -236,13 +240,13 @@ class OrderTest {
             api.cancelOrder(placed.first())
 
             val first = api.orders()
-            assertEquals(placed.reversed().take(ORDER_PAGE_SIZE), first.items.map { it.orderId })
+            assertEquals(placed.reversed().take(pageSize), first.items.map { it.orderId })
             val second = api.orders(OrderQuery(cursor = first.nextCursor))
-            assertEquals(placed.reversed().drop(ORDER_PAGE_SIZE), second.items.map { it.orderId })
+            assertEquals(placed.reversed().drop(pageSize), second.items.map { it.orderId })
             assertNull(second.nextCursor)
 
             val waiting = api.orders(OrderQuery(OrderStatus.AWAITING_PAYMENT))
-            assertEquals(ORDER_PAGE_SIZE, waiting.items.size)
+            assertEquals(pageSize, waiting.items.size)
             val waitingRest = api.orders(OrderQuery(OrderStatus.AWAITING_PAYMENT, waiting.nextCursor))
             assertEquals(listOf(placed[1]), waitingRest.items.map { it.orderId })
             assertEquals(listOf(placed.first()), api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId })
@@ -254,6 +258,70 @@ class OrderTest {
         runTest {
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(cursor = "nowhere")) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(cursor = "12~not-an-order")) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(size = 0)) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(size = CommerceRules.PAGE_SIZE_MAX + 1)) }
+        }
+
+    @Test
+    fun orderListTakesPageSize() =
+        runTest {
+            val placed =
+                (1..3).map { index ->
+                    api.setCartLine(APPLE, 1)
+                    api.placeOrder("order-$index", ADDRESS).orderId.also { demo.advance(DELAY) }
+                }
+            val first = api.orders(OrderQuery(size = 2))
+            assertEquals(placed.reversed().take(2), first.items.map { it.orderId })
+            assertEquals(listOf(placed.first()), api.orders(OrderQuery(cursor = first.nextCursor, size = 2)).items.map { it.orderId })
+        }
+
+    @Test
+    fun rejectedOrderKeepsShortagesAndShowsThemOnDetailOnly() =
+        runTest {
+            api.setCartLine(APPLE, 1)
+            api.setCartLine(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK + 2)
+            api.setCartLine(SOLD_OUT, 1)
+            val orderId = api.placeOrder("order-1", ADDRESS).orderId
+            demo.advance(DELAY)
+            val order = api.order(orderId)
+            assertEquals(OrderStatus.REJECTED, order.status)
+            assertEquals(
+                listOf(Shortage(SOLD_OUT, 1, 0), Shortage(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK + 2, SLIM_KEYBOARD_STOCK)),
+                order.shortages.sortedBy { it.productId },
+            )
+            assertTrue(api.orders().items.single().shortages.isEmpty())
+
+            demo.asAdmin { api.receiveStock("r-1", SOLD_OUT, 5) }
+            assertEquals(0L, api.order(orderId).shortages.first { it.productId == SOLD_OUT }.available)
+            api.removeCartLine(SLIM_KEYBOARD)
+            api.removeCartLine(SOLD_OUT)
+            assertTrue(api.order(demo.confirmedOrder(APPLE, 1, "order-2")).shortages.isEmpty())
+        }
+
+    @Test
+    fun shippingAddressFollowsValueRules() =
+        runTest {
+            api.setCartLine(APPLE, 1)
+            val longName = "가".repeat(CommerceRules.RECIPIENT_NAME_MAX_LENGTH + 1)
+            val longAddress = "가".repeat(CommerceRules.ADDRESS_MAX_LENGTH + 1)
+            listOf(
+                ADDRESS.copy(recipientName = longName),
+                ADDRESS.copy(address = longAddress),
+                ADDRESS.copy(recipientPhone = "010 0000 0000"),
+                ADDRESS.copy(recipientPhone = "010-0000"),
+                ADDRESS.copy(recipientPhone = "010-0000-00000"),
+                ADDRESS.copy(recipientPhone = "+82-10-0000-00"),
+                ADDRESS.copy(recipientName = " "),
+            ).forEach { address -> assertApiError(ApiErrorCode.INVALID_REQUEST) { api.placeOrder("order-1", address) } }
+            assertTrue(api.orders().items.isEmpty())
+
+            val edge =
+                ShippingAddress(
+                    "가".repeat(CommerceRules.RECIPIENT_NAME_MAX_LENGTH),
+                    "021234567",
+                    "가".repeat(CommerceRules.ADDRESS_MAX_LENGTH),
+                )
+            assertEquals(OrderStatus.PENDING, api.placeOrder("order-1", edge).status)
         }
 
     @Test

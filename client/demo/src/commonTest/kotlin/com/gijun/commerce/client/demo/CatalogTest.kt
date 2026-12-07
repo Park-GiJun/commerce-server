@@ -2,8 +2,11 @@ package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.ApiErrorCode
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ProductStatus
+import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.api.ApiException
+import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE
 import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE_PEAR
@@ -23,7 +26,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class CatalogTest {
-    private val demo = DemoFixture()
+    private val demo = DemoFixture(user = DemoFixture.ADMIN)
     private val api = demo.api
 
     private fun List<Category>.flatten(): List<Category> = flatMap { listOf(it) + it.children.flatten() }
@@ -183,5 +186,56 @@ class CatalogTest {
             assertStatusError(ApiException.UNAUTHORIZED) { api.adminCategories() }
             assertStatusError(ApiException.UNAUTHORIZED) { api.createCategory("도서") }
             assertStatusError(ApiException.UNAUTHORIZED) { api.stock(APPLE) }
+            assertStatusError(ApiException.UNAUTHORIZED) { api.adminProducts() }
+            assertStatusError(ApiException.UNAUTHORIZED) { api.adminShipments() }
+        }
+
+    @Test
+    fun adminCallsAreForbiddenToMembers() =
+        runTest {
+            demo.user = DemoFixture.BUYER
+            assertStatusError(ApiException.FORBIDDEN) { api.adminCategories() }
+            assertStatusError(ApiException.FORBIDDEN) { api.createCategory("도서") }
+            assertStatusError(ApiException.FORBIDDEN) { api.renameCategory(FOOD, "먹거리") }
+            assertStatusError(ApiException.FORBIDDEN) { api.deactivateCategory(APPLE_PEAR) }
+            assertStatusError(ApiException.FORBIDDEN) { api.createProduct(APPLE_PEAR, "몰래 등록", "", 1_000) }
+            assertStatusError(ApiException.FORBIDDEN) { api.publishProduct(DRAFT) }
+            assertStatusError(ApiException.FORBIDDEN) { api.adminProducts() }
+            assertStatusError(ApiException.FORBIDDEN) { api.receiveStock("r-9", APPLE, 1) }
+            assertStatusError(ApiException.FORBIDDEN) { api.stock(APPLE) }
+            assertStatusError(ApiException.FORBIDDEN) { api.adminShipments() }
+            assertStatusError(ApiException.FORBIDDEN) { api.shipShipment("no-such-shipment", "1") }
+            assertStatusError(ApiException.FORBIDDEN) { api.deliverShipment("no-such-shipment") }
+            assertEquals(UserRole.ADMIN, DemoAccounts.roleOf(" Admin@Example.com "))
+            assertEquals(UserRole.USER, DemoAccounts.roleOf(DemoFixture.BUYER))
+        }
+
+    @Test
+    fun adminProductListIncludesDraftsNewestFirstAndPagesByCursor() =
+        runTest {
+            val all = mutableListOf<String>()
+            var cursor: String? = null
+            do {
+                val page = api.adminProducts(AdminProductQuery(cursor = cursor, size = 10))
+                all += page.items.map { it.productId }
+                cursor = page.nextCursor
+            } while (cursor != null)
+            assertEquals(PUBLISHED_COUNT + 1, all.size)
+            assertEquals(all.sortedDescending(), all)
+            assertEquals(all.size, all.toSet().size)
+
+            assertEquals(listOf(DRAFT), api.adminProducts(AdminProductQuery(ProductStatus.DRAFT)).items.map { it.productId })
+            assertEquals(CommerceRules.PAGE_SIZE_DEFAULT, api.adminProducts(AdminProductQuery(ProductStatus.PUBLISHED)).items.size)
+
+            demo.advance(DemoFixture.MINUTE)
+            val late = api.createProduct(APPLE_PEAR, "방금 등록한 상품", "", 1_000)
+            assertEquals(late.productId, api.adminProducts().items.first().productId)
+            api.publishProduct(late.productId)
+            assertEquals(listOf(DRAFT), api.adminProducts(AdminProductQuery(ProductStatus.DRAFT)).items.map { it.productId })
+
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(size = 0)) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(size = 51)) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(cursor = "nowhere")) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(cursor = "12~C0001")) }
         }
 }

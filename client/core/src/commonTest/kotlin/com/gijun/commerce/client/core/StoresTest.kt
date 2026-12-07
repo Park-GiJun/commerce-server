@@ -1,5 +1,6 @@
 package com.gijun.commerce.client.core
 
+import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.platform.InMemoryKeyValueStore
 import com.gijun.commerce.client.core.store.SessionStore
 import com.gijun.commerce.client.core.store.StorageKeys
@@ -10,6 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class StoresTest {
     @Test
@@ -32,6 +34,31 @@ class StoresTest {
     fun sessionTreatsBlankStoredValueAsSignedOut() {
         assertFalse(SessionStore(InMemoryKeyValueStore(mapOf(StorageKeys.DEMO_USER to " "))).isSignedIn)
         assertFailsWith<IllegalArgumentException> { SessionStore(InMemoryKeyValueStore()).signIn("  ") }
+    }
+
+    @Test
+    fun sessionKeepsRoleAndOldSessionsAreMembers() {
+        val storage = InMemoryKeyValueStore()
+        val session = SessionStore(storage)
+        assertNull(session.role.value)
+        assertFalse(session.isAdmin)
+
+        session.signIn("admin@example.com", UserRole.ADMIN)
+        assertTrue(session.isAdmin)
+        assertTrue(SessionStore(storage).isAdmin)
+
+        session.signIn("me@example.com")
+        assertEquals(UserRole.USER, session.role.value)
+        assertFalse(SessionStore(storage).isAdmin)
+
+        session.signOut()
+        assertNull(session.role.value)
+        assertNull(storage.get(StorageKeys.DEMO_ROLE))
+
+        val old = SessionStore(InMemoryKeyValueStore(mapOf(StorageKeys.DEMO_USER to "a@b.c")))
+        assertEquals(UserRole.USER, old.role.value)
+        val orphan = SessionStore(InMemoryKeyValueStore(mapOf(StorageKeys.DEMO_ROLE to "ADMIN")))
+        assertFalse(orphan.isAdmin)
     }
 
     @Test

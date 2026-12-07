@@ -1,5 +1,6 @@
 package com.gijun.commerce.client.core
 
+import com.gijun.commerce.client.core.nav.AdminSection
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
 import kotlin.test.Test
@@ -15,7 +16,7 @@ class RouteTest {
         assertEquals(Route.Cart, Route.parse("/cart/"))
         assertEquals(Route.Orders, Route.parse("/orders?status=PAID"))
         assertEquals(Route.Login, Route.parse("/login#top"))
-        assertEquals(Route.Admin, Route.parse("/admin"))
+        assertEquals(Route.Admin(AdminSection.CATEGORIES), Route.parse("/admin"))
         assertEquals(Route.Product("P0001"), Route.parse("/products/P0001"))
         assertEquals(Route.Product("P0001"), Route.parse(Route.productUrl("P0001")))
     }
@@ -31,7 +32,7 @@ class RouteTest {
     fun memberScreensRequireLogin() {
         assertTrue(Route.Cart.requiresLogin)
         assertTrue(Route.Orders.requiresLogin)
-        assertTrue(Route.Admin.requiresLogin)
+        assertTrue(Route.Admin(AdminSection.PRODUCTS).requiresLogin)
         assertFalse(Route.Products.requiresLogin)
         assertFalse(Route.Product("P0001").requiresLogin)
         assertFalse(Route.Login.requiresLogin)
@@ -41,6 +42,6 @@ class RouteTest {
     fun productDetailKeepsProductsMenuActive() {
         assertTrue(MenuItem.PRODUCTS.isActive(Route.Product("P0001")))
         assertFalse(MenuItem.CART.isActive(Route.Product("P0001")))
-        assertTrue(MenuItem.ADMIN.isActive(Route.Admin))
+        assertTrue(MenuItem.ADMIN.isActive(Route.Admin(AdminSection.SHIPMENTS)))
     }
 }

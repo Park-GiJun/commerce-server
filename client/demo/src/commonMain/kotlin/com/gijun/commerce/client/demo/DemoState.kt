@@ -112,6 +112,7 @@ internal data class OrderRecord(
     val paymentDeadline: Long? = null,
     val rejectReason: ReservationRejectReason? = null,
     val cancelReason: CancelReason? = null,
+    val shortages: List<ShortageRecord> = emptyList(),
 )
 
 @Serializable

@@ -21,8 +21,6 @@ internal fun DemoState.ordersOf(
         .filter { it.userId == userId && (status == null || it.status == status) }
         .sortedWith(compareByDescending<OrderRecord> { it.placedAt }.thenByDescending { it.orderId })
 
-internal const val ORDER_PAGE_SIZE = 10
-
 internal data class OrderRecordPage(
     val items: List<OrderRecord>,
     val nextCursor: String?,
@@ -44,8 +42,9 @@ internal object OrderCursor {
 internal fun DemoState.orderPage(
     userId: String,
     query: OrderQuery,
-    size: Int = ORDER_PAGE_SIZE,
 ): OrderRecordPage {
+    if (!CommerceRules.isPageSize(query.size)) fail(ApiErrorCode.INVALID_REQUEST)
+    val size = query.size
     val matched = ordersOf(userId, query.status)
     val rest =
         query.cursor?.let { cursor ->
@@ -71,9 +70,9 @@ internal fun DemoState.placeOrder(
     val recipientName = shippingAddress.recipientName.trim()
     val recipientPhone = shippingAddress.recipientPhone.trim()
     val address = shippingAddress.address.trim()
-    if (idempotencyKey.isBlank() || recipientName.isEmpty() || recipientPhone.isEmpty() || address.isEmpty()) {
-        fail(ApiErrorCode.INVALID_REQUEST)
-    }
+    val addressAccepted =
+        CommerceRules.isRecipientName(recipientName) && CommerceRules.isRecipientPhone(recipientPhone) && CommerceRules.isAddress(address)
+    if (idempotencyKey.isBlank() || !addressAccepted) fail(ApiErrorCode.INVALID_REQUEST)
     val earlier = orders.firstOrNull { it.userId == userId && it.idempotencyKey == idempotencyKey }
     if (earlier != null) {
         val same = earlier.recipientName == recipientName && earlier.recipientPhone == recipientPhone && earlier.address == address
@@ -151,7 +150,7 @@ private fun DemoState.applyDue(
         OrderStatus.PENDING -> {
             val rejection = Reservation.judge(order.lines, stocks)
             if (rejection != null) {
-                replaceOrder(order.copy(status = OrderStatus.REJECTED, rejectReason = rejection.reason))
+                replaceOrder(order.copy(status = OrderStatus.REJECTED, rejectReason = rejection.reason, shortages = rejection.shortages))
             } else {
                 val confirmed = order.copy(status = OrderStatus.AWAITING_PAYMENT, paymentDeadline = PaymentWindow.deadline(at))
                 reserveStock(order.lines).replaceOrder(confirmed).clearOrderedCartLines(confirmed)

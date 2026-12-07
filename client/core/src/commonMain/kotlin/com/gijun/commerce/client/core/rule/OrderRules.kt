@@ -1,7 +1,10 @@
 package com.gijun.commerce.client.core.rule
 
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.OrderStatus
+import com.gijun.commerce.client.contract.PaymentStatus
 import com.gijun.commerce.client.core.model.Order
+import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.ShippingAddress
 
 object OrderRules {
@@ -27,6 +30,11 @@ object OrderRules {
 
     fun hasShipment(status: OrderStatus): Boolean =
         status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED
+
+    fun isLateApproval(
+        status: OrderStatus,
+        payments: List<Payment>,
+    ): Boolean = status == OrderStatus.CANCELLED && payments.any { it.status == PaymentStatus.APPROVED }
 }
 
 enum class AddressField {
@@ -39,14 +47,29 @@ object AddressRules {
     fun trimmed(address: ShippingAddress): ShippingAddress =
         ShippingAddress(address.recipientName.trim(), address.recipientPhone.trim(), address.address.trim())
 
-    fun missing(address: ShippingAddress): List<AddressField> {
+    fun problems(address: ShippingAddress): Map<AddressField, AddressProblem> {
         val clean = trimmed(address)
         return listOfNotNull(
-            AddressField.RECIPIENT_NAME.takeIf { clean.recipientName.isEmpty() },
-            AddressField.RECIPIENT_PHONE.takeIf { clean.recipientPhone.isEmpty() },
-            AddressField.ADDRESS.takeIf { clean.address.isEmpty() },
-        )
+            problem(clean.recipientName, CommerceRules::isRecipientName)?.let { AddressField.RECIPIENT_NAME to it },
+            problem(clean.recipientPhone, CommerceRules::isRecipientPhone)?.let { AddressField.RECIPIENT_PHONE to it },
+            problem(clean.address, CommerceRules::isAddress)?.let { AddressField.ADDRESS to it },
+        ).toMap()
     }
+
+    private fun problem(
+        trimmed: String,
+        accepts: (String) -> Boolean,
+    ): AddressProblem? =
+        when {
+            trimmed.isEmpty() -> AddressProblem.MISSING
+            !accepts(trimmed) -> AddressProblem.INVALID
+            else -> null
+        }
+}
+
+enum class AddressProblem {
+    MISSING,
+    INVALID,
 }
 
 enum class StepState {

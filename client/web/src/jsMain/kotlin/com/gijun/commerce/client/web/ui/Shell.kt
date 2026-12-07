@@ -105,7 +105,7 @@ fun Shell(
                     if (menuOpen) classes("is-open")
                     attr("aria-label", "주 메뉴")
                 }) {
-                    MenuItem.entries.forEach { item ->
+                    MenuItem.entries.filter { it.isVisibleTo(Session.role) }.forEach { item ->
                         AppLink(item.url, "shell-nav-item", current = item.isActive(route)) {
                             Icon(item.iconName)
                             Span { Text(item.label) }
@@ -156,7 +156,7 @@ fun Shell(
             id(MAIN_ID)
             classes("shell-main")
             attr("tabindex", "-1")
-            attr("data-density", if (route == Route.Admin) DENSITY_ADMIN else DENSITY_BUYER)
+            attr("data-density", if (route is Route.Admin) DENSITY_ADMIN else DENSITY_BUYER)
         }) {
             Div({ classes("page") }) { content() }
         }

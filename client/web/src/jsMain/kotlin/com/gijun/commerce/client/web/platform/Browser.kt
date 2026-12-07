@@ -6,10 +6,12 @@ import com.gijun.commerce.client.core.platform.EpochClock
 import com.gijun.commerce.client.core.platform.KeyValueStore
 import kotlin.js.Date
 import kotlinx.browser.localStorage
+import kotlinx.browser.window
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 object BrowserStorage : KeyValueStore {
     override fun get(key: String): String? = runCatching { localStorage.getItem(key) }.getOrNull()
@@ -62,4 +64,10 @@ fun <T> StateFlow<T>.asComposeState(): State<T> {
     val state = mutableStateOf(value)
     mirrorScope.launch { collect { state.value = it } }
     return state
+}
+
+suspend fun awaitNextFrame() {
+    suspendCancellableCoroutine { continuation ->
+        window.requestAnimationFrame { window.requestAnimationFrame { continuation.resumeWith(Result.success(Unit)) } }
+    }
 }

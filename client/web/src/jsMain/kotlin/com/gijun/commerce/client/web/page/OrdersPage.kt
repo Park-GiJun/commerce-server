@@ -19,6 +19,7 @@ import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.platform.BrowserClock
+import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.platform.formatDateTime
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Button
@@ -35,10 +36,8 @@ import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.toast
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.browser.document
-import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.web.dom.Article
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Li
@@ -52,12 +51,6 @@ import org.w3c.dom.HTMLElement
 private const val ORDER_LINK_ID_PREFIX = "order-"
 private const val THUMB_LIMIT = 3
 private const val PENDING_POLL_MILLIS = 900L
-
-private suspend fun awaitNextFrame() {
-    suspendCancellableCoroutine { continuation ->
-        window.requestAnimationFrame { window.requestAnimationFrame { continuation.resumeWith(Result.success(Unit)) } }
-    }
-}
 
 @Composable
 fun OrdersPage() {

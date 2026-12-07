@@ -25,7 +25,7 @@ private val OrderStatus.badge: String
             OrderStatus.REJECTED, OrderStatus.CANCELLED -> "ds-badge-danger"
         }
 
-private val ShipmentStatus.badge: String
+val ShipmentStatus.badgeClass: String
     get() =
         when (this) {
             ShipmentStatus.READY -> "ds-badge-info"
@@ -57,7 +57,7 @@ fun OrderStatusBadge(status: OrderStatus) {
 
 @Composable
 fun ShipmentStatusBadge(status: ShipmentStatus) {
-    Span({ classes("ds-badge", status.badge) }) { Text(ShipmentText.status(status)) }
+    Span({ classes("ds-badge", status.badgeClass) }) { Text(ShipmentText.status(status)) }
 }
 
 @Composable

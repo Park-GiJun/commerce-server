@@ -13,8 +13,8 @@ import kotlin.test.assertFailsWith
 internal class DemoFixture(
     val storage: InMemoryKeyValueStore = InMemoryKeyValueStore(),
     var now: Long = START,
+    var user: String? = BUYER,
 ) {
-    var user: String? = BUYER
     val api = DemoCommerceApi(storage, { now }, DELAY) { user }
 
     fun advance(millis: Long) {
@@ -32,9 +32,19 @@ internal class DemoFixture(
         return placed.orderId
     }
 
-    suspend fun available(productId: String): Long = api.stock(productId).availableQuantity
+    suspend fun <T> asAdmin(block: suspend () -> T): T {
+        val before = user
+        user = ADMIN
+        try {
+            return block()
+        } finally {
+            user = before
+        }
+    }
 
-    suspend fun reserved(productId: String): Long = api.stock(productId).reservedQuantity
+    suspend fun available(productId: String): Long = asAdmin { api.stock(productId).availableQuantity }
+
+    suspend fun reserved(productId: String): Long = asAdmin { api.stock(productId).reservedQuantity }
 
     companion object {
         const val START = 1_800_000_000_000L
@@ -42,6 +52,7 @@ internal class DemoFixture(
         const val MINUTE = 60_000L
         const val BUYER = "buyer@example.com"
         const val OTHER = "other@example.com"
+        const val ADMIN = DemoAccounts.ADMIN_EMAIL
         const val FOOD = "C0001"
         const val FRUIT = "C0002"
         const val APPLE_PEAR = "C0003"
@@ -86,7 +97,7 @@ internal suspend fun DemoCommerceApi.allProducts(categoryId: String? = null): Li
     val found = mutableListOf<Product>()
     var cursor: String? = null
     do {
-        val page = products(ProductQuery(categoryId = categoryId, size = CommerceRules.PRODUCT_PAGE_SIZE_MAX, cursor = cursor))
+        val page = products(ProductQuery(categoryId = categoryId, size = CommerceRules.PAGE_SIZE_MAX, cursor = cursor))
         found += page.items
         cursor = page.nextCursor
     } while (cursor != null)

@@ -3,8 +3,10 @@ package com.gijun.commerce.client.demo
 import com.gijun.commerce.client.contract.ApiErrorCode
 import com.gijun.commerce.client.contract.ReservationRejectReason
 import com.gijun.commerce.client.core.model.ExactMath
+import kotlinx.serialization.Serializable
 
-internal data class Shortage(
+@Serializable
+internal data class ShortageRecord(
     val productId: String,
     val requested: Long,
     val available: Long,
@@ -12,7 +14,7 @@ internal data class Shortage(
 
 internal data class ReservationRejection(
     val reason: ReservationRejectReason,
-    val shortages: List<Shortage>,
+    val shortages: List<ShortageRecord>,
 )
 
 internal object Reservation {
@@ -25,13 +27,13 @@ internal object Reservation {
         if (unknown.isNotEmpty()) {
             return ReservationRejection(
                 ReservationRejectReason.UNKNOWN_PRODUCT,
-                unknown.map { Shortage(it.productId, it.quantity, 0) },
+                unknown.map { ShortageRecord(it.productId, it.quantity, 0) },
             )
         }
         val short =
             lines.mapNotNull { line ->
                 val available = byProduct.getValue(line.productId).availableQuantity
-                if (available < line.quantity) Shortage(line.productId, line.quantity, available) else null
+                if (available < line.quantity) ShortageRecord(line.productId, line.quantity, available) else null
             }
         return if (short.isEmpty()) null else ReservationRejection(ReservationRejectReason.OUT_OF_STOCK, short)
     }

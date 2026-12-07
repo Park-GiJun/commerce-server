@@ -44,7 +44,7 @@ internal fun productOrder(sort: ProductSort): Comparator<ProductRecord> =
     }
 
 internal fun DemoState.productPage(query: ProductQuery): ProductRecordPage {
-    if (!CommerceRules.isProductPageSize(query.size)) fail(ApiErrorCode.INVALID_REQUEST)
+    if (!CommerceRules.isPageSize(query.size)) fail(ApiErrorCode.INVALID_REQUEST)
     val keyword = query.q?.trim().orEmpty()
     if (keyword.isNotEmpty() && !CommerceRules.isSearchQuery(keyword)) fail(ApiErrorCode.INVALID_REQUEST)
     val order = productOrder(query.sort)

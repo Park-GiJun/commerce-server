@@ -8,8 +8,15 @@ object ErrorText {
 
     fun of(error: Throwable): String =
         when (error) {
-            is ApiException -> error.message.ifBlank { of(error.errorCode) }
+            is ApiException -> error.message.ifBlank { ofStatus(error.httpStatus) ?: of(error.errorCode) }
             else -> UNKNOWN
+        }
+
+    fun ofStatus(status: Int?): String? =
+        when (status) {
+            ApiException.UNAUTHORIZED -> "로그인이 필요합니다"
+            ApiException.FORBIDDEN -> "관리자만 할 수 있습니다"
+            else -> null
         }
 
     fun of(code: ApiErrorCode?): String =

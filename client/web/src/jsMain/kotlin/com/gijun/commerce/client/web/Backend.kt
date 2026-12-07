@@ -1,16 +1,24 @@
 package com.gijun.commerce.client.web
 
 import com.gijun.commerce.client.core.api.CommerceApi
+import com.gijun.commerce.client.core.gateway.BackendMode
+import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
 import com.gijun.commerce.client.demo.DemoCommerceApi
 import com.gijun.commerce.client.web.platform.BrowserClock
 import com.gijun.commerce.client.web.platform.BrowserStorage
+import com.gijun.commerce.client.web.platform.FetchTransport
+import kotlinx.browser.window
 
 object Backend {
-    const val DEMO_MODE = true
+    val mode: BackendMode = BackendMode.resolve(window.location.search, BrowserStorage)
 
-    private val demo = DemoCommerceApi(BrowserStorage, BrowserClock) { Session.email }
+    val DEMO_MODE: Boolean = mode == BackendMode.DEMO
 
-    val api: CommerceApi = demo
+    private val demo by lazy { DemoCommerceApi(BrowserStorage, BrowserClock) { Session.email } }
 
-    fun resetDemo() = demo.reset()
+    val api: CommerceApi = if (DEMO_MODE) demo else GatewayCommerceApi(FetchTransport)
+
+    fun resetDemo() {
+        if (DEMO_MODE) demo.reset()
+    }
 }

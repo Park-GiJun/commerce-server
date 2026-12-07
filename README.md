@@ -57,6 +57,7 @@ docker만 있으면 된다. Postgres(DB 7개 + 롤 `commerce_app`) · Kafka(단�
 ./dev topics   # CommerceTopics 를 고쳤을 때
 ./dev status   # 마이그레이션 · 토픽 상태
 ./dev psql <svc>
+./dev seed     # 로컬 dev 전용 보기 데이터(분류 33 · 상품 92)를 catalog DB 에 바로 넣는다. 이벤트를 내지 않는다 (infra/seed/dev/README.md)
 ./dev keys     # .env.dev 의 JWT 키 쌍이 비어 있으면 만들어 채운다 (up 도 부른다)
 ```
 

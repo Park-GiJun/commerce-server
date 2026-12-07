@@ -6,6 +6,7 @@
 |---|---|
 | `catalog.json` | 분류 나무와 상품. **정본은 이 파일 하나다** |
 | `seed.sh` | `catalog.json`을 gateway의 관리자 API로 넣는다 |
+| `dev/` | 로컬 dev 전용. 같은 데이터를 `commerce_catalog`에 SQL로 바로 넣는다 (`./dev seed`). 조회를 눈으로 보기 위한 것이고 이벤트를 내지 않는다 ([dev/README.md](dev/README.md)) |
 
 콘솔의 더미 백엔드도 같은 데이터를 쓴다. `client/demo`의 `SeedCatalog.kt`는 이 파일에서 만든 것이고, 둘이 어긋나면 `client`의 `SeedCatalogFileTest`가 실패한다. `catalog.json`을 고치면 `client/`에서 `./gradlew :demo:generateSeed`로 다시 만든다 (`client/README.md`).
 

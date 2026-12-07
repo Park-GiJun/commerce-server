@@ -8,6 +8,7 @@
 #   ./dev topics    토픽만 다시 맞춘다 (CommerceTopics 를 고쳤을 때)
 #   ./dev keys      .env.dev 의 JWT_PRIVATE_KEY · JWT_PUBLIC_KEY 가 비어 있으면 ES256(P-256) 키 쌍을 만들어 채운다. up 도 부른다
 #   ./dev status    컨테이너 상태와 database 별 마이그레이션 이력
+#   ./dev seed      로컬 dev 전용 보기 데이터(분류 33 · 상품 92)를 commerce_catalog 에 바로 넣는다. 이벤트를 내지 않는다 (infra/seed/dev/README.md)
 #   ./dev psql <svc>   해당 database 에 commerce_app 으로 접속한다 (svc: user · catalog · inventory · cart · order · payment · shipping)
 #
 # env 는 .env.dev(미추적)에서 읽는다. 없으면 .env.dev.example 을 복사해 만든다.
@@ -116,9 +117,15 @@ up() {
     echo "준비됐다. Postgres 127.0.0.1:25432 · Kafka 127.0.0.1:29092. 앱 env 는 .env.dev"
 }
 
+seed() {
+    echo "== dev 시드 (commerce_catalog)"
+    docker exec -i -e PGPASSWORD="$DB_PASSWORD" commerce-dev-postgres         psql -v ON_ERROR_STOP=1 -q -U "$DB_USERNAME" -d commerce_catalog <"$ROOT/infra/seed/dev/catalog.sql" >/dev/null
+    docker exec -e PGPASSWORD="$DB_PASSWORD" commerce-dev-postgres         psql -At -U "$DB_USERNAME" -d commerce_catalog         -c "SELECT '분류 ' || (SELECT count(*) FROM category) || ' · 상품 ' || (SELECT count(*) FROM product) || ' (공개 ' || (SELECT count(*) FROM product WHERE status = 'PUBLISHED') || ')'"
+}
+
 command -v docker >/dev/null 2>&1 || die "docker 가 없다"
 cmd="${1:-}"
-[[ -n "$cmd" ]] || { sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 1; }
+[[ -n "$cmd" ]] || { sed -n '2,13p' "${BASH_SOURCE[0]}"; exit 1; }
 shift
 ensure_env
 
@@ -132,6 +139,7 @@ case "$cmd" in
     migrate) migrate migrate "$@" ;;
     topics) topics ;;
     keys) keys ;;
+    seed) seed ;;
     status)
         compose ps
         migrate info "$@"

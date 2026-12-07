@@ -94,7 +94,13 @@ class AdminTest {
         assertEquals(12_000L, good.priceValue)
         assertNull(good.imageUrlValue)
         assertEquals("/a.webp", good.copy(imageUrl = " /a.webp ").imageUrlValue)
-        assertEquals(ProductField.entries.toSet(), ProductRules.problems(ProductForm("", " ", "", "0", "a.webp")))
+        assertEquals(ProductField.entries.toSet(), ProductRules.problems(ProductForm("", " ", "가".repeat(1_001), "0", "a.webp")))
+        assertTrue(ProductRules.problems(good.copy(name = "가".repeat(100), description = "가".repeat(1_000))).isEmpty())
+        assertEquals(setOf(ProductField.NAME), ProductRules.problems(good.copy(name = "가".repeat(101))))
+        assertEquals("키보드", CategoryRules.name(" 키보드 "))
+        assertEquals("가".repeat(30), CategoryRules.name("가".repeat(30)))
+        assertNull(CategoryRules.name("가".repeat(31)))
+        assertNull(CategoryRules.name("  "))
         listOf("", "abc", "-1", "0", "1.5", "99999999999999999999").forEach {
             assertEquals(setOf(ProductField.PRICE), ProductRules.problems(good.copy(price = it)), it)
         }
@@ -122,5 +128,9 @@ class AdminTest {
         assertEquals(listOf(false, true, false), ShipmentStatus.entries.map { ShipmentRules.canDeliver(it) })
         assertEquals("1234-5678", ShipmentRules.trackingNo(" 1234-5678 "))
         assertNull(ShipmentRules.trackingNo("  "))
+        assertNull(ShipmentRules.trackingNo("ab-1234"))
+        assertNull(ShipmentRules.trackingNo("1234 5678"))
+        assertEquals("A".repeat(30), ShipmentRules.trackingNo("A".repeat(30)))
+        assertNull(ShipmentRules.trackingNo("A".repeat(31)))
     }
 }

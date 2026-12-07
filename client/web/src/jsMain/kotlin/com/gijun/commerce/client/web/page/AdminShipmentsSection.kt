@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Shipment
@@ -196,7 +197,7 @@ private fun ShipForm(
     var failure by remember(shipment.shipmentId) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val trackingNo = ShipmentRules.trackingNo(text)
-    val error = AdminText.TRACKING_NO_REQUIRED.takeIf { submitted && trackingNo == null }
+    val error = AdminText.trackingNoRule.takeIf { submitted && trackingNo == null }
 
     Form(attrs = {
         classes("admin-form")
@@ -232,6 +233,7 @@ private fun ShipForm(
             Input(InputType.Text) {
                 id(TRACKING_ID)
                 classes("ds-input")
+                attr("maxlength", CommerceRules.TRACKING_NO_MAX_LENGTH.toString())
                 attr("autocomplete", "off")
                 attr("aria-required", "true")
                 if (error != null) attr("aria-invalid", "true")

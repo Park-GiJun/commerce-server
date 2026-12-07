@@ -15,7 +15,7 @@ internal class DemoFixture(
     var now: Long = START,
     var user: String? = BUYER,
 ) {
-    val api = DemoCommerceApi(storage, { now }, DELAY) { user }
+    val api = DemoCommerceApi(storage, { now }, DELAY, FixtureCatalog::state) { user }
 
     fun advance(millis: Long) {
         now += millis

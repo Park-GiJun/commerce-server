@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.ApiErrorCode
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.ShipmentStatus
 
@@ -14,7 +15,7 @@ internal fun DemoState.shipShipment(
     trackingNo: String,
     now: Long,
 ): Change<ShipmentRecord> {
-    val clean = trackingNo.trim().ifEmpty { fail(ApiErrorCode.INVALID_REQUEST) }
+    val clean = trackingNo.trim().takeIf { CommerceRules.isTrackingNo(it) } ?: fail(ApiErrorCode.INVALID_REQUEST)
     val found = findShipment(shipmentId)
     if (found.status != ShipmentStatus.READY) fail(ApiErrorCode.INVALID_SHIPMENT_STATE)
     val shipped = found.copy(status = ShipmentStatus.SHIPPED, trackingNo = clean, shippedAt = now)

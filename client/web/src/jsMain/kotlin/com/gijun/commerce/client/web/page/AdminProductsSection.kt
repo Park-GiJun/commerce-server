@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.Category
@@ -69,6 +70,7 @@ private val ProductField.inputId: String
             when (this) {
                 ProductField.CATEGORY -> "category"
                 ProductField.NAME -> "name"
+                ProductField.DESCRIPTION -> DESCRIPTION_ID
                 ProductField.PRICE -> "price"
                 ProductField.IMAGE_URL -> "image"
             }
@@ -267,6 +269,7 @@ private fun ProductCreateForm(
             Input(InputType.Text) {
                 id(ProductField.NAME.inputId)
                 classes("ds-input")
+                attr("maxlength", CommerceRules.PRODUCT_NAME_MAX_LENGTH.toString())
                 attr("autocomplete", "off")
                 attr("aria-required", "true")
                 if (error(ProductField.NAME) != null) attr("aria-invalid", "true")
@@ -275,10 +278,13 @@ private fun ProductCreateForm(
                 onInput { form = form.copy(name = it.value) }
             }
         }
-        FormField(DESCRIPTION_ID, "설명") { _ ->
+        FormField(DESCRIPTION_ID, "설명", error = error(ProductField.DESCRIPTION)) { describedBy ->
             TextArea(form.description) {
                 id(DESCRIPTION_ID)
                 classes("ds-textarea")
+                attr("maxlength", CommerceRules.PRODUCT_DESCRIPTION_MAX_LENGTH.toString())
+                if (error(ProductField.DESCRIPTION) != null) attr("aria-invalid", "true")
+                if (describedBy != null) attr("aria-describedby", describedBy)
                 onInput { form = form.copy(description = it.value) }
             }
         }

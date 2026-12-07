@@ -15,6 +15,7 @@ import com.gijun.commerce.client.core.rule.OrderAmounts
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.CartBadge
 import com.gijun.commerce.client.web.Router
@@ -87,7 +88,7 @@ fun CartPage() {
     LoadView(cart, "장바구니를 불러오는 중") { current ->
         if (current.lines.isEmpty()) {
             Card {
-                StateBlock("shopping-cart", "장바구니가 비어 있습니다", "상품을 골라 담아 보세요.") {
+                StateBlock("shopping-cart", ShopText.EMPTY_CART_TITLE, ShopText.EMPTY_CART_BODY) {
                     Button("상품 보러 가기", ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
                 }
             }

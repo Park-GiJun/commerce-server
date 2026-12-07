@@ -108,7 +108,7 @@ class ProductSearchTest {
         runTest {
             val demo = DemoFixture(user = DemoFixture.ADMIN)
             val apple = demo.api.product(APPLE)
-            assertEquals("/images/products/fruit.svg", apple.imageUrl)
+            assertEquals(FixtureCatalog.IMAGE, apple.imageUrl)
             assertNull(demo.api.allProducts().first { it.name == "유리 밀폐 용기 6종" }.imageUrl)
 
             assertEquals(apple.imageUrl, demo.api.setCartLine(APPLE, 1).lines.single().imageUrl)

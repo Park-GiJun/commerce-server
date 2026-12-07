@@ -140,6 +140,10 @@ class CatalogTest {
             assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.createProduct("C9999", "없는 분류 상품", "", 1_000) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createProduct(APPLE_PEAR, "공짜", "", 0) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createProduct(APPLE_PEAR, " ", "", 1_000) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createProduct(APPLE_PEAR, "가".repeat(101), "", 1_000) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createProduct(APPLE_PEAR, "설명이 긴 상품", "가".repeat(1_001), 1_000) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createCategory("가".repeat(31)) }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.renameCategory(APPLE_PEAR, "가".repeat(31)) }
         }
 
     @Test

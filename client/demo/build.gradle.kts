@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
@@ -22,4 +24,82 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
     }
+}
+
+val seedFile = rootDir.resolve("../infra/seed/catalog.json")
+val seedSource = layout.projectDirectory.file("src/commonMain/kotlin/com/gijun/commerce/client/demo/SeedCatalog.kt")
+
+fun kotlinString(value: Any?): String =
+    if (value == null) {
+        "null"
+    } else {
+        "\"" + value.toString().replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\$") + "\""
+    }
+
+fun seedCategory(
+    node: Map<*, *>,
+    indent: String,
+): String {
+    val inner = "$indent    "
+    val lines = mutableListOf("${indent}SeedCategory(", "${inner}name = ${kotlinString(node["name"])},")
+    val children = node["children"] as List<*>?
+    if (!children.isNullOrEmpty()) {
+        lines += "${inner}children ="
+        lines += "$inner    listOf("
+        children.forEach { lines += seedCategory(it as Map<*, *>, "$inner        ") }
+        lines += "$inner    ),"
+    }
+    val products = node["products"] as List<*>?
+    if (!products.isNullOrEmpty()) {
+        lines += "${inner}products ="
+        lines += "$inner    listOf("
+        products.forEach {
+            val product = it as Map<*, *>
+            val fields =
+                listOf(
+                    kotlinString(product["slug"]),
+                    kotlinString(product["name"]),
+                    kotlinString(product["description"]),
+                    product["price"].toString(),
+                    product["stock"].toString(),
+                    product["published"].toString(),
+                    kotlinString(product["imageUrl"]),
+                )
+            lines += "$inner        SeedProduct(${fields.joinToString(", ")}),"
+        }
+        lines += "$inner    ),"
+    }
+    lines += "$indent),"
+    return lines.joinToString("\n")
+}
+
+tasks.register("generateSeed") {
+    group = "commerce"
+    description = "infra/seed/catalog.json 에서 SeedCatalog.kt 를 다시 만든다"
+    inputs.file(seedFile)
+    outputs.file(seedSource)
+    val source = seedFile
+    val target = seedSource.asFile
+    doLast {
+        val root = JsonSlurper().parse(source, "UTF-8") as Map<*, *>
+        val categories = (root["categories"] as List<*>).joinToString("\n") { seedCategory(it as Map<*, *>, "            ") }
+        target.writeText(
+            listOf(
+                "package com.gijun.commerce.client.demo",
+                "",
+                "internal object SeedCatalog {",
+                "    val CATEGORIES: List<SeedCategory> =",
+                "        listOf(",
+                categories,
+                "        )",
+                "}",
+                "",
+            ).joinToString("\n"),
+        )
+    }
+}
+
+tasks.named<Test>("jvmTest") {
+    inputs.file(seedFile)
+    systemProperty("commerce.seed.file", seedFile.absolutePath)
 }

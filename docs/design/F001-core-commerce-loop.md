@@ -16,8 +16,8 @@
 
 | 항목 | 정한 것 |
 |---|---|
-| 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3). 상품은 등록 때 활성 소분류 하나에 붙고, M1에서는 분류를 바꾸지 않는다 (상품 수정은 M2) |
-| 분류 | 대분류 · 중분류 · 소분류 세 단계의 나무다. 관리자가 만들고, 이름을 바꾸고, 비활성화한다. 지우지 않는다. 상품은 **활성 소분류에만** 등록 · 공개된다. 대 · 중분류로 조회하면 그 아래 소분류의 상품이 모두 나온다 |
+| 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3). 상품은 등록 때 활성 소분류 하나에 붙고, M1에서는 분류를 바꾸지 않는다 (상품 수정은 M2). 이름은 1~100자, 설명은 0~1,000자다 (둘 다 앞뒤 공백을 지운 뒤) |
+| 분류 | 대분류 · 중분류 · 소분류 세 단계의 나무다. 관리자가 만들고, 이름을 바꾸고, 비활성화한다. 지우지 않는다. 이름은 1~30자다 (앞뒤 공백을 지운 뒤). 상품은 **활성 소분류에만** 등록 · 공개된다. 대 · 중분류로 조회하면 그 아래 소분류의 상품이 모두 나온다 |
 | 분류 비활성화 | 아래 분류가 모두 비활성일 때만 된다 (아래에서 위로). 이미 공개된 상품은 분류가 비활성이 돼도 판매 상태가 그대로다 (판매 중지는 M2). 공개 조회의 분류 목록 · 분류 필터에서 비활성 분류는 없는 것과 같다 |
 | 상품 이미지 | 상품마다 대표 이미지가 많아야 하나다. 관리자가 등록 때 이미지의 주소(URL)를 넣고, 넣지 않을 수 있다. 파일을 올려 받거나 보관하지 않는다 (§11). M1에는 바꾸는 API가 없다 (상품 수정은 M2) |
 | 상품 찾기 | 공개된 상품을 분류 · 검색어 · 정렬로 찾는다. 검색어는 상품명의 부분 일치이고 분류와 함께 쓸 수 있다. 정렬은 최신순(기본) · 낮은 가격순 · 높은 가격순이다. 목록은 페이지로 끊어 준다 (§5.2 "상품 찾기") |
@@ -34,8 +34,9 @@
 | 모의 PG | 카드 번호 16자리. 끝 네 자리가 `0000`이면 `INSUFFICIENT_FUNDS`, `9999`면 `CARD_EXPIRED`로 거절하고, 나머지는 승인한다. 카드 번호는 끝 네 자리만 저장한다 |
 | 취소 | M1은 결제 전(`AWAITING_PAYMENT`)에만 회원이 취소한다. 결제 후 취소 · 환불은 M2 |
 | 주문 찾기 | 회원은 자기 주문을 최근 접수한 것부터 페이지로 끊어 보고, 상태로 좁힌다 (§5.5 "주문 찾기") |
-| 배송 | 결제되면 배송 준비(`READY`)가 생긴다. 관리자가 송장 번호로 출고(`SHIPPED`)하고, 배송 완료(`DELIVERED`)를 찍는다 |
-| 관리자 목록 | 관리자는 공개 전(`DRAFT`)을 포함한 상품 목록과 모든 회원의 배송 목록을 상태로 좁혀 페이지로 본다. 공개할 상품과 출고 · 배송 완료할 배송을 여기서 고른다 (§5.2 "관리자의 상품 목록" · §5.7 "관리자의 배송 목록") |
+| 배송 | 결제되면 배송 준비(`READY`)가 생긴다. 관리자가 송장 번호로 출고(`SHIPPED`)하고, 배송 완료(`DELIVERED`)를 찍는다. 송장 번호는 영문 대문자 · 숫자 · 하이픈(`-`)만 1~30자다. 실제로 있는 송장인지는 보지 않는다 (§11) |
+| 관리자 목록 | 관리자는 공개 전(`DRAFT`)을 포함한 상품 목록과 모든 회원의 배송 목록을 상태로 좁혀 페이지로 본다. 공개할 상품과 출고 · 배송 완료할 배송을 여기서 고른다. 배송 목록의 행은 무엇을 보내는지(주문 줄의 상품 · 수량)를 함께 보여 준다 (§5.2 "관리자의 상품 목록" · §5.7 "관리자의 배송 목록") |
+| 관리자의 재고 조회 | 관리자는 상품 하나의 재고를 보거나, 상품 여러 개(50개 이하)의 재고를 한 번에 본다 (§5.3 "재고 여러 건 조회") |
 | 수수료 · 세금 · 쿠폰 | 없다 |
 
 **값 표현**
@@ -54,6 +55,9 @@
 | 상품 | `product` | 판매 단위. `catalog`가 소유한다 |
 | 공개 | `publish` | `DRAFT` → `PUBLISHED`. 공개돼야 담기 · 주문 · 입고가 된다 |
 | 분류 | `category` | 상품을 묶는 나무의 마디 하나. `catalog`가 소유한다. 상태는 `ACTIVE` · `INACTIVE` |
+| 분류 이름 | `name` (`CategoryName`) | 분류를 부르는 글자. 앞뒤 공백을 지운 뒤 1~30자 |
+| 상품 이름 | `name` (`ProductName`) | 상품을 부르는 글자. 앞뒤 공백을 지운 뒤 1~100자. 검색어가 보는 값이다 (§5.2) |
+| 상품 설명 | `description` (`ProductDescription`) | 상품을 풀어 쓴 글. 앞뒤 공백을 지운 뒤 0~1,000자. 비어 있을 수 있다 |
 | 깊이 | `depth` | 분류의 단계. 대분류 1, 중분류 2, 소분류 3 |
 | 대분류 | `category` (`depth = 1`) | 맨 위 분류. 상위 분류가 없다 |
 | 중분류 | `category` (`depth = 2`) | 대분류 아래의 분류 |
@@ -98,11 +102,12 @@
 | 거절 (결제) | `decline` | 모의 PG가 결제를 받아들이지 않는 일. 오류가 아니고 다시 결제할 수 있다 |
 | 배송 | `shipment` | 결제된 주문 하나의 배송 |
 | 출고 | `ship` | `READY` → `SHIPPED`. 송장 번호가 붙는다 |
-| 송장 번호 | `tracking_no` | 출고 때 관리자가 넣는 값 |
+| 송장 번호 | `tracking_no` (`trackingNo`, `TrackingNo`) | 출고 때 관리자가 넣는 값. 영문 대문자(`A`~`Z`) · 숫자 · 하이픈(`-`)만 1~30자 |
+| 배송 줄 | `shipment_line` (`lines[]`) | 배송 하나가 보내는 상품 · 수량. `order.order.paid.v1`의 주문 줄 사본이다. `shipping`이 갖고 넣은 뒤 바꾸지 않는다 (§5.7) |
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -131,7 +136,7 @@
 | `cart` | 장바구니 줄 | 상품 사본(표시 · 담기 검증) | 주문 만들기 |
 | `order` | 주문 · 주문 줄 · 상태, 금액 계산, 결제 시한 · 만료 | 상품 사본(주문 검증 · 가격 고정) | 재고 수량, 결제 승인 |
 | `payment` | 결제 시도와 승인 · 거절 결과 | 결제 대상(주문 사본) | 주문 상태 |
-| `shipping` | 배송 · 송장 · 배송 상태 | 배송지(주문 사본) | 주문 상태 |
+| `shipping` | 배송 · 송장 · 배송 상태 | 배송지 · 배송 줄(주문 사본) | 주문 상태 |
 | `display` | 행사 · 기획전 ([F002](F002-display-main.md)) | 상품 사본(표시 · 분류), 판매 버킷 · 구매 이력(결제된 주문의 집계) | 상품 · 재고 · 주문 상태를 바꾸는 일, 이벤트 발행 |
 
 서비스는 여덟이다. 앞의 일곱이 이 문서의 핵심 루프를 이루고, `display`는 그 이벤트를 받아 메인 화면을 만드는 끝단이다 (ADR-0012). `display`는 상품 사본을 처음 채울 때만 `catalog`의 내부 조회를 읽는다 (F002 §5.5). `display`의 데이터 · API · 불변식은 F002가 정본이다.
@@ -159,11 +164,12 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `category` | `category_id`, `parent_id`, `parent_depth`, `depth`, `name`, `status`, `created_at`, `deactivated_at` | PK `category_id`. `depth` 1~3. 상위 분류와 깊이의 짝을 CHECK + 복합 FK로. 같은 상위 분류 아래 `name` UNIQUE. 상태 `ACTIVE` → `INACTIVE`. `INACTIVE`이면 `deactivated_at` NOT NULL |
-| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `image_url`, `status`, `created_at`, `published_at` | PK `product_id`. `price > 0`. `image_url`은 NULL이거나 1~2,048자. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
+| `category` | `category_id`, `parent_id`, `parent_depth`, `depth`, `name`, `status`, `created_at`, `deactivated_at` | PK `category_id`. `depth` 1~3. 상위 분류와 깊이의 짝을 CHECK + 복합 FK로. `name` 1~30자. 같은 상위 분류 아래 `name` UNIQUE. 상태 `ACTIVE` → `INACTIVE`. `INACTIVE`이면 `deactivated_at` NOT NULL |
+| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `image_url`, `status`, `created_at`, `published_at` | PK `product_id`. `name` 1~100자, `description` 0~1,000자. `price > 0`. `image_url`은 NULL이거나 1~2,048자. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
 
 - `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
+- 이름과 설명의 길이는 값 타입(`CategoryName` · `ProductName` · `ProductDescription`, §3)이 글자 수로 검증하고 어긋나면 400 `INVALID_REQUEST`다 (§6). DB도 CHECK(`char_length`)로 같은 상한을 지킨다. 설명도 앞뒤 공백을 지운 값으로 저장한다.
 - 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 그대로 퍼진다 (`inventory`는 이름을 갖지 않는다).
 - 대표 이미지(`image_url`)는 `ImageUrl`로 검증한 값이거나 NULL이다. `catalog`는 그 주소의 이미지를 읽거나 확인하지 않는다. 이름처럼 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 퍼진다.
 
@@ -266,6 +272,19 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 - **예약은 한 트랜잭션이다.** 주문의 줄을 `product_id` 오름차순으로 `SELECT … FOR UPDATE`로 잠그고, 순수 함수(`reserve`)가 줄마다 가용 재고가 충분한지 판단한다. 모두 충분하면 줄마다 조건부 UPDATE(`available_quantity >= q`)를 하고, 하나라도 모자라면 아무 수량도 바꾸지 않고 거절한다. 잠금 순서가 같아 두 주문이 서로를 기다리지 않는다.
 - `seq`는 그 `stock_item` 행을 잠근 뒤 `max(seq) + 1`로 매긴다.
 
+**재고 여러 건 조회**
+
+관리자의 재고 조회는 둘이다. 상품 하나(`GET /api/admin/inventory/{productId}`)와 여러 개(`GET /api/admin/inventory?productIds=`)다. 여러 건 조회는 관리자 화면이 상품 목록 한 페이지의 재고를 한 번에 붙이는 데 쓴다.
+
+| 쿼리 | 값 | 없으면 | 규칙 |
+|---|---|---|---|
+| `productIds` | 쉼표로 이은 상품 ID 1~50개 (`P0001,P0002`) | 400 | 같은 ID가 여러 번 오면 한 번으로 센다 |
+
+- 응답은 `items[]`(`productId` · 가용 · 예약)이고 `product_id` 오름차순이다. 페이지로 끊지 않는다.
+- 재고 행이 없는 상품(공개되지 않았거나 `product.published`가 아직 오지 않았다)은 `items[]`에 싣지 않는다. 상품 하나를 묻는 조회는 그때 404 `PRODUCT_NOT_FOUND`이지만, 여러 건 조회는 하나가 없다고 전체를 거절하지 않는다. 방금 공개한 상품이 섞인 목록도 나머지의 재고를 보여 주어야 하기 때문이다. 부른 쪽은 돌아오지 않은 ID를 "재고 행이 아직 없다"로 읽는다.
+- `productIds`가 없거나 비었거나, 51개 이상이거나, `ProductId`로 만들 수 없는 값이 섞이면 400 `INVALID_REQUEST`다 (§6).
+- 한 문장(`WHERE product_id IN (…)`)으로 읽는다. 상품 사이의 수량은 같은 시점의 값이다.
+
 ### 5.4 `commerce_cart`
 
 | 표 | 주요 컬럼 | 불변식 |
@@ -355,7 +374,11 @@ stateDiagram-v2
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
 | `shipment` | `shipment_id`, `order_id`, `user_id`, `recipient_name`, `recipient_phone`, `address`, `status`, `tracking_no`, `created_at`, `shipped_at`, `delivered_at` | PK `shipment_id`. `order_id` UNIQUE. 상태 `READY` → `SHIPPED` → `DELIVERED`. 상태와 시각 · 송장의 짝을 CHECK로 |
+| `shipment_line` | `shipment_id`, `line_no`, `product_id`, `product_name`, `image_url`, `quantity` | PK (`shipment_id`, `line_no`). (`shipment_id`, `product_id`) UNIQUE. `quantity > 0`. `order.order.paid.v1`의 `lines[]` 사본이고 넣은 뒤 바뀌지 않는다. `image_url`은 NULL일 수 있다 |
 | `shipment_event` | `shipment_id`, `seq`, `event_type`, `occurred_at` | append-only. PK (`shipment_id`, `seq`) |
+
+- `tracking_no`는 `TrackingNo`로 검증한 값이다 (§3). 어긋나면 출고가 400 `INVALID_REQUEST`다 (§6). DB도 CHECK로 같은 형식을 지킨다.
+- `shipping`은 `order.paid`를 받아 `shipment`(`READY`)를 만드는 트랜잭션에 `lines[]`를 `shipment_line`에 넣는다 (§8.2). `line_no`는 `lines[]`의 순서(1부터)이고 주문 줄의 순서와 같다. 상품 이름 · 대표 이미지는 주문 줄에 고정된 값이라(§9-7) 그 뒤 상품이 바뀌어도 그대로다. `shipping`은 `catalog` · `order`에 다시 묻지 않는다.
 
 **관리자의 배송 목록**
 
@@ -367,11 +390,12 @@ stateDiagram-v2
 | `size` | 1~50 | 20 | 한 페이지의 행 수 |
 | `cursor` | 앞 응답의 `nextCursor` | 첫 페이지 | 같은 `status`와 함께 보낸다 |
 
-- 순서는 `created_at` 내림차순이고 동률이면 `shipment_id` 내림차순이다. 페이지는 상품 목록과 같은 keyset이고(§5.2 "상품 찾기"), 커서는 마지막 행의 (`created_at`, `shipment_id`)를 담은 불투명 문자열이다.
-- 행은 `shipmentId` · `orderId` · 상태 · 배송지 · 송장 번호 · 시각 셋이다. `shipping`은 주문 줄을 갖지 않으므로(§4) 무엇을 보내는지는 싣지 않는다.
+- 순서는 `status`에 따라 다르다. `status=READY`이면 `created_at` 오름차순이고 동률이면 `shipment_id` 오름차순이다. 출고를 기다린 지 오래된 배송이 먼저 나온다. 그 밖(`SHIPPED` · `DELIVERED` · 전체)은 `created_at` 내림차순이고 동률이면 `shipment_id` 내림차순이다.
+- 페이지는 상품 목록과 같은 keyset이고(§5.2 "상품 찾기"), 커서는 마지막 행의 (`created_at`, `shipment_id`)를 담은 불투명 문자열이다. 다음 페이지는 그 순서에서 그 짝보다 뒤인 행부터다.
+- 행은 `shipmentId` · `orderId` · 상태 · 배송지 · 송장 번호 · 시각 셋 · 배송 줄 `lines[]`(`productId` · `productName` · `imageUrl` · `quantity`, `line_no` 순)이다. 한 배송의 줄은 20개 이하라(§2) 줄을 따로 끊지 않는다.
 - 페이지 사이에 출고 · 배송 완료된 배송은 `status`로 좁힌 목록에서 빠질 수 있다. 행이 겹치지는 않는다.
 - 값이 틀린 `status` · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
-- 인덱스: `shipment (created_at DESC, shipment_id DESC)`.
+- 인덱스: `shipment (created_at DESC, shipment_id DESC)`. 오름차순은 같은 인덱스를 거꾸로 읽는다.
 
 ## 6. 진입점 API (gateway 뒤)
 
@@ -404,18 +428,19 @@ stateDiagram-v2
 
 | 메서드 · 경로 | 서비스 | WebAdapter | 응답 |
 |---|---|---|---|
-| `POST /api/admin/categories` | catalog | `CategoryAdminCommandWebAdapter` | 201 `categoryId` (`parentId` 없으면 대분류) |
+| `POST /api/admin/categories` | catalog | `CategoryAdminCommandWebAdapter` | 201 `categoryId` (`parentId` 없으면 대분류. 이름 1~30자) |
 | `PATCH /api/admin/categories/{categoryId}` | catalog | `CategoryAdminCommandWebAdapter` | 200 (이름을 바꾼다) |
 | `POST /api/admin/categories/{categoryId}/deactivate` | catalog | `CategoryAdminCommandWebAdapter` | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
 | `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
-| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. `imageUrl`은 선택) |
+| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택) |
 | `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
 | `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). §5.2 "관리자의 상품 목록". 행에 `status` · `categoryId` · `imageUrl` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
-| `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약 |
-| `POST /api/admin/shipments/{shipmentId}/ship` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `SHIPPED` |
+| `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약. 재고 행이 없으면 404 `PRODUCT_NOT_FOUND` |
+| `GET /api/admin/inventory?productIds=` | inventory | `StockItemAdminQueryWebAdapter` | 200 `items[]`(`productId` · 가용 · 예약). 상품 ID 1~50개, 재고 행이 없는 상품은 싣지 않는다. §5.3 "재고 여러 건 조회" |
+| `POST /api/admin/shipments/{shipmentId}/ship` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `SHIPPED`. 본문은 송장 번호(`trackingNo`, §3의 `TrackingNo`) |
 | `POST /api/admin/shipments/{shipmentId}/deliver` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `DELIVERED` |
-| `GET /api/admin/shipments?status=&size=&cursor=` | shipping | `ShipmentAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (모든 회원의 배송). §5.7 "관리자의 배송 목록" |
+| `GET /api/admin/shipments?status=&size=&cursor=` | shipping | `ShipmentAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (모든 회원의 배송). 행에 배송 줄 `lines[]`. 순서 · 페이지는 §5.7 "관리자의 배송 목록" |
 
 **서비스 내부 조회**: `/internal/**`이다. gateway에 열지 않고 조회만 있다 (§4).
 
@@ -428,7 +453,7 @@ stateDiagram-v2
 
 | HTTP | 코드 예 | 언제 |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 배송지 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`도 여기다 (§5.2 · §5.5 · §5.7) |
+| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 배송지 · 분류 이름 · 상품 이름 · 상품 설명 · 송장 번호 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`, 재고 여러 건 조회의 틀린 `productIds`도 여기다 (§5.2 · §5.3 · §5.5 · §5.7) |
 | 400 · 404 · 405 … | HTTP status 이름 (`BAD_REQUEST` · `NOT_FOUND` · `METHOD_NOT_ALLOWED` …) | 프레임워크가 낸 오류: 필수 헤더 누락, 읽을 수 없는 본문, 지원하지 않는 `X-API-Version`(ADR-0006), 없는 경로 · 메서드 |
 | 401 | - | 토큰 없음 · 만료 (gateway). 로그인 실패는 아래 표 |
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
@@ -498,7 +523,7 @@ stateDiagram-v2
 | `commerce.order.order.confirmed.v1` | 6 | order | payment, cart | `orderId` | `order-confirmed:<orderId>` | `orderId`, `userId`, `totalAmount`, `paymentDeadline`, `productIds[]`, `placedAt` |
 | `commerce.payment.payment.approved.v1` | 6 | payment | order | `orderId` | `payment-approved:<orderId>` | `paymentId`, `orderId`, `amount`, `approvedAt` |
 | `commerce.payment.payment.declined.v1` | 6 | payment | order | `orderId` | `payment-declined:<paymentId>` | `paymentId`, `orderId`, `reason`(`INSUFFICIENT_FUNDS` · `CARD_EXPIRED`), `declinedAt` |
-| `commerce.order.order.paid.v1` | 6 | order | inventory, shipping, display | `orderId` | `order-paid:<orderId>` | `orderId`, `userId`, `lines[]`, `recipientName`, `recipientPhone`, `address`, `paidAt` |
+| `commerce.order.order.paid.v1` | 6 | order | inventory, shipping, display | `orderId` | `order-paid:<orderId>` | `orderId`, `userId`, `lines[]`(`productId`, `quantity`, `productName`, `imageUrl`(없으면 `null`)), `recipientName`, `recipientPhone`, `address`, `paidAt` |
 | `commerce.order.order.cancelled.v1` | 6 | order | inventory, payment | `orderId` | `order-cancelled:<orderId>` | `orderId`, `userId`, `reason`(`USER_REQUESTED` · `PAYMENT_EXPIRED`), `cancelledAt` |
 | `commerce.shipping.shipment.shipped.v1` | 6 | shipping | order | `orderId` | `shipment-shipped:<shipmentId>` | `shipmentId`, `orderId`, `trackingNo`, `shippedAt` |
 | `commerce.shipping.shipment.delivered.v1` | 6 | shipping | order | `orderId` | `shipment-delivered:<shipmentId>` | `shipmentId`, `orderId`, `deliveredAt` |
@@ -540,6 +565,8 @@ stateDiagram-v2
 - `payment`가 기다리는 사이에 `confirmed`가 먼저 처리돼 `payable_order`가 잠깐 `OPEN`이 된다. 그 사이 승인된 결제는 "취소된 주문의 늦은 승인"이다 (§8.3).
 
 분류는 상품의 소분류 ID(`categoryId`)만 싣는다. 분류로 맞춤상품을 고르는 `display`가 읽고(F002 §5.4 · §7), `inventory` · `cart` · `order`는 읽지 않는다. 필드가 없는 레코드는 `null`로 읽는다. 분류의 이름 · 나무 · 상태는 `catalog` 안의 값이라 싣지 않는다.
+
+`order.order.paid.v1`의 `lines[]`는 주문 줄의 상품 이름(`productName`)과 대표 이미지(`imageUrl`)를 함께 싣는다. `shipping`이 배송 줄 사본을 만들어 관리자의 배송 목록에 무엇을 보내는지 보여 주는 데 쓴다 (§5.7). 값은 `order_line`에 고정된 것이다 (§9-7). `inventory` · `display`는 `productId` · `quantity`만 읽는다. `productName`이 없는 레코드는 `shipping`에서 계약 위반이다. `order.order.placed.v1`의 `lines[]`는 그대로 `productId` · `quantity`뿐이다.
 
 대표 이미지는 싣는다. `cart`와 `order`가 장바구니 · 주문 줄을 보여 줄 때 `catalog`에 묻지 않고 사본의 `imageUrl`을 쓴다. `inventory`는 이 필드를 읽지 않는다. 필드가 없는 레코드는 `null`로 읽는다.
 
@@ -616,7 +643,7 @@ sequenceDiagram
     OR-)IN: order.order.paid.v1
     OR-)SH: order.order.paid.v1
     IN->>IN: 예약 → 판매 확정 (reserved -= q) + reservation COMMITTED
-    SH->>SH: shipment(READY)
+    SH->>SH: shipment(READY) + shipment_line
   else 예약 거절
     IN-)OR: inventory.reservation.rejected.v1
     OR->>OR: PENDING → REJECTED + 사유 + 모자란 상품(order_shortage)
@@ -664,7 +691,7 @@ sequenceDiagram
 
 **확정 (inventory)**: `paid`를 받으면 `reservation`을 `RESERVED → COMMITTED`로 바꾸고 줄마다 `reserved_quantity -= q`, `stock_event`(`COMMIT`).
 
-**배송 (shipping → order)**: `paid`를 받으면 `shipment`(`READY`)를 만든다. 관리자가 출고하면 `SHIPPED` + outbox(`shipped`) → `order`가 `PAID → SHIPPED`. 배송 완료하면 `DELIVERED` + outbox(`delivered`) → `order`가 `SHIPPED → DELIVERED`. `order`가 `delivered`를 `shipped`보다 먼저 받으면 재시도한다 (§7).
+**배송 (shipping → order)**: `paid`를 받으면 `shipment`(`READY`)와 배송 줄(`shipment_line`, `lines[]`의 사본)을 한 트랜잭션에 만든다 (§5.7). 관리자가 출고하면 `SHIPPED` + outbox(`shipped`) → `order`가 `PAID → SHIPPED`. 배송 완료하면 `DELIVERED` + outbox(`delivered`) → `order`가 `SHIPPED → DELIVERED`. `order`가 `delivered`를 `shipped`보다 먼저 받으면 재시도한다 (§7).
 
 ### 8.3 취소 · 만료
 

@@ -12,15 +12,18 @@ object AdminText {
     const val ADMIN_ONLY_BODY = "분류 · 상품 · 재고 · 배송은 관리자 계정으로 로그인해야 다룰 수 있습니다."
     const val NO_PARENT = "없음 (대분류)"
     const val NO_VALUE = "-"
-    const val CATEGORY_NAME_REQUIRED = "분류 이름을 입력해 주세요"
     const val CATEGORY_DEACTIVATE_WARNING = "비활성화한 분류는 되돌릴 수 없습니다. 새 상품을 받지 않고 구매자 화면의 분류에서 빠집니다. 이미 공개된 상품은 그대로 팔립니다."
     const val PRODUCT_PUBLISH_WARNING = "공개한 상품은 구매자 화면에 나오고 재고 0으로 시작합니다. 공개를 되돌리거나 가격을 바꾸는 기능은 아직 없습니다."
     const val RECEIPT_QUANTITY_RULE = "입고 수량을 1 이상의 숫자로 입력해 주세요"
-    const val TRACKING_NO_REQUIRED = "송장 번호를 입력해 주세요"
     const val DELIVER_WARNING = "배송 완료로 바꾸면 되돌릴 수 없습니다."
     const val PICK_PRODUCT = "표에서 입고할 상품의 \"입고\"를 눌러 주세요."
     const val PICK_SHIPMENT = "표에서 배송 준비 중인 배송의 \"출고\"를 눌러 주세요."
     const val NO_LEAF = "활성 소분류가 없습니다. 분류 화면에서 소분류를 먼저 만들어 주세요."
+
+    val categoryNameRule: String = "분류 이름을 1~${CommerceRules.CATEGORY_NAME_MAX_LENGTH}자로 입력해 주세요"
+
+    val trackingNoRule: String =
+        "송장 번호를 영문 대문자 · 숫자 · 하이픈(-)만 1~${CommerceRules.TRACKING_NO_MAX_LENGTH}자로 입력해 주세요"
 
     val imageUrlRule: String =
         "http:// · https://로 시작하는 주소나 /로 시작하는 경로를 공백 없이 ${Format.number(CommerceRules.IMAGE_URL_MAX_LENGTH.toLong())}자 안으로 입력해 주세요"
@@ -49,7 +52,8 @@ object AdminText {
     fun problem(field: ProductField): String =
         when (field) {
             ProductField.CATEGORY -> "상품을 붙일 소분류를 골라 주세요"
-            ProductField.NAME -> "상품 이름을 입력해 주세요"
+            ProductField.NAME -> "상품 이름을 1~${CommerceRules.PRODUCT_NAME_MAX_LENGTH}자로 입력해 주세요"
+            ProductField.DESCRIPTION -> "설명을 ${Format.number(CommerceRules.PRODUCT_DESCRIPTION_MAX_LENGTH.toLong())}자 안으로 입력해 주세요"
             ProductField.PRICE -> "가격을 1원 이상의 숫자로 입력해 주세요"
             ProductField.IMAGE_URL -> imageUrlRule
         }

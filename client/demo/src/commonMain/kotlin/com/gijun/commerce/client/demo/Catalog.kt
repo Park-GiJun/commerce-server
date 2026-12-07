@@ -39,7 +39,7 @@ internal fun DemoState.createCategory(
     parentId: String?,
     now: Long,
 ): Change<CategoryRecord> {
-    val clean = cleanName(name)
+    val clean = categoryName(name)
     val parent = parentId?.let { findCategory(it) }
     if (parent != null) {
         if (parent.status != CategoryStatus.ACTIVE) fail(ApiErrorCode.CATEGORY_INACTIVE)
@@ -63,7 +63,7 @@ internal fun DemoState.renameCategory(
     categoryId: String,
     name: String,
 ): Change<CategoryRecord> {
-    val clean = cleanName(name)
+    val clean = categoryName(name)
     val found = findCategory(categoryId)
     if (found.status != CategoryStatus.ACTIVE) fail(ApiErrorCode.CATEGORY_INACTIVE)
     val taken = categories.any { it.categoryId != categoryId && it.parentId == found.parentId && it.name == clean }
@@ -92,7 +92,8 @@ internal fun DemoState.createProduct(
     imageUrl: String?,
     now: Long,
 ): Change<ProductRecord> {
-    val clean = cleanName(name)
+    val clean = name.trim().takeIf { CommerceRules.isProductName(it) } ?: fail(ApiErrorCode.INVALID_REQUEST)
+    val cleanDescription = description.trim().takeIf { CommerceRules.isProductDescription(it) } ?: fail(ApiErrorCode.INVALID_REQUEST)
     if (price <= 0) fail(ApiErrorCode.INVALID_REQUEST)
     if (imageUrl != null && !CommerceRules.isImageUrl(imageUrl)) fail(ApiErrorCode.INVALID_REQUEST)
     requireActiveLeaf(findCategory(categoryId))
@@ -102,7 +103,7 @@ internal fun DemoState.createProduct(
             productId = DemoIds.product(seq),
             categoryId = categoryId,
             name = clean,
-            description = description.trim(),
+            description = cleanDescription,
             price = price,
             status = ProductStatus.DRAFT,
             createdAt = now,
@@ -135,4 +136,5 @@ private fun requireActiveLeaf(category: CategoryRecord) {
 private fun DemoState.replaceCategory(changed: CategoryRecord): DemoState =
     copy(categories = categories.map { if (it.categoryId == changed.categoryId) changed else it })
 
-private fun cleanName(name: String): String = name.trim().ifEmpty { fail(ApiErrorCode.INVALID_REQUEST) }
+private fun categoryName(name: String): String =
+    name.trim().takeIf { CommerceRules.isCategoryName(it) } ?: fail(ApiErrorCode.INVALID_REQUEST)

@@ -16,6 +16,7 @@ import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.platform.BrowserClock
@@ -93,7 +94,7 @@ fun OrdersPage() {
         if (loaded.items.isEmpty()) {
             Card {
                 if (filter == null) {
-                    StateBlock("receipt", "주문 내역이 없습니다", "상품을 골라 장바구니에 담고 주문해 보세요.") {
+                    StateBlock("receipt", ShopText.EMPTY_ORDERS_TITLE, ShopText.EMPTY_ORDERS_BODY) {
                         Button("상품 보러 가기", ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
                     }
                 } else {

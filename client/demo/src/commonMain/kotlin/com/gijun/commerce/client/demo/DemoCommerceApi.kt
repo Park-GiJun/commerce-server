@@ -26,17 +26,25 @@ import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.platform.EpochClock
 import com.gijun.commerce.client.core.platform.KeyValueStore
 
-class DemoCommerceApi(
+class DemoCommerceApi internal constructor(
     storage: KeyValueStore,
     private val clock: EpochClock,
-    private val reservationDelayMillis: Long = DEFAULT_RESERVATION_DELAY_MILLIS,
+    private val reservationDelayMillis: Long,
+    private val seed: (Long) -> DemoState,
     private val currentUser: () -> String?,
 ) : CommerceApi {
+    constructor(
+        storage: KeyValueStore,
+        clock: EpochClock,
+        reservationDelayMillis: Long = DEFAULT_RESERVATION_DELAY_MILLIS,
+        currentUser: () -> String?,
+    ) : this(storage, clock, reservationDelayMillis, DemoSeed::state, currentUser)
+
     private val store = DemoStore(storage)
-    private var state: DemoState = store.load() ?: DemoSeed.state(clock.nowMillis()).also { store.save(it) }
+    private var state: DemoState = store.load() ?: seed(clock.nowMillis()).also { store.save(it) }
 
     fun reset() {
-        keep(DemoSeed.state(clock.nowMillis()))
+        keep(seed(clock.nowMillis()))
     }
 
     override suspend fun categories(): List<Category> = read { it.categoryTree(includeInactive = false) }

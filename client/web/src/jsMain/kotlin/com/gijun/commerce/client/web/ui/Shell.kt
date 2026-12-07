@@ -13,6 +13,7 @@ import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.nav.ListParams
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.CartBadge
 import com.gijun.commerce.client.web.CategoryMenu
@@ -40,7 +41,6 @@ import org.jetbrains.compose.web.dom.Ul
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 
-private const val APP_NAME = "모의 커머스"
 private const val MAIN_ID = "main"
 private const val NAV_ID = "top-nav"
 private const val CATEGORY_PANEL_ID = "category-panel"
@@ -61,7 +61,7 @@ fun Shell(
     val email = Session.email
     val search = Router.search
     LaunchedEffect(route, search) {
-        document.title = "${route.title} · $APP_NAME 콘솔"
+        document.title = ShopText.pageTitle(route.title)
         menuOpen = false
         categoriesOpen = false
         if (entered) document.getElementById(MAIN_ID).unsafeCast<HTMLElement?>()?.focus()
@@ -96,8 +96,8 @@ fun Shell(
         }) {
             Div({ classes("shell-top-inner") }) {
                 AppLink(Route.PRODUCTS_URL, "shell-brand") {
-                    Icon("store", "shell-brand-mark")
-                    Span { Text(APP_NAME) }
+                    Icon("cpu", "shell-brand-mark")
+                    Span { Text(ShopText.NAME) }
                 }
                 Nav({
                     id(NAV_ID)
@@ -163,7 +163,7 @@ fun Shell(
         if (Backend.DEMO_MODE) {
             Footer({ classes("shell-foot") }) {
                 P({ classes("shell-note") }) {
-                    Text("더미 백엔드로 동작합니다. 데이터는 이 브라우저에만 남습니다.")
+                    Text(ShopText.DEMO_NOTE)
                 }
             }
         }
@@ -184,8 +184,8 @@ private fun SearchBox(search: String) {
     }) {
         Input(InputType.Search) {
             classes("ds-input", "shell-search-input")
-            attr("aria-label", "상품명 검색")
-            attr("placeholder", "상품명으로 찾기")
+            attr("aria-label", ShopText.SEARCH_LABEL)
+            attr("placeholder", ShopText.SEARCH_PLACEHOLDER)
             attr("maxlength", CommerceRules.SEARCH_QUERY_MAX_LENGTH.toString())
             attr("autocomplete", "off")
             value(text)

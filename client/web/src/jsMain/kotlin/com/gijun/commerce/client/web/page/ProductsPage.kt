@@ -19,6 +19,7 @@ import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.ProductSortText
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.CategoryMenu
 import com.gijun.commerce.client.web.Router
@@ -54,7 +55,6 @@ import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 import org.w3c.dom.HTMLElement
 
-private const val ALL_PRODUCTS = "전체 상품"
 private const val PATH_SEPARATOR = " › "
 private const val SORT_ID = "product-sort"
 private const val CARD_ID_PREFIX = "product-card-"
@@ -81,7 +81,10 @@ fun ProductsPage(categoryId: String?) {
     Div({ classes("catalog") }) {
         Aside({ classes("catalog-side") }) { SideMenu(tree, path, params) }
         Div({ classes("catalog-main") }) {
-            PageHeader(path.lastOrNull()?.name ?: ALL_PRODUCTS, params.q?.let { "“$it” 검색 결과" }) {
+            PageHeader(
+                path.lastOrNull()?.name ?: ShopText.ALL_PRODUCTS,
+                params.q?.let { ShopText.searchResult(it) } ?: ShopText.TAGLINE.takeIf { path.isEmpty() },
+            ) {
                 SortSelect(params.sort) { Router.go(here + params.copy(sort = it).toSearch()) }
             }
             if (params.q != null) {
@@ -97,8 +100,8 @@ fun ProductsPage(categoryId: String?) {
                     Card {
                         StateBlock(
                             "package",
-                            if (params.q == null) "이 분류에는 공개된 상품이 없습니다" else "찾는 상품이 없습니다",
-                            if (params.q == null) "다른 분류를 골라 보세요." else "검색어를 줄이거나 다른 분류에서 찾아보세요.",
+                            if (params.q == null) ShopText.EMPTY_CATEGORY_TITLE else ShopText.EMPTY_SEARCH_TITLE,
+                            if (params.q == null) ShopText.EMPTY_CATEGORY_BODY else ShopText.EMPTY_SEARCH_BODY,
                         )
                     }
                     return@LoadView
@@ -172,7 +175,7 @@ private fun SideMenu(
         classes("side-menu")
         attr("aria-label", "분류")
     }) {
-        AppLink(Route.PRODUCTS_URL + keep, "side-all", current = large == null) { Text(ALL_PRODUCTS) }
+        AppLink(Route.PRODUCTS_URL + keep, "side-all", current = large == null) { Text(ShopText.ALL_PRODUCTS) }
         (if (large == null) tree else listOf(large)).forEach { top ->
             AppLink(Route.categoryUrl(top.categoryId) + keep, "side-large", current = top.categoryId == currentId) {
                 Text(top.name)

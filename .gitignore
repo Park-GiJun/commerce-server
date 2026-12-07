@@ -31,3 +31,9 @@ Thumbs.db
 deploy/jars/
 /DEPLOYED_COMMIT
 /.docker-ci/
+
+# 콘솔 (client/, ADR-0011)
+client/.gradle/
+client/.kotlin/
+client/**/build/
+client/**/node_modules/

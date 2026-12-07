@@ -1,0 +1,31 @@
+package com.gijun.commerce.client.contract
+
+enum class ApiErrorCode {
+    INVALID_REQUEST,
+    BAD_REQUEST,
+    NOT_FOUND,
+    METHOD_NOT_ALLOWED,
+    PRODUCT_NOT_FOUND,
+    CATEGORY_NOT_FOUND,
+    ORDER_NOT_FOUND,
+    SHIPMENT_NOT_FOUND,
+    INVALID_ORDER_STATE,
+    INVALID_SHIPMENT_STATE,
+    PAYMENT_NOT_ALLOWED,
+    CATEGORY_NAME_DUPLICATED,
+    CATEGORY_HAS_ACTIVE_CHILDREN,
+    CART_EMPTY,
+    CART_LINE_LIMIT,
+    IDEMPOTENCY_KEY_REUSED,
+    PRODUCT_NOT_ORDERABLE,
+    CATEGORY_NOT_LEAF,
+    CATEGORY_INACTIVE,
+    CATEGORY_DEPTH_EXCEEDED,
+    CART_UNAVAILABLE,
+    INTERNAL_ERROR,
+    ;
+
+    companion object {
+        fun of(code: String?): ApiErrorCode? = entries.firstOrNull { it.name == code }
+    }
+}

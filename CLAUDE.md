@@ -52,7 +52,7 @@
 1. **재고 총량.** 상품마다 `available_quantity + reserved_quantity`는 입고(`RECEIVE`)로만 늘고 판매 확정(`COMMIT`)으로만 준다. 예약 · 해제는 둘 사이를 옮길 뿐이다.
 2. **재고는 음수가 되지 않는다.** 조건부 UPDATE와 CHECK 제약으로 막는다. 못 바꾸면 거절이다.
 3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태 · 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
-4. **재고를 잡지 않은 주문은 결제받지 않는다.** `order.order.confirmed`는 `inventory.reservation.reserved`를 받은 주문에만 나가고, `payment`는 `payable_order`가 `OPEN`일 때만 결제한다.
+4. **재고를 잡지 않은 주문은 결제받지 않는다.** `order.order.confirmed`는 `inventory.reservation.reserved`를 받은 주문에만 나가고, `payment`는 `payable_order`가 `OPEN`일 때만 결제한다. 취소 · 만료와 겹친 승인은 M1의 알려진 예외다 (F001 §8.3).
 5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `COMMITTED` 또는 `RELEASED`로 끝나고, 결제 대기 주문은 결제되거나 시한 + 유예 뒤 만료된다.
 6. **금액은 계산으로만 정한다.** 줄 금액 = 단가 × 수량, 결제 금액 = 상품 금액 + 배송비. 승인된 결제 금액은 주문의 `total_amount`와 같고, 한 주문에 승인은 많아야 하나다.
 7. **주문 가격은 고정이다.** 주문 줄의 단가는 접수 때 사본의 가격이고 그 뒤 바뀌지 않는다.

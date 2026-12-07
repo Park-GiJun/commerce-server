@@ -16,11 +16,11 @@
   - `CategoryTable` · `CategoryStatus` · `CategoryTableTest`(깊이 짝, 깊이 불일치 FK 거절, 형제 이름 · 대분류 이름 겹침, 소분류가 아닌 분류에 상품 FK 거절), `ProductTable` · `ProductTableTest`에 분류 컬럼
 - [ ] 1c. catalog `V2`~`V5`를 Flyway 경로로 적용해 확인한다: 로컬 `./dev migrate`, 홈서버 `infra/db/migrate.sh migrate`. 지금까지는 테스트(embedded-postgres)로만 확인했다
 - [ ] 2. user: `app_user`
-- [ ] 3. inventory: `stock_item` · `reservation` · `reservation_line` · `stock_event`
-- [ ] 4. cart: `cart_line` · `product_copy`
-- [ ] 5. order: `orders` · `order_line` · `order_event` · `product_copy`
+- [ ] 3. inventory: `stock_item` · `reservation` · `reservation_line` · `stock_event` (`version` 컬럼은 없다, F001 §5)
+- [ ] 4. cart: `cart_line`(`added_at` · `updated_at`) · `product_copy`
+- [ ] 5. order: `orders` · `order_line` · `order_event` · `product_copy` (`version` 컬럼은 없다, F001 §5). `order_event.event_type`의 값 목록과 `detail`의 내용을 정해 F001 §5.5에 적는다
 - [ ] 6. payment: `payable_order` · `payment`
-- [ ] 7. shipping: `shipment` · `shipment_event`
+- [ ] 7. shipping: `shipment` · `shipment_event`. `shipment_event.event_type`의 값 목록을 정해 F001 §5.7에 적는다
 
 ## 기록
 

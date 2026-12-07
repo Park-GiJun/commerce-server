@@ -16,6 +16,8 @@
 - [ ] 8. 사용자: nginx `sub.gijun.net` → `127.0.0.1:19601` 반영
 - [ ] 9. lab-server: Alloy scrape 대상 10개 (lab-server 저장소)
 - [ ] 10. Jenkins `SERVICE=changed`로 한 번, `TAG=<VERSION>`으로 롤백 한 번 돌려 본다
+- [ ] 11. `deploy/docker-compose.yml` 13행의 주석 "Spring 앱 9개"를 10개로 고친다
+- [ ] 12. 홈서버 env 파일(`~/deploy-src/commerce.env`)과 Jenkins Secret file `commerce-server-env`에 `<SVC>_DB_READ` 일곱이 들어 있는지 확인한다. 없으면 조회 API가 primary를 읽는다 (ADR-0010)
 
 ## 확인 기준
 
@@ -26,5 +28,6 @@
 ## 기록
 
 - 단계 3 뒤에 이미지 태그를 커밋 해시에서 루트 `VERSION`으로 바꿨다 (PR #4, ADR-0009). 그 전에 push한 이미지만 해시 태그다.
-- 단계에 없던 일: 조회 API를 읽기 replica로 보냈다 (ADR-0010, PR #14 · #15 · #16). compose와 `deploy/.env.example`에 `<SVC>_DB_READ` 일곱이 생겼다. 비워 두면 primary를 읽는다. 홈서버 env 파일에 넣었는지는 확인하지 않았다.
+- 단계에 없던 일: 조회 API를 읽기 replica로 보냈다 (ADR-0010, PR #14 · #15 · #16). compose와 `deploy/.env.example`에 `<SVC>_DB_READ` 일곱이 생겼다. 비워 두면 primary를 읽는다. 홈서버 env 파일에 넣었는지는 확인하지 못했다 (단계 12).
 - 단계 6의 "이미지 9개"는 그때 적은 수다. compose의 Spring 앱은 10개(플랫폼 3 + 서비스 7)다.
+- 단계 6의 확인으로 M0 DoD 2 · 3을 닫았다. 로컬 `./dev up` 확인은 [M0/01](01-skeleton.md) 단계 8 · 9에 남아 있다.

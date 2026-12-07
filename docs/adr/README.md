@@ -4,7 +4,7 @@
 |---|---|---|---|
 | [0001](0001-inherit-trading-server-skeleton.md) | 스택 · 컨벤션 · 골격은 trading-server를 승계한다 | 골격 · 스택 | Accepted |
 | [0002](0002-discovery-and-config-server.md) | 서비스를 일곱으로 나누고 Eureka · Config Server를 둔다 | 경계 · 플랫폼 | Accepted |
-| [0003](0003-order-saga-and-data-ownership.md) | 재고는 inventory, 주문 상태는 order, 결제 결과는 payment가 갖고 주문은 사가로 흐른다 | 경계 · 사가 | Proposed |
+| [0003](0003-order-saga-and-data-ownership.md) | 재고는 inventory, 주문 상태는 order, 결제 결과는 payment가 갖고 주문은 사가로 흐른다 | 경계 · 사가 | Accepted |
 | [0004](0004-jwt-es256-gateway-verification.md) | 접근 토큰은 user-service가 ES256으로 서명하고 gateway가 공개키로 검증한다 | 인증 | Accepted |
 | [0005](0005-outbox-relay.md) | outbox는 서비스마다 한 줄로 도는 relay가 `id` 순으로 보내고, 실패하면 멈춘다 | 메시징 | Accepted |
 | [0006](0006-api-version-by-header.md) | API 버전은 요청 헤더 `X-API-Version`으로 받고 경로에 넣지 않는다 | API | Accepted |

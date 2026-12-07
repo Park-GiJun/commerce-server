@@ -29,6 +29,7 @@ import com.gijun.commerce.client.web.ui.AdminLayout
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.ChipLink
+import com.gijun.commerce.client.web.ui.DisplayUnconnected
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
 import com.gijun.commerce.client.web.ui.FormError
@@ -129,6 +130,15 @@ private val DisplayField.promotionInputId: String get() = FIELD_PREFIX + name.lo
 
 @Composable
 fun AdminPromotionsSection() {
+    if (!Backend.DEMO_MODE) {
+        DisplayUnconnected(DisplayText.UNCONNECTED_ADMIN_BODY, toProducts = false)
+        return
+    }
+    DemoAdminPromotionsSection()
+}
+
+@Composable
+private fun DemoAdminPromotionsSection() {
     val params = AdminDisplayParams.parse(Router.search)
     val query = AdminDisplayQuery(params.status)
     var version by remember { mutableStateOf(0) }

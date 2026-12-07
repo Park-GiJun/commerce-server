@@ -28,6 +28,7 @@ import com.gijun.commerce.client.web.ui.AdminLayout
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
+import com.gijun.commerce.client.web.ui.DisplayUnconnected
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
 import com.gijun.commerce.client.web.ui.FormError
@@ -67,6 +68,15 @@ private val DisplayField.exhibitionInputId: String get() = if (this == DisplayFi
 
 @Composable
 fun AdminExhibitionsSection() {
+    if (!Backend.DEMO_MODE) {
+        DisplayUnconnected(DisplayText.UNCONNECTED_ADMIN_BODY, toProducts = false)
+        return
+    }
+    DemoAdminExhibitionsSection()
+}
+
+@Composable
+private fun DemoAdminExhibitionsSection() {
     val params = AdminDisplayParams.parse(Router.search)
     val query = AdminDisplayQuery(params.status)
     var version by remember { mutableStateOf(0) }

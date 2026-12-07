@@ -4,6 +4,7 @@ import com.gijun.commerce.client.contract.BucketGranularity
 import com.gijun.commerce.client.contract.DisplayRules
 import com.gijun.commerce.client.contract.DisplayStatus
 import com.gijun.commerce.client.contract.PromotionPlacement
+import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.UnconnectedDisplayApi
 import com.gijun.commerce.client.core.nav.AdminDisplayParams
 import com.gijun.commerce.client.core.nav.AdminSection
@@ -20,7 +21,8 @@ import com.gijun.commerce.client.core.rule.Recommendation
 import com.gijun.commerce.client.core.rule.SalesRanking
 import com.gijun.commerce.client.core.rule.SalesWindow
 import com.gijun.commerce.client.core.state.Load
-import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
+import com.gijun.commerce.client.core.text.GatewayText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -197,9 +199,10 @@ class DisplayTest {
     fun unconnectedBackendSaysSoInEveryArea() =
         runTest {
             val failed = Load.of { UnconnectedDisplayApi.promotions() }
-            assertEquals(DisplayText.NOT_CONNECTED, (failed as Load.Failed).message)
-            assertEquals(DisplayText.NOT_CONNECTED, (Load.of { UnconnectedDisplayApi.realtimeRanking() } as Load.Failed).message)
-            assertEquals(DisplayText.NOT_CONNECTED, (Load.of { UnconnectedDisplayApi.adminExhibitions() } as Load.Failed).message)
+            assertEquals(GatewayText.NOT_CONNECTED, (failed as Load.Failed).message)
+            assertEquals(GatewayCommerceApi.NOT_CONNECTED, (failed.cause as ApiException).code)
+            assertEquals(GatewayText.NOT_CONNECTED, (Load.of { UnconnectedDisplayApi.realtimeRanking() } as Load.Failed).message)
+            assertEquals(GatewayText.NOT_CONNECTED, (Load.of { UnconnectedDisplayApi.adminExhibitions() } as Load.Failed).message)
         }
 
     private companion object {

@@ -11,6 +11,8 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.platform.formatPeriod
 import org.jetbrains.compose.web.dom.A
 import org.jetbrains.compose.web.dom.Div
@@ -24,6 +26,20 @@ import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 
 private const val INTERNAL_PREFIX = "/"
+
+@Composable
+fun DisplayUnconnected(
+    body: String,
+    toProducts: Boolean = true,
+) {
+    Card {
+        Div({ attr("role", "status") }) {
+            StateBlock("plug", DisplayText.UNCONNECTED_TITLE, body) {
+                if (toProducts) Button(ShopText.ALL_PRODUCTS, ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
+            }
+        }
+    }
+}
 
 @Composable
 fun <T> DisplayArea(

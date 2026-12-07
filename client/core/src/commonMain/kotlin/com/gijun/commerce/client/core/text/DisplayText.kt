@@ -37,7 +37,10 @@ object DisplayText {
     const val EXHIBITION_GONE_TITLE = "지금은 볼 수 없는 기획전입니다"
     const val EXHIBITION_GONE_BODY = "기간이 끝났거나 종료된 기획전입니다."
     const val EXHIBITION_LOADING = "기획전을 불러오는 중"
-    const val NOT_CONNECTED = "아직 연결되지 않았습니다"
+    const val UNCONNECTED_TITLE = "전시는 아직 gateway에 연결되지 않았습니다"
+    const val UNCONNECTED_MAIN_BODY = "이벤트 · 기획전 · 순위 · 맞춤상품은 전시 서비스가 연결되면 이 자리에 나옵니다. 지금은 분류와 상품을 둘러볼 수 있습니다"
+    const val UNCONNECTED_EXHIBITION_BODY = "기획전은 전시 서비스가 연결되면 볼 수 있습니다. 지금은 분류와 상품을 둘러볼 수 있습니다"
+    const val UNCONNECTED_ADMIN_BODY = "이벤트와 기획전을 만들고 공개하는 일은 전시 서비스가 연결되면 할 수 있습니다. 더미 모드에서는 지금도 됩니다"
 
     const val ADMIN_PROMOTIONS_SUB = "알림 띠와 배너를 만들고 공개 · 종료합니다. 만든 뒤에는 내용을 고치지 않습니다."
     const val ADMIN_EXHIBITIONS_SUB = "상품을 묶은 기획전을 만들고 공개 · 종료합니다. 만든 뒤에는 내용을 고치지 않습니다."

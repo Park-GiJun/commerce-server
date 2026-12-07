@@ -24,6 +24,7 @@ import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
 import com.gijun.commerce.client.web.ui.DisplayArea
+import com.gijun.commerce.client.web.ui.DisplayUnconnected
 import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.Price
 import com.gijun.commerce.client.web.ui.ProductShelf
@@ -48,6 +49,17 @@ private const val RECOMMENDATION_SIZE = 10
 
 @Composable
 fun MainPage() {
+    if (!Backend.DEMO_MODE) {
+        H1({ classes("sr-only") }) { Text(ShopText.NAME) }
+        DisplayUnconnected(DisplayText.UNCONNECTED_MAIN_BODY)
+        Shortcuts()
+        return
+    }
+    DemoMainPage()
+}
+
+@Composable
+private fun DemoMainPage() {
     val email = Session.email
     var promotionTry by remember { mutableStateOf(0) }
     var exhibitionTry by remember { mutableStateOf(0) }

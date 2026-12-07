@@ -1,5 +1,6 @@
 package com.gijun.commerce.client.core.api
 
+import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
 import com.gijun.commerce.client.core.model.AdminDisplayQuery
 import com.gijun.commerce.client.core.model.AdminExhibition
 import com.gijun.commerce.client.core.model.AdminExhibitionPage
@@ -11,12 +12,10 @@ import com.gijun.commerce.client.core.model.NewPromotion
 import com.gijun.commerce.client.core.model.Promotions
 import com.gijun.commerce.client.core.model.RankedProduct
 import com.gijun.commerce.client.core.model.Recommendations
-import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.GatewayText
 
 object UnconnectedDisplayApi : DisplayApi {
-    const val CODE = "DISPLAY_NOT_CONNECTED"
-
-    private fun unconnected(): Nothing = throw ApiException(CODE, DisplayText.NOT_CONNECTED)
+    private fun unconnected(): Nothing = throw ApiException(GatewayCommerceApi.NOT_CONNECTED, GatewayText.NOT_CONNECTED)
 
     override suspend fun promotions(): Promotions = unconnected()
 

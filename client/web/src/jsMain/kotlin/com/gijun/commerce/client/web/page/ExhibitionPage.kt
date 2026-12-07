@@ -13,6 +13,7 @@ import com.gijun.commerce.client.web.ui.Breadcrumb
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
+import com.gijun.commerce.client.web.ui.DisplayUnconnected
 import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.ProductShelf
@@ -23,6 +24,17 @@ import org.jetbrains.compose.web.dom.Text
 
 @Composable
 fun ExhibitionPage(exhibitionId: String) {
+    if (!Backend.DEMO_MODE) {
+        Breadcrumb(emptyList(), DisplayText.EXHIBITION)
+        PageHeader(DisplayText.EXHIBITION)
+        DisplayUnconnected(DisplayText.UNCONNECTED_EXHIBITION_BODY)
+        return
+    }
+    DemoExhibitionPage(exhibitionId)
+}
+
+@Composable
+private fun DemoExhibitionPage(exhibitionId: String) {
     val load = rememberLoad(exhibitionId) { Backend.display.exhibition(exhibitionId) }
     val gone = ((load as? Load.Failed)?.cause as? ApiException)?.errorCode == ApiErrorCode.EXHIBITION_NOT_FOUND
     if (gone) {

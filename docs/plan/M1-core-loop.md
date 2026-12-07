@@ -66,7 +66,7 @@
 
 - 00 (표): `shipping`에 `shipment_line`(PK (`shipment_id`, `line_no`), (`shipment_id`, `product_id`) UNIQUE, `quantity > 0`, `image_url` nullable)과 `tracking_no`의 형식 CHECK(`^[A-Z0-9-]{1,30}$`)를 넣는다. `catalog`에 새 마이그레이션으로 `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자의 `char_length` CHECK를 더한다 (적용한 V 파일은 고치지 않는다. `category.name`의 칸은 `VARCHAR(50)` 그대로 두고 CHECK로 좁힌다). 왕복 테스트 `ShipmentLineTableTest`.
 - 01 (계약): `OrderPaidV1.lines[]`의 줄에 `productName` · `imageUrl`(nullable)을 더하고 스냅샷을 고친다. `OrderPlacedV1.lines[]`(`OrderLineItem`)는 그대로다. 두 페이로드의 줄 타입이 갈린다.
-- 03 (catalog): `CategoryName`(trim 뒤 1~30자) · `ProductName`(trim 뒤 1~100자) · `ProductDescription`(0~1,000자)을 `domain/<agg>/vo`에 둔다. 어긋나면 400 `INVALID_REQUEST`.
+- 03 (catalog): `CategoryName`(trim 뒤 1~30자) · `ProductName`(trim 뒤 1~100자) · `ProductDescription`(trim 뒤 0~1,000자)을 `domain/<agg>/vo`에 둔다. 어긋나면 400 `INVALID_REQUEST`.
 - 03 (inventory): `GET /api/admin/inventory?productIds=`를 `StockItemAdminQueryWebAdapter`에 더한다. 1~50개, 중복은 한 번, `product_id` 오름차순, 재고 행이 없는 상품은 싣지 않는다. 틀린 값은 400 `INVALID_REQUEST`. `query { }`로 읽는다.
 - 06 (order): `order.order.paid.v1`을 낼 때 `order_line`의 상품 이름 · 대표 이미지를 `lines[]`에 싣는다.
 - 07 (shipping): `order.paid`를 받아 `shipment`와 `shipment_line`을 한 트랜잭션에 만든다. 같은 이벤트를 두 번 넣어도 줄 수가 그대로다. 출고가 `TrackingNo`(`domain/shipment/vo`)로 송장 번호를 검증한다. `GET /api/admin/shipments`가 행마다 `lines[]`를 주고, `status=READY`이면 `created_at` 오름차순, 그 밖에는 내림차순이다. 두 방향의 keyset 페이지를 진짜 PostgreSQL로 테스트한다.

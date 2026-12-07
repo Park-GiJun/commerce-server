@@ -10,15 +10,38 @@ object Router {
     var route by mutableStateOf(current())
         private set
 
+    var search by mutableStateOf(window.location.search)
+        private set
+
+    private var afterLogin: String? = null
+
     fun start() {
-        window.addEventListener("popstate", { route = current() })
+        window.addEventListener("popstate", { sync() })
     }
 
     fun go(url: String) {
-        if (url == window.location.pathname) return
+        if (url == here()) return
         window.history.pushState(null, "", url)
-        route = current()
+        sync()
         window.scrollTo(0.0, 0.0)
+    }
+
+    fun goLogin() {
+        if (window.location.pathname != Route.LOGIN_URL) afterLogin = here()
+        go(Route.LOGIN_URL)
+    }
+
+    fun leaveLogin() {
+        val next = afterLogin ?: Route.PRODUCTS_URL
+        afterLogin = null
+        go(next)
+    }
+
+    private fun here(): String = window.location.pathname + window.location.search
+
+    private fun sync() {
+        route = current()
+        search = window.location.search
     }
 
     private fun current(): Route = Route.parse(window.location.pathname)

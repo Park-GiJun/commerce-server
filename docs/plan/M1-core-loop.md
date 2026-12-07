@@ -10,6 +10,7 @@
 
 - [ ] 분류(대 → 중 → 소) 생성 → 소분류에 상품 등록 · 공개 → 입고 → 담기 → 주문 → `AWAITING_PAYMENT` → 결제 승인 → `PAID` → 출고 → `DELIVERED`가 gateway 경유로 한 바퀴 돈다.
 - [ ] 비활성 분류 · 대 · 중분류에는 상품을 등록 · 공개할 수 없고, 대 · 중분류로 조회하면 아래 소분류의 공개 상품이 모두 나온다 (F001 §2 · §5.2).
+- [ ] 상품 목록이 검색어 · 정렬 · 커서 페이지로 돌고 페이지 사이에 행이 겹치거나 빠지지 않는다. 대표 이미지가 상품 → 사본 → 장바구니 · 주문 줄까지 간다 (F001 §5.2 "상품 찾기" · §7).
 - [ ] 재고가 모자란 주문은 `REJECTED`이고 재고 · 장바구니가 그대로다.
 - [ ] 재고가 잡힌 주문의 줄은 장바구니에서 비워지고, 접수 뒤에 다시 담거나 수량을 바꾼 줄은 남는다 (두 서비스의 시계 차이 밖에서, F001 §8.2).
 - [ ] 결제 거절 뒤 다시 결제해 승인된다. 같은 주문에 승인은 하나뿐이다.
@@ -27,8 +28,8 @@
 | 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog는 `product` · `category`) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입(`UserId`도 UUID 형식), 페이로드 11개(`order.confirmed`에 `placedAt`), `EventIds` | contracts |
 | 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일), `GET /api/users/me`. 가입 이메일 중복 409, 로그인 실패 401 | user |
-| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수) · 공개 · 분류 필터, 재고 행 · 입고 · 재고 조회. 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
-| 04 | M1/04-cart-order.md | 상품 사본, 장바구니(`updated_at`, 공개되지 않은 상품 담기 404), 주문 접수(접수 시각 → 장바구니 조회, 금액 상한 초과 422), 주문 조회 | cart · order |
+| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수, `imageUrl` 선택) · 공개 · 상품 찾기(분류 · 검색어 · 정렬 · 커서 페이지, F001 §5.2), 재고 행 · 입고 · 재고 조회. 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
+| 04 | M1/04-cart-order.md | 상품 사본(`image_url` 포함), 주문 줄의 `image_url`, 장바구니(`updated_at`, 공개되지 않은 상품 담기 404), 주문 접수(접수 시각 → 장바구니 조회, 금액 상한 초과 422), 주문 조회 | cart · order |
 | 05 | M1/05-reservation.md | 재고 예약 · 거절(`UNKNOWN_PRODUCT` · `OUT_OF_STOCK`의 `shortages[]`), `AWAITING_PAYMENT` · `REJECTED`, `order.confirmed` 뒤 접수 시각으로 거른 장바구니 비우기 | inventory · order · cart |
 | 06 | M1/06-payment.md | 결제 대상, 모의 PG, 결제 API · 결제 조회, `PAID`, `payment.declined` → `order_event`(`PAYMENT_DECLINED`), 재고 확정 | payment · order · inventory |
 | 07 | M1/07-shipping.md | 배송 생성 · 출고 · 완료 · 배송 조회, `SHIPPED` · `DELIVERED`, `delivered`가 `shipped`보다 먼저 올 때의 재시도 (F001 §7). 아래 "07의 공통 오류 처리 할 일" | shipping · order |
@@ -43,6 +44,13 @@
 - `config-repo/api-gateway.yml`: catalog 라우트의 `Path`에 `/api/categories/**` · `/api/admin/categories/**`를 더한다. 지금은 `/api/products/**` · `/api/admin/products/**`뿐이다.
 - 첫 리스너(`inventory`의 `product.published`)를 만들 때 envelope 역직렬화 실패가 바로 DLT로 가게 한다 (F001 §7 DLT). 지금 `libs/shared`의 오류 처리는 `NonRetryableRecordException`만 재시도에서 빼고, `ContractJson.readEnvelope`의 Jackson 예외는 5번 재시도한 뒤 DLT로 간다. 읽기 실패를 `ContractViolationException`으로 감싼다.
 - `CategoryAdminCommandWebAdapter`의 경로는 `/api/admin/categories`다 (F001 §6 관리자 API 표). `Admin` 어댑터의 경로는 `/api/admin`으로 시작해야 하고 `CatalogArchitectureTest`가 이것을 본다.
+
+**상품 이미지 · 검색 · 정렬의 백엔드 할 일** (F001 §2 · §3 · §5.2 · §5.4 · §5.5 · §6 · §7. 코드가 문서를 따라와야 하는 것)
+
+- 00 (표): `catalog`의 `product`에 `image_url`과 "상품 찾기" 인덱스 둘을 새 마이그레이션으로 더한다. `cart` · `order`의 `product_copy`와 `order_line`에 `image_url`을 넣는다. Exposed 표 정의와 왕복 테스트를 맞춘다.
+- 01 (계약): `libs/contracts/vo`에 `ImageUrl`, `ProductPublishedV1`에 `imageUrl`(nullable)과 스냅샷. 필드가 없는 레코드를 `null`로 읽는 테스트.
+- 03 (catalog): 상품 등록이 `imageUrl`을 받는다. `GET /api/products`가 `q` · `sort` · `size` · `cursor`를 받아 `items[]` · `nextCursor`를 준다. `ProductSort`는 `domain/product/enums`, 틀린 값은 400 `INVALID_REQUEST`. keyset 페이지와 `ILIKE` 이스케이프를 진짜 PostgreSQL로 테스트한다.
+- 04 (cart · order): 사본 upsert가 `imageUrl`을 받고, 장바구니 조회 · 주문 줄 · 주문 조회가 `imageUrl`을 준다.
 
 **07의 공통 오류 처리 할 일**
 

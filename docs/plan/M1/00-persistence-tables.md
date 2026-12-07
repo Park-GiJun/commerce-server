@@ -22,6 +22,10 @@
 - [ ] 6. payment: `payable_order` · `payment`
 - [ ] 7. shipping: `shipment` · `shipment_event`. `shipment_event.event_type`의 값 목록을 정해 F001 §5.7에 적는다
 
+## F001이 바뀌어 더해진 일
+
+- [ ] 8. 대표 이미지 · 상품 찾기 (F001 §5.2 · §5.4 · §5.5): `catalog`의 `product.image_url`과 인덱스 `(published_at DESC, product_id DESC)` · `(price, product_id)`(둘 다 `WHERE status = 'PUBLISHED'`)를 새 마이그레이션으로 더한다. 이미 적용한 V 파일은 고치지 않는다. `cart` · `order`의 `product_copy.image_url`, `order_line.image_url`도 넣는다
+
 ## 기록
 
 ### 1. catalog (2026-12-04)

@@ -19,6 +19,8 @@
 | 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3). 상품은 등록 때 활성 소분류 하나에 붙고, M1에서는 분류를 바꾸지 않는다 (상품 수정은 M2) |
 | 분류 | 대분류 · 중분류 · 소분류 세 단계의 나무다. 관리자가 만들고, 이름을 바꾸고, 비활성화한다. 지우지 않는다. 상품은 **활성 소분류에만** 등록 · 공개된다. 대 · 중분류로 조회하면 그 아래 소분류의 상품이 모두 나온다 |
 | 분류 비활성화 | 아래 분류가 모두 비활성일 때만 된다 (아래에서 위로). 이미 공개된 상품은 분류가 비활성이 돼도 판매 상태가 그대로다 (판매 중지는 M2). 공개 조회의 분류 목록 · 분류 필터에서 비활성 분류는 없는 것과 같다 |
+| 상품 이미지 | 상품마다 대표 이미지가 많아야 하나다. 관리자가 등록 때 이미지의 주소(URL)를 넣고, 넣지 않을 수 있다. 파일을 올려 받거나 보관하지 않는다 (§11). M1에는 바꾸는 API가 없다 (상품 수정은 M2) |
+| 상품 찾기 | 공개된 상품을 분류 · 검색어 · 정렬로 찾는다. 검색어는 상품명의 부분 일치이고 분류와 함께 쓸 수 있다. 정렬은 최신순(기본) · 낮은 가격순 · 높은 가격순이다. 목록은 페이지로 끊어 준다 (§5.2 "상품 찾기") |
 | 가격 | 원(KRW) 정수. 공개 때 정한 값이고 M1에는 바꾸는 API가 없다 (가격 변경은 M2) |
 | 재고 | 상품마다 `inventory`가 가진다. 공개되면 0으로 생기고, 관리자가 입고해 늘린다 |
 | 장바구니 | 회원마다 하나. 상품당 한 줄, 수량 1~99, 20줄 이하. 공개된 상품만 담는다. 주문의 재고가 잡히면 주문한 줄 가운데 접수 뒤 바뀌지 않은 것이 비워지고, 거절된 주문은 장바구니가 그대로 남는다 (§8.2) |
@@ -55,6 +57,11 @@
 | 소분류 | `category` (`depth = 3`) | 중분류 아래의 분류. 상품이 붙는 유일한 단계다. 아래 분류가 없다 |
 | 상위 분류 | `parent` (`parent_id`) | 바로 위 단계의 분류. 깊이가 자기보다 하나 작다 |
 | 비활성화 | `deactivate` | `ACTIVE` → `INACTIVE`. 새 상품을 받지 않고 공개 조회에서 빠진다. 되돌리지 않는다 (M1) |
+| 대표 이미지 | `image_url` (`imageUrl`) | 상품을 보여 줄 이미지 한 장의 주소. 없을 수 있다. `catalog`가 소유하고 사본 · 주문 줄에 퍼진다 |
+| 검색어 | `q` | 상품 목록을 상품명으로 좁히는 글자. 부분 일치다 (§5.2) |
+| 정렬 | `sort` (`ProductSort`) | 상품 목록의 순서. `LATEST` · `PRICE_ASC` · `PRICE_DESC` |
+| 커서 | `cursor` (`nextCursor`) | 목록의 다음 페이지가 시작하는 자리를 가리키는 값. 서버가 만들고 클라이언트는 뜻을 풀지 않고 그대로 돌려보낸다 |
+| 페이지 크기 | `size` | 한 번에 받는 목록의 행 수 |
 | 사본 | `product_copy` | 다른 서비스가 이벤트로 받아 둔 상품 값. 원본을 고치지 않는다 |
 | 멱등 키 | `Idempotency-Key` (`idempotency_key`) | 같은 쓰기 요청의 재시도를 한 번으로 묶는 값. 클라이언트가 헤더로 보낸다 (§6) |
 | 재고 | `stock_item` | 상품 하나의 수량. `available_quantity` + `reserved_quantity` |
@@ -91,7 +98,7 @@
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7).
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -100,6 +107,7 @@
 | `OrderId` | `String` (UUID) | UUID 형식 |
 | `PaymentId` | `String` (UUID) | UUID 형식 |
 | `ShipmentId` | `String` (UUID) | UUID 형식 |
+| `ImageUrl` | `String` | `http://` · `https://`로 시작하는 절대 URL 또는 `/`로 시작하는 경로. 1~2,048자, 공백 · 제어 문자 없음 |
 | `Money` | `Long` (원) | `>= 0`, 덧셈 · 곱셈은 `Math.*Exact` |
 | `Quantity` | `Long` (개) | `>= 0` |
 | `OrderLineItem` | `ProductId` · `Quantity` | 수량 `> 0` |
@@ -110,7 +118,7 @@
 | 서비스 | 소유하는 값 (이 서비스만 바꾼다) | 받아 두는 사본 | 하지 않는 일 |
 |---|---|---|---|
 | `user` | 회원, 비밀번호 해시, 역할, 토큰 발급 | - | 토큰 검증 (gateway가 한다) |
-| `catalog` | 상품(이름 · 설명 · 가격 · 상태 · 분류), 분류(이름 · 깊이 · 상위 분류 · 상태) | - | 재고 · 가격 계산 |
+| `catalog` | 상품(이름 · 설명 · 가격 · 상태 · 분류 · 대표 이미지), 분류(이름 · 깊이 · 상위 분류 · 상태) | - | 재고 · 가격 계산 |
 | `inventory` | 재고 수량, 재고 원장, 주문별 예약 | - | 주문 상태 판단, 가격 |
 | `cart` | 장바구니 줄 | 상품 사본(표시 · 담기 검증) | 주문 만들기 |
 | `order` | 주문 · 주문 줄 · 상태, 금액 계산, 결제 시한 · 만료 | 상품 사본(주문 검증 · 가격 고정) | 재고 수량, 결제 승인 |
@@ -141,11 +149,12 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
 | `category` | `category_id`, `parent_id`, `parent_depth`, `depth`, `name`, `status`, `created_at`, `deactivated_at` | PK `category_id`. `depth` 1~3. 상위 분류와 깊이의 짝을 CHECK + 복합 FK로. 같은 상위 분류 아래 `name` UNIQUE. 상태 `ACTIVE` → `INACTIVE`. `INACTIVE`이면 `deactivated_at` NOT NULL |
-| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `status`, `created_at`, `published_at` | PK `product_id`. `price > 0`. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
+| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `image_url`, `status`, `created_at`, `published_at` | PK `product_id`. `price > 0`. `image_url`은 NULL이거나 1~2,048자. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
 
 - `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
 - 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 그대로 퍼진다 (`inventory`는 이름을 갖지 않는다).
+- 대표 이미지(`image_url`)는 `ImageUrl`로 검증한 값이거나 NULL이다. `catalog`는 그 주소의 이미지를 읽거나 확인하지 않는다. 이름처럼 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 퍼진다.
 
 **분류의 깊이를 DB가 지키는 방법**
 
@@ -183,6 +192,30 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 - 공개 조회에서는 c3부터 X까지 지나는 분류가 모두 `ACTIVE`인 경우만 센다. 비활성화가 아래에서 위로만 되므로 실제로는 c3가 `ACTIVE`인지만 보면 된다.
 - 인덱스: `category (parent_id)`, `product (category_id) WHERE status = 'PUBLISHED'`.
 
+**상품 찾기 (검색 · 정렬 · 페이지)**
+
+공개 상품 목록(`GET /api/products`)은 분류 · 검색어 · 정렬을 함께 받는다. 조건은 모두 AND다.
+
+| 쿼리 | 값 | 없으면 | 규칙 |
+|---|---|---|---|
+| `categoryId` | 분류 ID | 전체 | 위 "분류로 상품 찾기" |
+| `q` | 검색어 | 좁히지 않는다 | 앞뒤 공백을 지운 뒤 1~50자. 지운 뒤 비면 없는 것과 같다. 상품명에 그 글자가 이어서 들어 있으면 맞는다 (대소문자를 가리지 않는다). 띄어쓰기로 나누지 않고 설명은 보지 않는다 |
+| `sort` | `LATEST` · `PRICE_ASC` · `PRICE_DESC` | `LATEST` | 아래 표 |
+| `size` | 1~50 | 20 | 한 페이지의 행 수 |
+| `cursor` | 앞 응답의 `nextCursor` | 첫 페이지 | 같은 `categoryId` · `q` · `sort`와 함께 보낸다 |
+
+| `sort` | 순서 | 동률일 때 |
+|---|---|---|
+| `LATEST` | `published_at` 내림차순 | `product_id` 내림차순 |
+| `PRICE_ASC` | `price` 오름차순 | `product_id` 오름차순 |
+| `PRICE_DESC` | `price` 내림차순 | `product_id` 오름차순 |
+
+- 검색은 `name ILIKE '%' || q || '%'`다. `q` 안의 `%` · `_` · `\`는 글자 그대로 찾도록 이스케이프한다. 검색용 인덱스는 두지 않는다 (전문 검색은 하지 않는다, §11).
+- 페이지는 keyset이다. `OFFSET`을 쓰지 않는다. 커서는 마지막 행의 (정렬 값, `product_id`)를 담은 불투명 문자열이고, 다음 페이지는 그 짝보다 뒤인 행부터다. `size + 1`행을 읽어 한 행이 남으면 `nextCursor`를 주고, 남지 않으면 `nextCursor`가 없다 (마지막 페이지).
+- 정렬 값과 `product_id`의 짝은 상품마다 다르고 M1에서 바뀌지 않으므로(가격 변경 · 재공개가 없다) 페이지 사이에 행이 겹치거나 빠지지 않는다. 그 사이 새로 공개된 상품은 `LATEST`의 첫 페이지 쪽에 들어가 뒤 페이지에는 나오지 않는다.
+- 값이 틀린 `sort` · `size` · `q`(51자 이상) · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
+- 인덱스: `product (published_at DESC, product_id DESC) WHERE status = 'PUBLISHED'`, `product (price, product_id) WHERE status = 'PUBLISHED'`.
+
 ### 5.3 `commerce_inventory`
 
 | 표 | 주요 컬럼 | 불변식 |
@@ -211,7 +244,7 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
 | `cart_line` | `user_id`, `product_id`, `quantity`, `added_at`, `updated_at` | PK (`user_id`, `product_id`). `quantity` 1~99. 회원당 20줄 이하 |
-| `product_copy` | `product_id`, `name`, `price`, `published_at` | `catalog.product.published.v1` 사본 |
+| `product_copy` | `product_id`, `name`, `price`, `image_url`, `published_at` | `catalog.product.published.v1` 사본. `image_url`은 NULL일 수 있다 |
 
 - `updated_at`은 줄을 만들거나 수량을 정할 때마다(`PUT`) `cart`의 `Clock`으로 적는다. 같은 수량으로 다시 담아도 바뀐다. 주문 뒤 장바구니를 비울 때 이 값을 접수 시각과 비교한다 (§8.2).
 - 사본이 없는 상품(공개되지 않았거나 사본이 아직 오지 않았다)을 담으면 404다 (§6).
@@ -222,9 +255,9 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
 | `orders` | `order_id`, `user_id`, `status`, `items_amount`, `shipping_fee`, `total_amount`, `recipient_name`, `recipient_phone`, `address`, `idempotency_key`, `payment_deadline`, `reject_reason`, `cancel_reason`, `placed_at` | PK `order_id`. (`user_id`, `idempotency_key`) UNIQUE. `total_amount = items_amount + shipping_fee`. 상태와 사유 · 시한의 짝을 CHECK로 |
-| `order_line` | `order_id`, `line_no`, `product_id`, `product_name`, `unit_price`, `quantity`, `line_amount` | PK (`order_id`, `line_no`). `line_amount = unit_price × quantity`. (`order_id`, `product_id`) UNIQUE |
+| `order_line` | `order_id`, `line_no`, `product_id`, `product_name`, `image_url`, `unit_price`, `quantity`, `line_amount` | PK (`order_id`, `line_no`). `line_amount = unit_price × quantity`. (`order_id`, `product_id`) UNIQUE. `product_name` · `image_url`은 접수 때 사본의 값이고 그 뒤 바뀌지 않는다. `image_url`은 NULL일 수 있다 |
 | `order_event` | `order_id`, `seq`, `event_type`, `detail`, `occurred_at` | append-only. PK (`order_id`, `seq`) |
-| `product_copy` | `product_id`, `name`, `price`, `published_at` | `catalog.product.published.v1` 사본 |
+| `product_copy` | `product_id`, `name`, `price`, `image_url`, `published_at` | `catalog.product.published.v1` 사본. `image_url`은 NULL일 수 있다 |
 
 **주문 상태**
 
@@ -285,13 +318,14 @@ stateDiagram-v2
 | `POST /api/auth/signup` | user | 없음 | `AuthCommandWebAdapter` | 201 `userId` |
 | `POST /api/auth/login` | user | 없음 | `AuthCommandWebAdapter` | 200 `accessToken` |
 | `GET /api/users/me` | user | 회원 | `UserQueryWebAdapter` | 200 |
-| `GET /api/products?categoryId=` · `GET /api/products/{productId}` | catalog | 없음 | `ProductQueryWebAdapter` | 200 (`PUBLISHED`만). `categoryId`를 주면 그 아래 활성 소분류의 상품까지. 응답에 `categoryId` |
+| `GET /api/products?categoryId=&q=&sort=&size=&cursor=` | catalog | 없음 | `ProductQueryWebAdapter` | 200 `items[]` · `nextCursor` (`PUBLISHED`만). `categoryId`를 주면 그 아래 활성 소분류의 상품까지. 검색 · 정렬 · 페이지는 §5.2 "상품 찾기". 행에 `categoryId` · `imageUrl` |
+| `GET /api/products/{productId}` | catalog | 없음 | `ProductQueryWebAdapter` | 200 (`PUBLISHED`만). 응답에 `categoryId` · `imageUrl` |
 | `GET /api/categories` | catalog | 없음 | `CategoryQueryWebAdapter` | 200 활성 분류의 나무 |
-| `GET /api/carts/me` | cart | 회원 | `CartQueryWebAdapter` | 200 줄 · 사본 가격 합 |
+| `GET /api/carts/me` | cart | 회원 | `CartQueryWebAdapter` | 200 줄(사본의 이름 · 가격 · `imageUrl`) · 사본 가격 합 |
 | `PUT /api/carts/me/lines/{productId}` | cart | 회원 | `CartCommandWebAdapter` | 200 (수량을 정한다) |
 | `DELETE /api/carts/me/lines/{productId}` | cart | 회원 | `CartCommandWebAdapter` | 204 |
 | `POST /api/orders` (`Idempotency-Key`) | order | 회원 | `OrderCommandWebAdapter` | 202 `orderId` · `PENDING` |
-| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | order | 회원 | `OrderQueryWebAdapter` | 200 (자기 주문만) |
+| `GET /api/orders?status=&cursor=` · `GET /api/orders/{orderId}` | order | 회원 | `OrderQueryWebAdapter` | 200 (자기 주문만). 주문 줄에 `imageUrl` |
 | `POST /api/orders/{orderId}/cancel` | order | 회원 | `OrderCommandWebAdapter` | 200 `CANCELLED` |
 | `POST /api/payments` (`Idempotency-Key`) | payment | 회원 | `PaymentCommandWebAdapter` | 200 `APPROVED` · `DECLINED` |
 | `GET /api/payments?orderId=` | payment | 회원 | `PaymentQueryWebAdapter` | 200 |
@@ -305,7 +339,7 @@ stateDiagram-v2
 | `PATCH /api/admin/categories/{categoryId}` | catalog | `CategoryAdminCommandWebAdapter` | 200 (이름을 바꾼다) |
 | `POST /api/admin/categories/{categoryId}/deactivate` | catalog | `CategoryAdminCommandWebAdapter` | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
 | `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
-| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류) |
+| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. `imageUrl`은 선택) |
 | `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
 | `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약 |
@@ -322,7 +356,7 @@ stateDiagram-v2
 
 | HTTP | 코드 예 | 언제 |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 |
+| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값. 상품 목록의 틀린 `sort` · `size` · `q` · `cursor`도 여기다 (§5.2) |
 | 400 · 404 · 405 … | HTTP status 이름 (`BAD_REQUEST` · `NOT_FOUND` · `METHOD_NOT_ALLOWED` …) | 프레임워크가 낸 오류: 필수 헤더 누락, 읽을 수 없는 본문, 지원하지 않는 `X-API-Version`(ADR-0006), 없는 경로 · 메서드 |
 | 401 | - | 토큰 없음 · 만료 (gateway). 로그인 실패는 아래 표 |
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
@@ -385,7 +419,7 @@ stateDiagram-v2
 
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
-| `commerce.catalog.product.published.v1` | 3 | catalog | inventory, cart, order | `productId` | `product-published:<productId>` | `productId`, `name`, `price`, `publishedAt` |
+| `commerce.catalog.product.published.v1` | 3 | catalog | inventory, cart, order | `productId` | `product-published:<productId>` | `productId`, `name`, `price`, `imageUrl`(없으면 `null`), `publishedAt` |
 | `commerce.order.order.placed.v1` | 6 | order | inventory | `orderId` | `order-placed:<orderId>` | `orderId`, `userId`, `lines[]`(`productId`, `quantity`) |
 | `commerce.inventory.reservation.reserved.v1` | 6 | inventory | order | `orderId` | `reservation-reserved:<orderId>` | `orderId`, `reservedAt` |
 | `commerce.inventory.reservation.rejected.v1` | 6 | inventory | order | `orderId` | `reservation-rejected:<orderId>` | `orderId`, `reason`(`OUT_OF_STOCK` · `UNKNOWN_PRODUCT`), `shortages[]`(`productId`, `requested`, `available`). 담는 줄은 §8.2 |
@@ -435,6 +469,8 @@ stateDiagram-v2
 
 분류는 `catalog` 안의 값이라 이벤트에 싣지 않는다. `catalog.product.published.v1`에 `categoryId`가 없다. `inventory` · `cart` · `order`는 분류를 몰라도 된다. 분류로 무언가를 하는 소비자가 생기면 그때 필드를 더한다.
 
+대표 이미지는 싣는다. `cart`와 `order`가 장바구니 · 주문 줄을 보여 줄 때 `catalog`에 묻지 않고 사본의 `imageUrl`을 쓴다. `inventory`는 이 필드를 읽지 않는다. 필드가 없는 레코드는 `null`로 읽는다.
+
 필드는 추가만 한다. 삭제 · 의미 변경은 `v{N+1}` 토픽이다. enum 값을 더하는 것은 하위 호환이 아니다. 소비자를 먼저 배포한다.
 
 **DLT.** 소비하는 토픽마다 `{topic}.DLT`를 원본과 같은 파티션 수로 둔다.
@@ -466,7 +502,7 @@ sequenceDiagram
   CA-)CT: catalog.product.published.v1
   CA-)OR: catalog.product.published.v1
   IN->>IN: stock_item(0, 0) + processed_event
-  CT->>CT: product_copy upsert + processed_event
+  CT->>CT: product_copy(이름 · 가격 · 이미지) upsert + processed_event
   OR->>OR: product_copy upsert + processed_event
   A->>IN: POST /api/admin/inventory/{id}/receipts
   IN->>IN: available += q + stock_event(RECEIVE) (한 트랜잭션)
@@ -520,7 +556,7 @@ sequenceDiagram
 1. 같은 (회원, `Idempotency-Key`)가 있으면 §6의 멱등 규칙대로 그 주문 또는 422를 돌려준다.
 2. 접수 시각(`placed_at`)을 `Clock`에서 잡는다. 장바구니를 읽기 전에 잡아야, 읽은 뒤에 바뀐 장바구니 줄의 `updated_at`이 접수 시각보다 뒤가 된다 (두 서비스의 시계가 같을 때).
 3. `cart`에서 장바구니를 읽는다 (timeout 명시). 실패하면 503 `CART_UNAVAILABLE`, 비었으면 422 `CART_EMPTY`.
-4. 줄마다 `order`의 상품 사본을 찾는다. 사본이 없으면 422 `PRODUCT_NOT_ORDERABLE`. 단가는 사본의 가격이다 (장바구니의 가격이 아니다).
+4. 줄마다 `order`의 상품 사본을 찾는다. 사본이 없으면 422 `PRODUCT_NOT_ORDERABLE`. 단가는 사본의 가격이다 (장바구니의 가격이 아니다). 상품명과 대표 이미지도 사본의 값을 주문 줄에 적는다.
 5. 순수 함수가 줄 금액 · 상품 금액 · 배송비 · 결제 금액을 계산한다. 계산이 넘치거나 결제 금액이 주문 금액 상한을 넘으면 422다 (§2).
 6. `orders`(`PENDING`) · `order_line` · `order_event`(`PLACED`) · outbox(`order.order.placed.v1`)를 한 트랜잭션에 쓴다.
 
@@ -627,6 +663,8 @@ sequenceDiagram
 - 실제 개인정보. 배송지는 임의 값이다.
 - 다중 통화 · 세금 · 수수료 · 포인트.
 - 판매자가 여럿인 오픈마켓. 판매자는 관리자 하나다.
+- 상품 이미지 업로드 · 보관 · 크기 변환. 이미지는 주소(URL) 하나만 받고 상품당 한 장이다.
+- 전문 검색(형태소 분석 · 오타 보정 · 설명 검색 · 관련도 순)과 인기순 · 추천순 정렬. 검색은 상품명 부분 일치, 정렬은 최신 · 가격뿐이다.
 
 ## 12. M2로 미룬 것
 

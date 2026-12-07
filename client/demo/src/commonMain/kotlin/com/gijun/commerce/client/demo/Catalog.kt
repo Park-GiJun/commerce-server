@@ -89,10 +89,12 @@ internal fun DemoState.createProduct(
     name: String,
     description: String,
     price: Long,
+    imageUrl: String?,
     now: Long,
 ): Change<ProductRecord> {
     val clean = cleanName(name)
     if (price <= 0) fail(ApiErrorCode.INVALID_REQUEST)
+    if (imageUrl != null && !CommerceRules.isImageUrl(imageUrl)) fail(ApiErrorCode.INVALID_REQUEST)
     requireActiveLeaf(findCategory(categoryId))
     val seq = productSeq + 1
     val created =
@@ -104,6 +106,7 @@ internal fun DemoState.createProduct(
             price = price,
             status = ProductStatus.DRAFT,
             createdAt = now,
+            imageUrl = imageUrl,
         )
     return Change(copy(productSeq = seq, products = products + created), created)
 }

@@ -20,6 +20,8 @@ data class OrderAmounts(
         fun shippingFee(itemsAmount: Long): Long =
             if (itemsAmount >= CommerceRules.FREE_SHIPPING_THRESHOLD) 0L else CommerceRules.SHIPPING_FEE
 
+        fun untilFreeShipping(itemsAmount: Long): Long = maxOf(CommerceRules.FREE_SHIPPING_THRESHOLD - itemsAmount, 0L)
+
         fun of(lineAmounts: List<Long>): OrderAmounts {
             val items = lineAmounts.fold(0L) { sum, amount -> ExactMath.add(sum, amount) }
             val fee = shippingFee(items)

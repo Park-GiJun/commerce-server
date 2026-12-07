@@ -1,7 +1,10 @@
 package com.gijun.commerce.client.demo
 
 import com.gijun.commerce.client.contract.ApiErrorCode
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.api.ApiException
+import com.gijun.commerce.client.core.model.Product
+import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.platform.InMemoryKeyValueStore
 import kotlin.test.assertEquals
@@ -77,4 +80,15 @@ internal suspend fun assertStatusError(
 ) {
     val error = assertFailsWith<ApiException> { block() }
     assertEquals(status, error.httpStatus, error.code)
+}
+
+internal suspend fun DemoCommerceApi.allProducts(categoryId: String? = null): List<Product> {
+    val found = mutableListOf<Product>()
+    var cursor: String? = null
+    do {
+        val page = products(ProductQuery(categoryId = categoryId, size = CommerceRules.PRODUCT_PAGE_SIZE_MAX, cursor = cursor))
+        found += page.items
+        cursor = page.nextCursor
+    } while (cursor != null)
+    return found.sortedBy { it.productId }
 }

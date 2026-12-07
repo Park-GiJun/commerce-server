@@ -13,7 +13,7 @@ enum class ThemeMode(
     ;
 
     companion object {
-        val DEFAULT = DARK
+        val DEFAULT = LIGHT
 
         fun of(stored: String?): ThemeMode? = entries.firstOrNull { it.stored == stored }
     }

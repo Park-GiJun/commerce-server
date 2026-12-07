@@ -1,8 +1,0 @@
-:root:root {
-  --ds-color-brand-solid: var(--cm-accent);
-  --ds-color-brand-solid-hover: var(--cm-accent-hover);
-  --ds-color-brand-on-solid: var(--cm-on-accent);
-  --ds-color-brand-soft: var(--cm-accent-soft);
-  --ds-color-brand-soft-text: var(--cm-accent-soft-text);
-  --ds-color-brand-indicator: var(--cm-accent);
-}

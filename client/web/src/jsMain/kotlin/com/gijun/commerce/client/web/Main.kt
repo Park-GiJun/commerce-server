@@ -31,13 +31,14 @@ private fun Page(route: Route) {
         PageHeader("로그인이 필요합니다")
         Card {
             StateBlock("lock", "로그인한 뒤에 볼 수 있습니다", "장바구니와 주문 내역은 내 것만 보입니다.") {
-                Button("로그인", ButtonVariant.Primary, icon = "log-in") { Router.go(Route.LOGIN_URL) }
+                Button("로그인", ButtonVariant.Primary, icon = "log-in") { Router.goLogin() }
             }
         }
         return
     }
     when (route) {
-        Route.Products -> ProductsPage()
+        Route.Products -> ProductsPage(null)
+        is Route.Category -> ProductsPage(route.categoryId)
         is Route.Product -> ProductPage(route.productId)
         Route.Cart -> CartPage()
         Route.Orders -> OrdersPage()

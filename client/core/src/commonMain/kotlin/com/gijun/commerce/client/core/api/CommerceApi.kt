@@ -8,6 +8,8 @@ import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.PlacedOrder
 import com.gijun.commerce.client.core.model.Product
+import com.gijun.commerce.client.core.model.ProductPage
+import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
@@ -39,7 +41,7 @@ class ApiException(
 interface CommerceApi {
     suspend fun categories(): List<Category>
 
-    suspend fun products(categoryId: String? = null): List<Product>
+    suspend fun products(query: ProductQuery = ProductQuery()): ProductPage
 
     suspend fun product(productId: String): Product
 
@@ -92,6 +94,7 @@ interface CommerceApi {
         name: String,
         description: String,
         price: Long,
+        imageUrl: String? = null,
     ): Product
 
     suspend fun publishProduct(productId: String): Product

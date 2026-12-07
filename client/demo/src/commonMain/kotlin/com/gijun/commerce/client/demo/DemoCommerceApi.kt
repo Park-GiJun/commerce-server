@@ -12,6 +12,8 @@ import com.gijun.commerce.client.core.model.OrderLine
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.PlacedOrder
 import com.gijun.commerce.client.core.model.Product
+import com.gijun.commerce.client.core.model.ProductPage
+import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
@@ -33,8 +35,11 @@ class DemoCommerceApi(
 
     override suspend fun categories(): List<Category> = read { it.categoryTree(includeInactive = false) }
 
-    override suspend fun products(categoryId: String?): List<Product> =
-        read { current -> current.publishedProducts(categoryId).map { it.toModel() } }
+    override suspend fun products(query: ProductQuery): ProductPage =
+        read { current ->
+            val page = current.productPage(query)
+            ProductPage(page.items.map { it.toModel() }, page.nextCursor)
+        }
 
     override suspend fun product(productId: String): Product = read { it.publishedProduct(productId).toModel() }
 
@@ -137,10 +142,11 @@ class DemoCommerceApi(
         name: String,
         description: String,
         price: Long,
+        imageUrl: String?,
     ): Product {
         user()
         return write { current, now ->
-            current.createProduct(categoryId, name, description, price, now).mapValue { it.toModel() }
+            current.createProduct(categoryId, name, description, price, imageUrl, now).mapValue { it.toModel() }
         }
     }
 
@@ -221,14 +227,14 @@ private fun DemoState.cartModel(userId: String): Cart =
         cartOf(userId).mapNotNull { line ->
             products
                 .firstOrNull { it.productId == line.productId }
-                ?.let { CartLine(line.productId, it.name, it.price, line.quantity) }
+                ?.let { CartLine(line.productId, it.name, it.price, line.quantity, it.imageUrl) }
         },
     )
 
 private fun CategoryRecord.toModel(children: List<Category> = emptyList()): Category =
     Category(categoryId, name, depth, children, parentId, status)
 
-private fun ProductRecord.toModel(): Product = Product(productId, categoryId, name, description, price, status)
+private fun ProductRecord.toModel(): Product = Product(productId, categoryId, name, description, price, status, imageUrl)
 
 private fun StockRecord.toModel(): Stock = Stock(productId, availableQuantity, reservedQuantity)
 
@@ -240,7 +246,7 @@ private fun OrderRecord.toModel(): Order =
         shippingFee = shippingFee,
         totalAmount = totalAmount,
         placedAtMillis = placedAt,
-        lines = lines.map { OrderLine(it.lineNo, it.productId, it.productName, it.unitPrice, it.quantity, it.lineAmount) },
+        lines = lines.map { OrderLine(it.lineNo, it.productId, it.productName, it.unitPrice, it.quantity, it.lineAmount, it.imageUrl) },
         shippingAddress = ShippingAddress(recipientName, recipientPhone, address),
         paymentDeadlineMillis = paymentDeadline,
         rejectReason = rejectReason,

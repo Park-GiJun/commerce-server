@@ -43,6 +43,9 @@ object AdminApiPaths {
 
 object ApiQuery {
     const val CATEGORY_ID = "categoryId"
+    const val Q = "q"
+    const val SORT = "sort"
+    const val SIZE = "size"
     const val STATUS = "status"
     const val CURSOR = "cursor"
     const val ORDER_ID = "orderId"

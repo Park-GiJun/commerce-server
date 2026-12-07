@@ -21,7 +21,7 @@ class DemoStoreTest {
         runTest {
             val demo = DemoFixture()
             assertNotNull(demo.storage.get(StorageKeys.DEMO_STATE))
-            assertEquals(PUBLISHED_COUNT, demo.api.products().size)
+            assertEquals(PUBLISHED_COUNT, demo.api.allProducts().size)
         }
 
     @Test
@@ -47,10 +47,10 @@ class DemoStoreTest {
     fun brokenOrOldSaveStartsFromSeed() =
         runTest {
             val broken = DemoFixture(InMemoryKeyValueStore(mapOf(StorageKeys.DEMO_STATE to "{not json")))
-            assertEquals(PUBLISHED_COUNT, broken.api.products().size)
+            assertEquals(PUBLISHED_COUNT, broken.api.allProducts().size)
 
             val old = DemoFixture(InMemoryKeyValueStore(mapOf(StorageKeys.DEMO_STATE to "{\"version\":0}")))
-            assertEquals(PUBLISHED_COUNT, old.api.products().size)
+            assertEquals(PUBLISHED_COUNT, old.api.allProducts().size)
             assertTrue(old.storage.get(StorageKeys.DEMO_STATE).orEmpty().contains("\"categorySeq\":22"))
         }
 

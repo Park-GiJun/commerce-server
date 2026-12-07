@@ -2,9 +2,11 @@ package com.gijun.commerce.client.core.model
 
 import com.gijun.commerce.client.contract.CancelReason
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.PaymentDeclineReason
 import com.gijun.commerce.client.contract.PaymentStatus
+import com.gijun.commerce.client.contract.ProductSort
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.contract.ReservationRejectReason
 import com.gijun.commerce.client.contract.ShipmentStatus
@@ -25,6 +27,20 @@ data class Product(
     val description: String,
     val price: Long,
     val status: ProductStatus = ProductStatus.PUBLISHED,
+    val imageUrl: String? = null,
+)
+
+data class ProductQuery(
+    val categoryId: String? = null,
+    val q: String? = null,
+    val sort: ProductSort = ProductSort.DEFAULT,
+    val size: Int = CommerceRules.PRODUCT_PAGE_SIZE_DEFAULT,
+    val cursor: String? = null,
+)
+
+data class ProductPage(
+    val items: List<Product>,
+    val nextCursor: String? = null,
 )
 
 data class Stock(
@@ -38,6 +54,7 @@ data class CartLine(
     val name: String,
     val unitPrice: Long,
     val quantity: Long,
+    val imageUrl: String? = null,
 ) {
     val lineAmount: Long get() = ExactMath.multiply(unitPrice, quantity)
 }
@@ -61,6 +78,7 @@ data class OrderLine(
     val unitPrice: Long,
     val quantity: Long,
     val lineAmount: Long,
+    val imageUrl: String? = null,
 )
 
 data class PlacedOrder(

@@ -134,10 +134,10 @@
 | `shipping` | 배송 · 송장 · 배송 상태 | 배송지(주문 사본) | 주문 상태 |
 | `display` | 행사 · 기획전 ([F002](F002-display-main.md)) | 상품 사본(표시 · 분류), 판매 버킷 · 구매 이력(결제된 주문의 집계) | 상품 · 재고 · 주문 상태를 바꾸는 일, 이벤트 발행 |
 
-서비스는 여덟이다. 앞의 일곱이 이 문서의 핵심 루프를 이루고, `display`는 그 이벤트를 받아 메인 화면을 만드는 끝단이다 (ADR-0012). `display`의 데이터 · API · 불변식은 F002가 정본이다.
+서비스는 여덟이다. 앞의 일곱이 이 문서의 핵심 루프를 이루고, `display`는 그 이벤트를 받아 메인 화면을 만드는 끝단이다 (ADR-0012). `display`는 상품 사본을 처음 채울 때만 `catalog`의 내부 조회를 읽는다 (F002 §5.5). `display`의 데이터 · API · 불변식은 F002가 정본이다.
 
 1. 서비스는 다른 서비스의 DB를 읽지 않는다. 필요한 값은 이벤트로 받아 사본을 두거나, 조회 API를 부른다.
-2. 다른 서비스에 쓰기 HTTP를 보내지 않는다. M1의 서비스 간 동기 조회는 하나뿐이다: `order`가 주문을 받을 때 `cart`의 장바구니를 읽는다 (`GET lb://cart-service/internal/carts/{userId}`).
+2. 다른 서비스에 쓰기 HTTP를 보내지 않는다. M1의 서비스 간 동기 조회는 하나뿐이다: `order`가 주문을 받을 때 `cart`의 장바구니를 읽는다 (`GET lb://cart-service/internal/carts/{userId}`). M5에 하나가 더해진다: `display`가 상품 사본을 처음 채울 때 `catalog`의 공개 상품을 읽는다 (`GET lb://catalog-service/internal/products`, F002 §5.5).
 3. 관리자 기능은 같은 서비스의 `/api/admin/**` 경로다. gateway가 `ADMIN` 역할만 통과시킨다 (ADR-0004).
 4. 사본은 원본과 늦게 맞는다. 사본으로 판단한 결과(예: 공개된 상품인지)는 늦은 사본 때문에 거절될 수 있다. 이것은 지연이지 오류가 아니다.
 
@@ -422,6 +422,7 @@ stateDiagram-v2
 | 메서드 · 경로 | 서비스 | 부르는 곳 | WebAdapter |
 |---|---|---|---|
 | `GET /internal/carts/{userId}` | cart | order (주문 접수) | `CartInternalQueryWebAdapter` |
+| `GET /internal/products?size=&cursor=` | catalog | display (상품 사본 채우기, M5. 응답 · 순서는 F002 §6) | `ProductInternalQueryWebAdapter` |
 
 **오류**
 

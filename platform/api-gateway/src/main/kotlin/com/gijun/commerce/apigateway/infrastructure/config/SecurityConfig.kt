@@ -32,7 +32,7 @@ class SecurityConfig {
             logout { disable() }
             authorizeExchange {
                 authorize(pathMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login"), permitAll)
-                authorize(pathMatchers(HttpMethod.GET, "/api/products/**"), permitAll)
+                authorize(pathMatchers(HttpMethod.GET, "/api/products/**", "/api/categories"), permitAll)
                 authorize("/api/admin/**", hasAuthority("SCOPE_ADMIN"))
                 authorize("/actuator/health", permitAll)
                 authorize("/actuator/prometheus", permitAll)

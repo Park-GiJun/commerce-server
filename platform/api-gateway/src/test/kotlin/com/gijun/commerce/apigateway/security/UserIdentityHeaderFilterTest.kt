@@ -63,6 +63,38 @@ class UserIdentityHeaderFilterTest : FunSpec() {
             headers.getFirst("X-User-Role").shouldBeNull()
         }
 
+        test("공개 조회 GET /api/categories · /api/products 는 토큰 없이 통과한다") {
+            listOf("/api/categories", "/api/products", "/api/products?categoryId=C0001&q=usb", "/api/products/P0001").forEach { uri ->
+                downstream.lastHeaders.set(null)
+
+                client
+                    .get()
+                    .uri(uri)
+                    .exchange()
+                    .expectStatus()
+                    .isOk
+
+                downstream.lastHeaders.get().shouldNotBeNull()
+            }
+        }
+
+        test("분류의 쓰기와 관리자 조회는 토큰 없이 401 이다") {
+            client
+                .post()
+                .uri("/api/categories")
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.UNAUTHORIZED)
+            client
+                .get()
+                .uri("/api/admin/categories")
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.UNAUTHORIZED)
+
+            downstream.lastHeaders.get().shouldBeNull()
+        }
+
         test("유효한 토큰이면 X-User-Id 는 sub 이고 위조한 값을 덮어쓴다") {
             client
                 .get()

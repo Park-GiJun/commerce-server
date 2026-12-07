@@ -1,6 +1,6 @@
 # M4. 콘솔: 더미 백엔드로 화면을 먼저 만들고 gateway에 붙인다
 
-> 상태: 진행 중 (00 · 01 · 02 · 03 · 04 · 05) · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
+> 상태: 진행 중 (00 · 01 · 02 · 03 · 04 · 05) · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
 
 ## 목표
 
@@ -31,6 +31,7 @@
 | 05 | [M4/05-admin.md](M4/05-admin.md) | 관리자 화면: 분류 · 상품 · 재고 · 배송. 더미 세션의 역할(`ADMIN`) | 02 |
 | 06 | M4/06-gateway.md | `CommerceApi`의 HTTP 구현, 로그인 · 토큰 저장 · 만료, `X-API-Version` · `Idempotency-Key`, 조회의 지연(F001 §6) 다루기 | 04 · 05, M1의 해당 API |
 | 07 | M4/07-deploy.md | 콘솔 컨테이너와 공개 주소 | 06 |
+| 08 | M4/08-main-display.md | 메인 화면: 전체 상품 목록 대신 전시의 다섯 영역(행사 띠 · 배너, 기획전과 기획전 상세, 인기상품, 실시간랭킹, 맞춤상품)을 더미로 먼저 만든다. `DemoCommerceApi`가 F002 §2 · §5의 규칙(노출 판정, 결제된 판매 수량의 분 · 시 버킷, 동률 규칙, `recommend`)을 순수 로직으로 지킨다. 전체 상품 목록은 분류 · 검색 화면으로 남는다 | 04, [F002](../design/F002-display-main.md). 06 · 07을 기다리지 않는다. gateway에 잇는 것은 [M5](M5-display.md) |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 
@@ -54,5 +55,6 @@
 
 - 결제 후 취소 · 환불, 상품 수정 · 가격 변경 · 판매 중지 화면 — 백엔드 M2를 따른다
 - 상품 옵션 · 쿠폰 화면 — 백엔드 M3을 따른다
-- 상품 이미지 업로드, 인기순 · 추천순 정렬, 전문 검색 — F001 §11
+- 상품 이미지 업로드, 상품 목록의 인기순 · 추천순 정렬, 전문 검색 — F001 §11
+- 관리자의 행사 · 기획전 화면, 조회수 · 찜 기준 순위 — F002 §11 · M5
 - Android · 데스크톱 앱 — 자리는 `client/<platform>`이다 (ADR-0011)

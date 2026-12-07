@@ -13,6 +13,7 @@
 | [0009](0009-homeserver-deploy-registry-images.md) | 홈서버에 compose로 올리고, 이미지는 Gitea 레지스트리에 push한 뒤 VERSION 태그로 pull해 배포한다 | 배포 | Accepted |
 | [0010](0010-read-replica-for-query-api.md) | 조회 API는 읽기 replica에서 읽고, 명령과 명령 안의 조회는 primary에서 한다 | DB | Accepted |
 | [0011](0011-console-client-kmp-compose-html.md) | 콘솔은 `client/`의 Kotlin Multiplatform JS + Compose HTML로 만들고, 계약 · 공통 · 더미 · 웹 계층으로 나눈다 | 프런트엔드 | Accepted |
+| [0012](0012-display-service.md) | 전시는 여덟 번째 서비스 display가 갖고, 순위는 결제된 주문 이벤트를 PostgreSQL 버킷 표에 집계해 만든다 | 경계 · 전시 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
 

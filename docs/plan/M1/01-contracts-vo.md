@@ -11,6 +11,7 @@
 - [ ] 4. 페이로드 `<Event>V1` 11개 (`message/`). 생성 때 검증(수량 `> 0`, 줄 1~20개 …). 필드는 F001 §7 토픽 표 그대로다: `order.confirmed`에 접수 시각 `placedAt`이 있고, `reservation.rejected`의 `shortages[]`는 F001 §8.2의 표대로 담는다 (담는 일은 `inventory`가 한다)
 - [ ] 5. 스냅샷 테스트: 페이로드마다 envelope JSON을 `src/test/resources/snapshots/<topic>.json`과 비교 (trading-server의 `ContractSnapshotTest`와 같은 형태)
 - [ ] 6. 대표 이미지 (F001 §3 · §7): `ImageUrl` VO + 단위 테스트, `ProductPublishedV1.imageUrl`(nullable), 스냅샷. `imageUrl`이 없는 JSON을 `null`로 읽는 테스트
+- [ ] 7. 분류 (F001 §3 · §7, [F002 §7](../../design/F002-display-main.md)): `CategoryId` VO(`^C[0-9]{4,9}$`) + 단위 테스트, `ProductPublishedV1.categoryId`(nullable), 스냅샷. `categoryId`가 없는 JSON을 `null`로 읽는 테스트
 
 ## 확인 기준
 

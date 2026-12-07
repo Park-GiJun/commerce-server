@@ -20,7 +20,7 @@ allowed-tools: Read, Grep, Glob
 추측으로 답하지 않는다. 아래를 읽고 근거가 된 문서 절 · 파일 경로를 답에 붙인다.
 
 1. `CLAUDE.md`: 규칙 1(상태 변경은 Kafka), 규칙 2(불변식), Kafka 규칙, 리액티브 규칙, 도메인 값 규칙, 서비스 내부 구조, 리뷰 체크리스트.
-2. `docs/design/F001-core-commerce-loop.md`에서 기능에 닿는 절: §2 판매 규칙, §3 용어(이름을 지을 때), §4 경계, §5 데이터(표), §6 API, §7 이벤트 계약(토픽 · 키 · `eventId` 규칙), §8 흐름, §9 불변식, §12 미결.
+2. `docs/design/F001-core-commerce-loop.md`에서 기능에 닿는 절: §2 판매 규칙, §3 용어(이름을 지을 때), §4 경계, §5 데이터(표), §6 API, §7 이벤트 계약(토픽 · 키 · `eventId` 규칙), §8 흐름, §9 불변식, §12 M2로 미룬 것.
 3. `docs/adr/`에서 관련 ADR (경계 · 소유 0003, JWT 0004, outbox 0005, API 버전 0006, 마이그레이션 0007, 토픽 접두사 0008, replica 0010).
 4. `docs/plan/`: 진행 중인 마일스톤 파일(`M<n>-*.md`)의 단계 표에서 이 기능이 속한 단계를 찾고, 단계 파일 `docs/plan/M<n>/<NN>-*.md`가 있으면 체크리스트와 "먼저 정할 설계"를 읽는다.
 5. 기존 코드: 해당 서비스 `services/<svc>-service/src/main/kotlin/com/gijun/commerce/<svc>/`에 이미 있는 것(표 · 포트 · 핸들러 · VO · 에러코드), `libs/contracts`(VO · `CommerceTopics` · 페이로드 · `EventIds`), `libs/shared`(`TransactionPort`, outbox, `ProcessedEventPersistencePort`, `ConstraintViolations`), `infra/db/<svc>/V*.sql`. 비슷한 것이 이미 구현돼 있으면 그 파일을 본보기로 가리킨다.
@@ -33,7 +33,7 @@ allowed-tools: Read, Grep, Glob
 코드보다 문서가 먼저인 결정이 있으면 **맨 먼저** 짚는다. 예:
 - F001에 없는 표 · 컬럼 · API · 이벤트 · 토픽 · 용어가 필요하다 → F001 해당 절 수정 제안
 - 서비스 경계 · 데이터 소유 · 메시지 계약을 바꾼다 → ADR 필요
-- F001 §12 미결이나 마일스톤의 "먼저 정할 설계"에 걸린다 → 무엇을 정해야 하는지와 선택지 · 추천
+- F001 §12(M2로 미룬 것)에 닿거나 F001 · ADR이 정하지 않은 것이다 → 무엇을 정해야 하는지와 선택지 · 추천
 - 기능이 현재 단계 범위 밖이다 → 어느 단계 것인지
 
 문서와 CLAUDE.md가 어긋나면 고르지 말고 어긋난 곳을 보여 주고 사용자에게 묻는다.
@@ -57,7 +57,7 @@ allowed-tools: Read, Grep, Glob
 
 ### 2. 흐름
 진입점부터 끝까지 순서대로:
-- 진입: HTTP(어느 경로, 어느 WebAdapter) 또는 Kafka(어느 토픽, 컨슈머 그룹 `commerce-<svc>`)
+- 진입: HTTP(어느 경로, 어느 WebAdapter) 또는 Kafka(어느 토픽, 컨슈머 그룹 `commerce-<svc>-service`)
 - 핸들러가 여는 트랜잭션: `write { }` / `read { }` / `query { }` 중 무엇을, 왜 (QueryHandler 조회 API만 `query`, 명령 안 조회 · 쓰고 바로 읽기는 `read`)
 - 호출하는 포트와 순서
 - 다른 서비스 상태를 바꾸면 **outbox**에 같은 트랜잭션으로 적는 이벤트: 토픽 `commerce.<context>.<subject>.<event>.v<N>`, 파티션 키, `eventId` 규칙(F001 §7)

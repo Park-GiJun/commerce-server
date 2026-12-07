@@ -5,10 +5,10 @@
 
 ## 단계
 
-- [ ] 1. `libs/contracts/vo`: `UserId` · `ProductId` · `OrderId` · `PaymentId` · `ShipmentId` · `Money` · `Quantity` · `OrderLineItem` + 단위 테스트 (F001 §3 표의 검증 그대로)
+- [ ] 1. `libs/contracts/vo`: `UserId` · `ProductId` · `OrderId` · `PaymentId` · `ShipmentId` · `Money` · `Quantity` · `OrderLineItem` + 단위 테스트 (F001 §3 표의 검증 그대로. `UserId`도 UUID 형식이다)
 - [ ] 2. enum: `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`
 - [ ] 3. `EventIds`: F001 §7의 `eventId` 규칙 11개. 접두사는 여기 한 곳. 64자 이하 테스트
-- [ ] 4. 페이로드 `<Event>V1` 11개 (`message/`). 생성 때 검증(수량 `> 0`, 줄 1~20개 …)
+- [ ] 4. 페이로드 `<Event>V1` 11개 (`message/`). 생성 때 검증(수량 `> 0`, 줄 1~20개 …). 필드는 F001 §7 토픽 표 그대로다: `order.confirmed`에 접수 시각 `placedAt`이 있고, `reservation.rejected`의 `shortages[]`는 F001 §8.2의 표대로 담는다 (담는 일은 `inventory`가 한다)
 - [ ] 5. 스냅샷 테스트: 페이로드마다 envelope JSON을 `src/test/resources/snapshots/<topic>.json`과 비교 (trading-server의 `ContractSnapshotTest`와 같은 형태)
 
 ## 확인 기준

@@ -2,7 +2,7 @@
 
 모의 커머스 MSA. 상품 · 재고 · 장바구니 · 주문 · 결제 · 배송을 내 서비스가 소유하고, 주문은 Kafka 이벤트 사가로 흐른다. 학습 · 포트폴리오 프로젝트다. 실제 PG · 택배사에 요청을 보내지 않는다.
 
-> **상태: M1(핵심 루프)을 만드는 중이다.** 골격과 설계가 있고 도메인 코드는 catalog부터 쓰고 있다. 핵심 루프 설계는 [F001](docs/design/F001-core-commerce-loop.md), 진행 상황은 [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md)이다.
+> **상태: M1(핵심 루프)을 만드는 중이다.** 골격이 있고 설계는 확정됐다. 도메인 코드는 catalog부터 쓰고 있다. 핵심 루프 설계는 [F001](docs/design/F001-core-commerce-loop.md), 진행 상황은 [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md)이다.
 
 ## 구성
 
@@ -25,7 +25,7 @@
 장바구니 → POST /api/orders ─ order.placed ─▶ inventory (재고 예약)
                                               │ reservation.reserved / rejected
         ◀──────────── order (AWAITING_PAYMENT / REJECTED) ◀┘
-                      │ order.confirmed ─▶ payment (결제 대상) · cart (주문한 줄 비우기)
+                      │ order.confirmed ─▶ payment (결제 대상) · cart (주문한 줄 가운데 접수 뒤 바뀌지 않은 것 비우기)
   POST /api/payments ─▶ payment (모의 PG) ─ payment.approved ─▶ order (PAID) ─ order.paid ─▶ inventory (확정) · shipping (배송)
                                                                  ◀─ shipment.shipped / delivered ─┘
 결제 시한(30분) 만료 · 회원 취소 ─ order.cancelled ─▶ inventory (해제) · payment (결제 대상 닫기)
@@ -60,7 +60,9 @@ docker만 있으면 된다. Postgres(DB 7개 + 롤 `commerce_app`) · Kafka(단�
 ./dev keys     # .env.dev 의 JWT 키 쌍이 비어 있으면 만들어 채운다 (up 도 부른다)
 ```
 
-Postgres는 `127.0.0.1:25432`(16. 홈서버는 18이다, [ADR-0010](docs/adr/0010-read-replica-for-query-api.md)), Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
+Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
+
+로컬 Postgres는 홈서버와 같은 18로 맞춘다. 지금은 16이고, 올리는 일은 [M0/01](docs/plan/M0/01-skeleton.md) 단계 10이다.
 
 띄우는 순서는 `config-server`(19604) · `discovery-server`(19602) → gateway · 서비스다.
 

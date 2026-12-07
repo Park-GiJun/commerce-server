@@ -39,6 +39,7 @@ F001 §6의 `GET`은 아래 블록으로 읽는다. "방금 바꾼 것을 곧바
 | `GET /api/payments?orderId=` | `query { }` | 결제 응답이 `APPROVED` · `DECLINED`를 primary 값으로 준다. 결제 직후 주문 상세의 `PAID`는 이벤트 뒤라 replica 지연과 상관없이 늦다 |
 | `GET /api/shipments?orderId=` | `query { }` | 배송 생성 · 출고 · 완료가 모두 이벤트나 관리자 명령 뒤에 일어난다 |
 | `GET /internal/carts/{userId}` | `read { }` | 주문 접수라는 명령 안의 조회다 |
+| `GET /internal/products?size=&cursor=` | `read { }` | `display`의 사본 채우기가 읽는다 (F002 §5.5). 읽은 값이 다른 서비스의 사본이 된다 |
 
 - `GET /api/carts/me`는 QueryHandler가 처리하지만 `read { }`를 연다. 담기 · 빼기 응답에 장바구니를 담도록 계약을 바꾸면 `query { }`로 옮긴다.
 

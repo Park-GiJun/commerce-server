@@ -7,15 +7,15 @@
 **commerce-server: 모의 커머스 MSA.**
 상품 · 재고 · 장바구니 · 주문 · 결제 · 배송을 내 서비스가 소유한다. 실제 PG · 택배사에 요청을 보내지 않는다(모의 PG). 학습 · 포트폴리오 프로젝트다.
 
-**도메인 설계의 정본은 `docs/design/F001`이다.** 판매 규칙, 용어집, 서비스 경계, 데이터 소유, 이벤트 계약, 흐름, 정합성 불변식이 거기에 있다.
-서비스 일곱(`user` · `catalog` · `inventory` · `cart` · `order` · `payment` · `shipping`)의 경계는 F001 §4와 ADR-0003이 정한다. 경계를 바꾸려면 문서를 먼저 고치고 모듈을 따라 바꾼다.
+**도메인 설계의 정본은 `docs/design/F001`이다.** 판매 규칙, 용어집, 서비스 경계, 데이터 소유, 이벤트 계약, 흐름, 정합성 불변식이 거기에 있다. 전시(메인 화면)의 정본은 `docs/design/F002`다.
+서비스 여덟(`user` · `catalog` · `inventory` · `cart` · `order` · `payment` · `shipping` · `display`)의 경계는 F001 §4 · F002 §4와 ADR-0003 · ADR-0012가 정한다. 경계를 바꾸려면 문서를 먼저 고치고 모듈을 따라 바꾼다.
 
 **설계의 정본은 `docs/`다.** 이 파일은 설계 요약이 아니라 **코드를 만질 때 지킬 규칙**만 담는다.
 규칙과 문서가 어긋나면 임의로 고르지 말고 사용자에게 묻는다.
 
 | 문서 | 내용 |
 |---|---|
-| `docs/design/` | 기능 설계 `F{번호}-{slug}.md`. F001은 핵심 루프(판매 규칙, 용어집, 경계, 데이터, API, 이벤트 계약, 흐름, 불변식) |
+| `docs/design/` | 기능 설계 `F{번호}-{slug}.md`. F001은 핵심 루프(판매 규칙, 용어집, 경계, 데이터, API, 이벤트 계약, 흐름, 불변식), F002는 전시(행사 · 기획전 · 순위 · 맞춤상품) |
 | `docs/adr/` | 되돌리기 어려운 결정 (스택, 경계, 데이터 소유, 메시지 계약). 결정이 나오면 여기에 먼저 적는다 |
 | `docs/plan/` | 마일스톤(목표 · DoD · 단계)과 단계 파일. **진행 상황은 여기에만 적는다** |
 
@@ -42,7 +42,7 @@
 > **다른 서비스의 상태를 바꾸는 일은 예외 없이 Kafka 메시지로 한다. 동기 HTTP는 조회에만 쓴다.**
 >
 > - 다른 서비스에 HTTP POST/PUT/PATCH/DELETE를 보내는 코드는 **리뷰에서 반려된다.**
-> - 서비스 간 조회 클라이언트는 `@HttpExchange`(`suspend`) + Eureka 이름(`lb://<svc>-service`) + timeout 명시 로드밸런스 `WebClient`. 주소를 설정에 적지 않는다. **OpenFeign은 쓰지 않는다.** 조회 경로는 `/internal/**`이고 gateway에 열지 않는다. M1의 서비스 간 조회는 `order → cart` 하나다 (F001 §4).
+> - 서비스 간 조회 클라이언트는 `@HttpExchange`(`suspend`) + Eureka 이름(`lb://<svc>-service`) + timeout 명시 로드밸런스 `WebClient`. 주소를 설정에 적지 않는다. **OpenFeign은 쓰지 않는다.** 조회 경로는 `/internal/**`이고 gateway에 열지 않는다. M1의 서비스 간 조회는 `order → cart` 하나다 (F001 §4). M5에 `display → catalog`(상품 사본 채우기, F002 §5.5)가 더해진다.
 > - **사용자 인증은 gateway 한 곳**에서 한다. JWT를 검증하고 `X-User-Id`를 넣는다. 서비스는 헤더의 신원만 믿고, 클라이언트가 보낸 `X-User-*`는 gateway가 지운다. 관리자 경로 `/api/admin/**`도 gateway가 막는다 (ADR-0004).
 
 ## 가장 중요한 규칙 2: 정합성 불변식
@@ -51,7 +51,7 @@
 
 1. **재고 총량.** 상품마다 `available_quantity + reserved_quantity`는 입고(`RECEIVE`)로만 늘고 판매 확정(`COMMIT`)으로만 준다. 예약 · 해제는 둘 사이를 옮길 뿐이다.
 2. **재고는 음수가 되지 않는다.** 조건부 UPDATE와 CHECK 제약으로 막는다. 못 바꾸면 거절이다.
-3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태 · 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
+3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태 · 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`, 행사 · 기획전은 `display`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003 · ADR-0012).
 4. **재고를 잡지 않은 주문은 결제받지 않는다.** `order.order.confirmed`는 `inventory.reservation.reserved`를 받은 주문에만 나가고, `payment`는 `payable_order`가 `OPEN`일 때만 결제한다. 취소 · 만료와 겹친 승인은 M1의 알려진 예외다 (F001 §8.3).
 5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `COMMITTED` 또는 `RELEASED`로 끝나고, 결제 대기 주문은 결제되거나 시한 + 유예 뒤 만료된다.
 6. **금액은 계산으로만 정한다.** 줄 금액 = 단가 × 수량, 결제 금액 = 상품 금액 + 배송비. 승인된 결제 금액은 주문의 `total_amount`와 같고, 한 주문에 승인은 많아야 하나다.
@@ -114,7 +114,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 ### 예외: HTTP status는 카테고리가 정한다
 
 - 서비스 예외는 `libs/kernel`의 sealed `DomainException` 카테고리(`Validation` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `Unprocessable` 422, `Unavailable` 503 …) 중 하나를 상속한다. `RuntimeException`을 직접 상속하지 않는다.
-- 에러코드 enum은 서비스마다 하나씩(`UserErrorCode`, `CatalogErrorCode`, `InventoryErrorCode`, `CartErrorCode`, `OrderErrorCode`, `PaymentErrorCode`, `ShippingErrorCode`) 두고, enum에 HTTP status를 넣지 않는다.
+- 에러코드 enum은 서비스마다 하나씩(`UserErrorCode`, `CatalogErrorCode`, `InventoryErrorCode`, `CartErrorCode`, `OrderErrorCode`, `PaymentErrorCode`, `ShippingErrorCode`, `DisplayErrorCode`) 두고, enum에 HTTP status를 넣지 않는다.
 
 ## 모노레포 구조
 
@@ -146,8 +146,9 @@ commerce-server/
 | `order-service` | 19618 | `commerce_order` | 주문 접수 · 금액 계산 · 상태, 결제 시한 · 만료 |
 | `payment-service` | 19620 | `commerce_payment` | 결제 요청, 모의 PG 승인 · 거절 |
 | `shipping-service` | 19622 | `commerce_shipping` | 배송 생성 · 출고 · 배송 완료 |
+| `display-service` (M5 예정, 모듈 없음) | 19624 | `commerce_display` | 전시(행사 · 기획전, 판매 집계, 순위, 맞춤상품) |
 
-- 패키지 루트는 `com.gijun.commerce.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `catalog`, `inventory`, `cart`, `order`, `payment`, `shipping`).
+- 패키지 루트는 `com.gijun.commerce.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `catalog`, `inventory`, `cart`, `order`, `payment`, `shipping`, `display`).
 - 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 `commerce.`, 컨슈머 그룹 `commerce-<svc>-service`, 컨테이너 · 이미지 `commerce-` (ADR-0008 · ADR-0009).
 - 로컬 dev 인프라: Postgres `127.0.0.1:25432`, Kafka `127.0.0.1:29092` (trading-server의 15432 · 19092와 겹치지 않는다).
 
@@ -197,7 +198,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 정본은 `CommerceTopics.PARTITIONS`이고 스크립트는 거기서 만든 `infra/kafka/topics.txt`(DLT 포함)를 읽는다. `CommerceTopics`를 고치면 `./gradlew :libs:contracts:generateTopics`로 다시 만들고, 어긋나면 `TopicsFileTest`가 빌드를 실패시킨다. **파티션 수는 나중에 늘리지 않는다.** RF는 1.
 - 로그는 stdout JSON, trace는 Micrometer Tracing(OTel bridge) → OTLP(env `OTLP_TRACING_ENDPOINT`), 지표는 `/actuator/prometheus`. 관측이 죽어도 주문은 멈추지 않는다.
 - 호스트 IP · 계정명 · 시크릿 · API 키를 저장소에 커밋하지 않는다 (`.env.dev`는 미추적). 시크릿과 접속 정보(주소 · 계정 · 키)에는 fallback 기본값을 두지 않는다. 값이 없으면 부팅 실패가 정상이다. 저장소가 정한 값(포트 · 컨슈머 그룹)의 기본값과 `read-url`의 primary 대체(ADR-0010)는 예외다.
-- **DB URL 환경변수는 서비스별로 따로 둔다** (`USER_DB`, `CATALOG_DB`, `INVENTORY_DB`, `CART_DB`, `ORDER_DB`, `PAYMENT_DB`, `SHIPPING_DB`).
+- **DB URL 환경변수는 서비스별로 따로 둔다** (`USER_DB`, `CATALOG_DB`, `INVENTORY_DB`, `CART_DB`, `ORDER_DB`, `PAYMENT_DB`, `SHIPPING_DB`, `DISPLAY_DB`).
 - **기동 순서**: `config-server` · `discovery-server` → gateway · 서비스.
 - `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다. WebFlux · 코루틴 규칙은 gateway와 `services/`에 적용한다.
 - 시크릿은 `config-repo/`에 두지 않는다. 값은 `${ENV}` 자리표시자로 적는다.

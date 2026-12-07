@@ -9,7 +9,7 @@
 메인 화면은 전체 상품 목록이 아니라 전시다. 관리자가 만든 행사(알림 띠 · 배너)와 기획전, 결제된 판매 수량으로 집계한 인기상품 · 실시간랭킹, 회원이 산 분류에서 고른 맞춤상품의 다섯 영역을 보여 준다.
 
 - 전시는 여덟 번째 서비스 `display`가 소유한다 (ADR-0012). 행사 · 기획전은 `display`의 정본이고, 인기상품 · 실시간랭킹 · 맞춤상품은 다른 서비스의 이벤트로 만든 **사본과 집계**다.
-- `display`는 다른 서비스의 상태를 바꾸지 않고 이벤트를 내지 않는다. 이벤트를 받아 읽기 모델을 만들 뿐이다.
+- `display`는 다른 서비스의 상태를 바꾸지 않고 이벤트를 내지 않는다. 이벤트를 받아 읽기 모델을 만든다. 다른 서비스에 보내는 HTTP는 조회 하나다: 상품 사본을 처음 채울 때 `catalog`의 공개 상품을 읽는다 (§5.5).
 - 이 문서가 전시의 규칙 · 데이터 · API · 불변식의 정본이다. 판매 규칙 · 주문 흐름 · 이벤트 계약의 정본은 F001이고, 어긋나면 F001이 맞다.
 
 ## 2. 전시 규칙
@@ -65,6 +65,8 @@
 | 실시간랭킹 | `realtime` | 최근 1시간의 판매 수량 순위 |
 | 순위 | `rank` (`ranking`) | 판매 수량 순으로 매긴 1부터의 번호와 그 목록 |
 | 버킷 정리 | `bucket sweeper` | `display` 안에서 주기마다 돌며 보존 기간이 지난 판매 버킷을 지우는 작업 (§5.3) |
+| 사본 채우기 | `backfill` (`product_copy_backfill`) | `display`가 `catalog`의 내부 조회로 공개 상품을 페이지마다 읽어 상품 사본에 없는 행을 넣는 일. 처음 한 번 돈다 (§5.5) |
+| 채우기 기록 | `product_copy_backfill` | 사본 채우기가 어디까지 읽었는지(`next_cursor`)와 끝났는지(`completed_at`)를 적는 행 하나 |
 | 구매 이력 | `member_purchase` | 회원이 결제한 상품의 사본. 회원 · 상품마다 한 행. 맞춤상품의 입력이다 |
 | 맞춤상품 | `recommendation` | 회원이 산 분류의 인기상품 가운데 아직 사지 않은 것 |
 | 맞춤의 근거 | `basis` (`RecommendationBasis`) | 맞춤상품을 무엇으로 골랐는지. `PURCHASED_CATEGORY`(산 분류) · `POPULAR`(전체 인기상품으로 대신했다) |
@@ -79,10 +81,10 @@
 
 | 서비스 | 소유하는 값 (이 서비스만 바꾼다) | 받아 두는 사본 · 집계 | 하지 않는 일 |
 |---|---|---|---|
-| `display` | 행사, 기획전과 기획전 상품 | 상품 사본(이름 · 가격 · 대표 이미지 · 분류), 판매 버킷, 구매 이력 | 상품 · 분류 · 가격 · 재고 · 주문 상태를 바꾸는 일, 이벤트 발행 |
+| `display` | 행사, 기획전과 기획전 상품 | 상품 사본(이름 · 가격 · 대표 이미지 · 분류), 판매 버킷, 구매 이력 | 상품 · 분류 · 가격 · 재고 · 주문 상태를 바꾸는 일, 이벤트 발행, 다른 서비스에 쓰기 HTTP |
 
-1. `display`는 다른 서비스의 DB를 읽지 않고, 다른 서비스에 HTTP를 보내지 않는다. 필요한 값은 모두 이벤트로 받는다. 서비스 간 동기 조회가 늘지 않는다 (F001 §4-2).
-2. 다른 서비스는 `display`를 모른다. `display`가 죽어도 상품 찾기 · 주문 · 결제 · 배송은 그대로 돈다. 메인 화면의 영역만 비고, 이벤트는 브로커에 쌓였다가 다시 뜨면 소비된다.
+1. `display`는 다른 서비스의 DB를 읽지 않고, 다른 서비스에 쓰기 HTTP를 보내지 않는다. 값은 이벤트로 받는다. 동기 조회는 하나뿐이다: 상품 사본을 처음 채울 때 `catalog`의 공개 상품을 읽는다 (`GET lb://catalog-service/internal/products`, §5.5). 서비스 간 동기 조회는 `order → cart`(F001 §4-2)와 이것으로 둘이 된다. 조회를 부르는 것은 채우기 작업뿐이다. 리스너 · 조회 API · 관리자 명령은 `catalog`를 부르지 않는다.
+2. 다른 서비스는 `display`를 모른다. `catalog`는 내부 조회를 열어 둘 뿐이다. `display`가 죽어도 상품 찾기 · 주문 · 결제 · 배송은 그대로 돈다. 메인 화면의 영역만 비고, 이벤트는 브로커에 쌓였다가 다시 뜨면 소비된다. 거꾸로 `catalog`가 죽어 있으면 사본 채우기만 늦어진다. `display`의 부팅 · 리스너 · 조회 API는 그대로 돈다.
 3. `catalog`는 상품과 분류만 안다. 순위 · 행사 · 기획전을 갖지 않는다.
 4. 판매 버킷과 구매 이력은 사본이다. 정본은 `order`의 주문과 `inventory`의 원장이다. 사본으로 돈 · 재고 · 주문을 판단하지 않는다 (§9).
 5. 관리자 기능은 `/api/admin/display/**`다. gateway가 `ADMIN` 역할만 통과시킨다 (ADR-0004).
@@ -98,12 +100,13 @@ DB는 `commerce_display`다. 다른 DB처럼 `processed_event(consumer, event_id
 | `promotion` | `promotion_id`, `placement`, `title`, `image_url`, `link_url`, `starts_at`, `ends_at`, `display_order`, `status`, `created_at`, `published_at`, `ended_at` | PK `promotion_id`. `placement IN ('STRIP','BANNER')`. `BANNER`이면 `image_url` NOT NULL. `starts_at < ends_at`. `display_order` 0~999. 상태 `DRAFT` → `PUBLISHED` → `ENDED`, `DRAFT` → `ENDED`. 상태와 시각의 짝을 CHECK로 |
 | `exhibition` | `exhibition_id`, `title`, `description`, `starts_at`, `ends_at`, `display_order`, `status`, `created_at`, `published_at`, `ended_at` | PK `exhibition_id`. `starts_at < ends_at`. `display_order` 0~999. 상태와 시각의 짝은 `promotion`과 같다 |
 | `exhibition_product` | `exhibition_id`, `position`, `product_id` | PK (`exhibition_id`, `position`). (`exhibition_id`, `product_id`) UNIQUE. `position` 1~20. FK `exhibition_id` → `exhibition` |
-| `product_copy` | `product_id`, `category_id`, `name`, `price`, `image_url`, `published_at` | `catalog.product.published.v1` 사본. `category_id` · `image_url`은 NULL일 수 있다 |
+| `product_copy` | `product_id`, `category_id`, `name`, `price`, `image_url`, `published_at` | PK `product_id`. 공개된 상품의 사본. `catalog.product.published.v1`과 사본 채우기(§5.5)가 쓴다. `category_id` · `image_url`은 NULL일 수 있다 |
+| `product_copy_backfill` | `source`, `next_cursor`, `started_at`, `completed_at` | PK `source`. `source IN ('CATALOG_PRODUCT')`이라 행은 많아야 하나다. `next_cursor`는 NULL(처음부터)이거나 `catalog`가 준 커서 그대로다. `completed_at`이 NOT NULL이면 끝났다 |
 | `sales_bucket` | `granularity`, `product_id`, `bucket_start`, `quantity` | PK (`granularity`, `product_id`, `bucket_start`). `granularity IN ('MINUTE','HOUR')`. `quantity > 0`. `bucket_start`는 그 단위로 내림한 시각 |
 | `member_purchase` | `user_id`, `product_id`, `quantity`, `first_paid_at`, `last_paid_at` | PK (`user_id`, `product_id`). `quantity > 0`. `first_paid_at <= last_paid_at` |
 
 - `promotion` · `exhibition` · `exhibition_product` 행은 지우지 않는다 (F001 §9-8). 상태가 바뀐 때는 `published_at` · `ended_at`에 남는다. 내용은 만든 뒤 바뀌지 않으므로 흔적 표를 따로 두지 않는다.
-- `sales_bucket`은 지운다. 창이 지난 버킷은 다시 쓰이지 않는 집계의 조각이다 (§5.3). `member_purchase` · `product_copy`는 지우지 않고 upsert로 고친다.
+- `sales_bucket`은 창이 지나면 지운다. 창이 지난 버킷은 다시 쓰이지 않는 집계의 조각이다 (§5.3). F001 §5의 "행은 지우지 않는다"는 정본 · 원장 · 흔적 표의 규칙이고(F001 §9-8), 다시 만들 수 있는 집계인 판매 버킷은 그 예외다. `member_purchase` · `product_copy`는 지우지 않고 upsert로 고친다. `product_copy_backfill`은 진행 자리를 적는 운영 기록이고, 다시 채울 때만 지운다 (§5.5).
 - `exhibition_product.product_id`에는 `product_copy`로의 FK를 두지 않는다. 사본은 다시 만들 수 있는 값이라 정본 표가 기대지 않는다. 사본에 있는지는 기획전을 만드는 명령이 확인한다 (§8.1).
 - 인덱스: `promotion (status, placement, display_order, starts_at DESC)`, `exhibition (status, display_order, starts_at DESC)`, `promotion (created_at DESC, promotion_id DESC)`, `exhibition (created_at DESC, exhibition_id DESC)`, `sales_bucket (granularity, bucket_start)`, `product_copy (category_id)`, `member_purchase (user_id, last_paid_at DESC)`.
 
@@ -192,6 +195,45 @@ stateDiagram-v2
 - `size`는 1~50, 기본 20이다. 페이지는 없다. 응답은 `basis`와 `items[]`(`productId` · 이름 · 가격 · `imageUrl` · `categoryId`)다.
 - 분류의 활성 여부는 보지 않는다. `display`는 분류의 상태를 모른다 (§7).
 
+### 5.5 상품 사본 채우기
+
+상품 사본은 두 길로 찬다. `product.published` 이벤트(§7)와 사본 채우기다. 토픽의 보존이 7일이라 `display`가 처음 뜨기 7일보다 전에 공개된 상품은 이벤트가 브로커에 없다. 그 상품을 `catalog`의 내부 조회로 한 번 읽어 채운다.
+
+**언제 도는가**
+
+- `display`가 뜰 때 채우기 기록의 `completed_at`이 비어 있으면(행이 없는 것 포함) 채우기 작업이 백그라운드에서 돈다. 끝나면 `completed_at`을 적고, 그 뒤의 기동에서는 돌지 않는다.
+- 부팅 · 리스너 · 조회 API · 관리자 명령은 채우기를 기다리지 않는다. 채우기가 끝나기 전에는 오래된 상품이 순위 · 맞춤상품에 보이지 않고 기획전에 넣으면 422다 (§8.1). 지연이지 오류가 아니다.
+- `order.paid`에서 사본에 없는 상품을 만나도 `catalog`에 묻지 않는다. 버킷에만 쓰고(§5.3) 사본은 이벤트나 채우기가 가져온다. 판매 집계의 리스너가 다른 서비스의 HTTP에 기대지 않게 한다.
+
+**한 페이지**
+
+1. 트랜잭션 밖에서 `GET lb://catalog-service/internal/products?size=50&cursor=<next_cursor>`를 부른다 (§6 "서비스 내부 조회"). 처음에는 `cursor`를 보내지 않는다.
+2. 한 트랜잭션(`write { }`)에서 응답의 상품을 `INSERT … ON CONFLICT (product_id) DO NOTHING`으로 넣고, 채우기 기록의 `next_cursor`를 응답의 `nextCursor`로 바꾼다. 처음이면 기록 행을 만들며 `started_at`을 적는다.
+3. 응답에 `nextCursor`가 없으면 마지막 페이지다. 같은 트랜잭션에서 `completed_at`을 적고 끝낸다.
+
+- 커서는 `catalog`가 만든 불투명 문자열이다. `display`는 뜻을 풀지 않고 그대로 저장하고 돌려보낸다 (F001 §3 "커서").
+- 넣기와 진행 자리가 같은 트랜잭션이다. 중간에 죽으면 다시 뜬 뒤 저장된 커서부터 잇는다. 같은 페이지를 다시 읽어도 `DO NOTHING`이라 결과가 같다.
+- 페이지 크기는 50이다 (`commerce.display.copy-backfill-page-size`, `catalog`가 받는 `size`의 상한).
+- `started_at` · `completed_at`은 `Clock`에서 잡는다.
+
+**이벤트와의 순서 · 중복**
+
+- 채우기와 `product.published` 리스너는 함께 돈다. 순서를 맞추지 않는다.
+- 채우기는 없는 행만 넣는다(`DO NOTHING`). 이벤트가 쓴 행을 덮어쓰지 않는다. 이벤트는 upsert다(§7). 같은 상품을 두 길이 다 쓰면 어느 쪽이 먼저든 남는 값이 같다. M1에는 상품 수정 · 가격 변경이 없어(F001 §2) 두 길의 값이 같기 때문이다.
+- 상품 수정이 생기면(M2) 그 이벤트가 사본을 고친다. 채우기는 이미 있는 행을 건드리지 않으므로 더 새 값을 옛 값으로 되돌리지 않는다.
+- 빠지는 상품이 없다. 채우기는 마지막 페이지를 읽은 때까지 공개된 상품을 모두 지나고(공개 순 keyset이고 공개된 행의 자리는 바뀌지 않는다), 이벤트는 컨슈머 그룹이 생긴 때의 보존 구간부터 그 뒤를 모두 지난다. 두 구간은 겹친다.
+
+**실패**
+
+- 조회가 실패하거나(연결 불가 · timeout · 5xx · 읽을 수 없는 응답) DB에 쓰지 못하면 진행 자리를 넘기지 않는다. 30초 뒤(`commerce.display.copy-backfill-retry-interval`) 같은 커서로 다시 한다. 횟수 상한은 없다. 페이지를 건너뛰지 않는다 (§9-6, F001 §9-11과 같은 원칙).
+- 조회 클라이언트의 응답 timeout은 3초다 (`commerce.display.catalog-client-timeout`).
+- `catalog`가 커서를 거절하면(400) 재시도해도 같으므로 같은 주기로 실패를 로그 · 지표에 남기며 멈춰 있다. 아래 절차로 처음부터 다시 채운다.
+- 채우기가 끝나지 않은 채 오래 남는 것은 지표(`completed_at`이 빈 기록, 실패 횟수)로 본다.
+
+**다시 채우기**
+
+`display`를 내리고 `product_copy_backfill`의 행을 지운 뒤 올린다. `product_copy`는 비우지 않는다. 있는 행은 그대로 두고 없는 행만 들어온다. `display`가 토픽의 보존보다 오래 내려가 있어 그 사이의 `product.published`를 놓쳤을 때 쓴다.
+
 ## 6. 진입점 API (gateway 뒤)
 
 인증 · 버전 헤더 · 오류 본문의 규칙은 F001 §6과 같다. 전시의 쓰기 요청은 돈 · 재고를 바꾸지 않으므로 `Idempotency-Key`를 받지 않는다. 같은 생성 요청을 두 번 보내면 초안이 둘 생기고, 하나를 버리면 된다.
@@ -223,7 +265,20 @@ stateDiagram-v2
 | `GET /api/admin/display/exhibitions?status=&size=&cursor=` | `ExhibitionAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (§5.2 "관리자의 목록") |
 | `GET /api/admin/display/exhibitions/{exhibitionId}` | `ExhibitionAdminQueryWebAdapter` | 200 상태와 상관없이 기획전과 상품 전부 |
 
-서비스 내부 조회(`/internal/**`)는 없다.
+**서비스 내부 조회**
+
+`display`가 여는 내부 조회는 없다. `display`가 부르는 내부 조회가 하나 있고 `catalog`가 연다. gateway에 열지 않는다 (F001 §6 "서비스 내부 조회").
+
+| 메서드 · 경로 | 서비스 | 부르는 곳 | WebAdapter | 응답 |
+|---|---|---|---|---|
+| `GET /internal/products?size=&cursor=` | catalog | display (사본 채우기, §5.5) | `ProductInternalQueryWebAdapter` | 200 `items[]` · `nextCursor`. `PUBLISHED`만. 행에 `productId` · `categoryId` · `name` · `price` · `imageUrl`(없으면 `null`) · `publishedAt` |
+
+- 행의 필드는 `catalog.product.published.v1`의 페이로드와 같다 (§7). 설명 · 상태 · 분류의 이름은 싣지 않는다.
+- 순서는 `published_at` 오름차순이고 동률이면 `product_id` 오름차순이다. 채우는 동안 새로 공개된 상품이 뒤 페이지에 붙는다.
+- `size`는 1~50, 기본 20이다. 페이지는 F001 §5.2 "상품 찾기"와 같은 keyset이다: 커서는 마지막 행의 (`published_at`, `product_id`)를 담은 불투명 문자열이고, `size + 1`행을 읽어 남으면 `nextCursor`를 준다. 분류 · 검색어 · 정렬은 받지 않는다. 값이 틀린 `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다.
+- 인덱스는 공개 목록의 `product (published_at DESC, product_id DESC) WHERE status = 'PUBLISHED'`(F001 §5.2)를 거꾸로 읽는다. 새 인덱스는 없다.
+- `catalog`는 primary에서 읽는다 (`read { }`, ADR-0010). 읽은 값이 다른 서비스의 사본이 된다.
+- `display`의 클라이언트는 `@HttpExchange`(`suspend`) + `lb://catalog-service` + timeout을 명시한 로드밸런스 `WebClient`다. 아웃바운드 포트는 `port/outbound/client`, 어댑터는 `outbound/client`에 둔다.
 
 **오류 (`DisplayErrorCode`)**
 
@@ -233,7 +288,7 @@ stateDiagram-v2
 | `PROMOTION_NOT_FOUND` · `EXHIBITION_NOT_FOUND` | 404 | 없다. 공개 조회에서는 노출 중이 아닌 기획전도 여기다 |
 | `INVALID_PROMOTION_STATE` · `INVALID_EXHIBITION_STATE` | 409 | `DRAFT`가 아닌 것을 공개하려 했다 |
 | `DISPLAY_PERIOD_ENDED` | 422 | 끝 시각이 지난 것을 공개하려 했다 |
-| `PRODUCT_NOT_DISPLAYABLE` | 422 | 기획전에 넣은 상품의 사본이 없다 (공개되지 않았거나 사본이 아직 오지 않았다) |
+| `PRODUCT_NOT_DISPLAYABLE` | 422 | 기획전에 넣은 상품의 사본이 없다 (공개되지 않았거나, 사본이 아직 오지 않았거나, 사본 채우기가 그 상품까지 가지 않았다) |
 
 **조회의 연결 (ADR-0010)**
 
@@ -249,7 +304,7 @@ stateDiagram-v2
 
 | 토픽 | 키 | `consumer` (`processed_event`) | `display`가 읽는 필드 | 하는 일 |
 |---|---|---|---|---|
-| `commerce.catalog.product.published.v1` | `productId` | `display-service.product-published` | `productId`, `name`, `price`, `imageUrl`, `categoryId`, `publishedAt` | `product_copy` upsert |
+| `commerce.catalog.product.published.v1` | `productId` | `display-service.product-published` | `productId`, `name`, `price`, `imageUrl`, `categoryId`, `publishedAt` | `product_copy` upsert (`ON CONFLICT (product_id) DO UPDATE`) |
 | `commerce.order.order.paid.v1` | `orderId` | `display-service.order-paid` | `userId`, `lines[]`(`productId`, `quantity`), `paidAt` | 판매 버킷 · 구매 이력에 더한다 (§5.3) |
 
 **결제된 판매 수량은 `order.order.paid.v1` 하나로 안다.** 이 이벤트는 `order`가 `payment.approved`를 받아 `PAID`로 바꾼 주문에만 나가고(F001 §8.2), 주문 줄(`lines[]`) · 회원(`userId`) · 결제 시각(`paidAt`)을 함께 싣는다. `payment.approved`(줄이 없다)와 `order.placed`(결제 전이다)를 맞춰 볼 필요가 없고, 기존 계약을 바꾸지 않는다. `inventory`가 같은 이벤트로 재고를 확정하므로(`COMMIT`) 판매 수량은 판매 확정과 같은 사건을 센다.
@@ -272,7 +327,7 @@ stateDiagram-v2
 **새 컨슈머 그룹의 시작 자리**
 
 - `commerce-display-service`는 새 그룹이라 토픽의 맨 앞부터 읽는다 (`auto-offset-reset: earliest`, 공통 설정).
-- 토픽의 보존은 7일이다 (`infra/kafka/create-topics.sh`). `display`가 처음 뜨기 7일보다 전에 공개된 상품은 `product.published`가 브로커에 남아 있지 않아 사본이 생기지 않는다. **`display`는 처음 뜨기 전에 공개된 상품의 사본도 가져야 한다** (§9-6). 그 방법(토픽 보존을 늘린다, `catalog`가 다시 내보낸다)은 M5의 첫 단계에서 정한다 ([M5 "먼저 정할 설계"](../plan/M5-display.md)).
+- 토픽의 보존은 7일이다 (`infra/kafka/create-topics.sh`). `display`가 처음 뜨기 7일보다 전에 공개된 상품은 `product.published`가 브로커에 남아 있지 않다. **`display`는 처음 뜨기 전에 공개된 상품의 사본도 가져야 한다** (§9-6). 그 상품은 사본 채우기가 `catalog`의 내부 조회로 가져온다 (§5.5). 토픽의 보존은 바꾸지 않고, `catalog`는 이벤트를 다시 내보내지 않는다 (ADR-0012 대안).
 
 ## 8. 흐름
 
@@ -345,7 +400,26 @@ sequenceDiagram
 4. `display`를 올린다. 버킷은 `paidAt`으로 자리를 정하므로 처음과 같은 버킷에 쌓인다.
 
 - 다시 만들 수 있는 범위는 토픽의 보존(7일)까지다. 인기상품의 창(7일)은 가장 오래된 하루가 덜 찰 수 있고, 7일보다 오래된 구매 이력은 돌아오지 않는다. 그만큼 맞춤상품이 전체 인기상품으로 대신된다. 돈 · 재고 · 주문에는 영향이 없다.
-- 그보다 오래된 이력의 정본은 `order`의 주문이다. `display`는 그것을 묻지 않는다 (§4-1).
+- 그보다 오래된 이력의 정본은 `order`의 주문이다. `display`는 그것을 묻지 않는다. `display`가 부르는 조회는 `catalog`의 공개 상품 하나뿐이다 (§4-1).
+- 상품 사본은 이 절차로 비우지 않는다. 사본을 다시 채우는 절차는 §5.5 "다시 채우기"다.
+
+### 8.5 상품 사본 채우기
+
+```mermaid
+sequenceDiagram
+  participant DI as display
+  participant CA as catalog
+  DI->>DI: 기동: 채우기 기록의 completed_at이 비었는가
+  loop nextCursor가 없을 때까지
+    DI->>CA: GET /internal/products?size=50&cursor=
+    CA-->>DI: 200 items[] · nextCursor
+    DI->>DI: product_copy에 없는 행만 넣는다 + next_cursor 저장 (한 트랜잭션)
+  end
+  DI->>DI: 마지막 페이지와 같은 트랜잭션에서 completed_at
+  CA-)DI: catalog.product.published.v1 (채우는 동안에도 리스너가 upsert)
+```
+
+- 조회가 실패하면 같은 커서로 30초 뒤 다시 한다. 그동안 리스너와 조회 API는 그대로 돈다 (§5.5 "실패").
 
 ## 9. 정합성 불변식
 
@@ -354,11 +428,11 @@ sequenceDiagram
 F001 §9 가운데 `display`에 그대로 걸리는 것은 3(소유자는 하나다) · 8(상태는 전이로만) · 9(멱등 ID · 같은 트랜잭션) · 10(순수 함수 · `Clock`) · 11(건너뛰지 않는다)이다. 1 · 2 · 4~7(재고 · 금액 · 결제)은 `display`가 다루지 않는다. 아래는 전시의 불변식이다.
 
 1. **집계와 사본은 정본이 아니다.** 판매 버킷 · 구매 이력 · 상품 사본으로 돈 · 재고 · 주문 상태를 판단하지 않는다. 판매 수량의 정본은 `order`의 주문과 `inventory`의 원장이다. `display`의 값은 늦을 수 있고 다시 만들 수 있다 (§8.4).
-2. **`display`는 다른 서비스의 상태를 바꾸지 않는다.** 이벤트를 내지 않고, 다른 서비스에 HTTP를 보내지 않는다. `display`가 멈춰도 주문 흐름은 멈추지 않는다.
+2. **`display`는 다른 서비스의 상태를 바꾸지 않는다.** 이벤트를 내지 않고, 다른 서비스에 쓰기 HTTP를 보내지 않는다. 보내는 HTTP는 사본 채우기의 조회(`catalog`의 `/internal/products`) 하나다. `display`가 멈춰도 주문 흐름은 멈추지 않고, `catalog`가 멈춰도 `display`의 리스너와 조회 API는 멈추지 않는다.
 3. **한 결제는 한 번만 센다.** 버킷 · 구매 이력에 더하는 일과 `processed_event` 기록은 같은 트랜잭션이다. 버킷이 차 있는 동안 상품마다 분 버킷의 합과 시 버킷의 합은 같은 `order.paid` 줄 수량의 합이다.
 4. **결제된 주문만 센다.** 판매 수량에 드는 것은 `order.order.paid.v1`의 줄뿐이다. 접수 · 결제 대기 · 거절 · 취소 · 만료된 주문은 들지 않는다.
 5. **버킷은 결제 시각으로 정해진다.** 버킷의 자리는 `paidAt`의 순수 함수다. 처리한 시각 · 재처리 · 소비 지연이 자리를 바꾸지 않는다.
-6. **순위에는 사본이 있는 상품만 나온다.** 공개되지 않은 상품은 보이지 않는다. 공개된 상품은 모두 사본을 가져야 한다 (§7 "새 컨슈머 그룹의 시작 자리").
+6. **순위에는 사본이 있는 상품만 나온다.** 공개되지 않은 상품은 보이지 않는다. 공개된 상품은 모두 사본을 가져야 한다: 브로커에 남은 것은 이벤트로, 그보다 오래된 것은 사본 채우기로 받는다 (§5.5). 채우기는 페이지를 건너뛰지 않는다. 넣기와 진행 자리는 같은 트랜잭션이고, 실패하면 같은 자리에서 다시 한다. 채우기는 이벤트가 쓴 사본을 덮어쓰지 않는다.
 7. **노출은 판정이다.** 공개 조회에 나오는 행사 · 기획전은 `status = PUBLISHED`이고 지금이 기간 안인 것뿐이다. 판정은 `Clock`을 주입받는 순수 함수이고, 기간이 지났다고 상태를 바꾸지 않는다.
 8. **행사 · 기획전의 상태는 전이로만 바뀐다.** `DRAFT` → `PUBLISHED` → `ENDED`, `DRAFT` → `ENDED`. 행을 지우거나 내용을 고치지 않는다. 지우는 것은 보존이 지난 판매 버킷뿐이다.
 9. **창 · 정리 · 맞춤은 순수 함수다.** `bucketsOf` · `windowOf` · `sweepCutoff` · `isVisible` · `recommend`는 I/O · 시계 · 난수를 직접 부르지 않는다. 같은 입력에 같은 순위 · 같은 맞춤상품이 나온다.
@@ -383,4 +457,5 @@ F001 §9 가운데 `display`에 그대로 걸리는 것은 3(소유자는 하나
 - 품절 상품을 순위 · 기획전에서 빼는 일. `display`는 재고를 모른다. 품절은 상품 상세와 주문 거절(F001 §8.2)이 알려 준다.
 - 결제 후 취소 · 환불을 판매 수량에서 빼는 일. 결제 후 취소가 생기면(M2) 그 이벤트를 받아 빼는 규칙을 그때 정한다.
 - 이미지 업로드 · 보관. 배너의 이미지는 주소 하나다 (F001 §11).
+- `order.paid` · 기획전 생성에서 사본에 없는 상품을 만났을 때 `catalog`에 묻는 일, 사본과 `catalog`를 주기마다 맞춰 보는 일. `catalog`를 부르는 것은 처음 한 번의 사본 채우기뿐이다 (§5.5).
 - Redis · 캐시. 집계는 PostgreSQL의 버킷 표다. 필요가 측정으로 확인되면 넣고 ADR에 적는다.

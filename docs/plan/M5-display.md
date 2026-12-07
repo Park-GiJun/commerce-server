@@ -1,6 +1,6 @@
 # M5. 전시: display-service로 메인 화면의 다섯 영역을 채운다
 
-> 상태: 계획 · 작성: 2026-12-08 · 근거: [F002](../design/F002-display-main.md) · [ADR-0012](../adr/0012-display-service.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [F001 §7](../design/F001-core-commerce-loop.md). 선행: M1 (상품 공개 · 주문 · 결제가 돌아 `product.published` · `order.paid`가 나온다)
+> 상태: 계획 · 작성: 2026-12-08 · 근거: [F002](../design/F002-display-main.md) · [ADR-0012](../adr/0012-display-service.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [F001 §4 · §6 · §7](../design/F001-core-commerce-loop.md). 선행: M1 (상품 공개 · 주문 · 결제가 돌아 `product.published` · `order.paid`가 나온다)
 
 ## 목표
 
@@ -12,6 +12,9 @@
 
 - [ ] `display-service`가 로컬 · 홈서버에서 설정을 받아 뜨고 Eureka에 등록되고 `commerce_display`에 붙는다. gateway가 `/api/display/**` · `/api/admin/display/**`를 넘긴다.
 - [ ] 행사 · 기획전: 생성(`DRAFT`) → 공개 → 기간 안에서 공개 조회에 보인다 → 종료하면 사라진다. 기간 밖 · `DRAFT` · `ENDED`는 공개 조회에 없다. 노출 판정이 `Clock`을 바꿔 가며 테스트된다.
+- [ ] `catalog`의 `GET /internal/products`가 공개 상품만 공개 순으로 페이지를 끊어 주고, gateway로는 닿지 않는다. `ProductInternalQueryWebAdapter`가 `CatalogArchitectureTest`의 이름 · 경로 규칙을 지킨다.
+- [ ] 사본 채우기: 사본이 빈 `display`를 띄우면 브로커에 이벤트가 없는 공개 상품까지 `product_copy`에 들어오고 채우기 기록에 `completed_at`이 찍힌다. 다시 띄워도 `catalog`를 부르지 않는다.
+- [ ] 채우는 중에 `catalog`를 내리면 진행 자리가 그대로이고, 올리면 같은 커서에서 이어 끝난다. 그동안 `display`의 리스너와 조회 API가 돈다. 채우는 동안 들어온 `product.published`와 겹쳐도 사본이 한 행이고 값이 같다.
 - [ ] 사본에 없는 상품을 넣은 기획전은 422다. 끝 시각이 지난 것의 공개는 422, `DRAFT`가 아닌 것의 공개는 409다.
 - [ ] 결제 승인된 주문의 줄 수량이 분 · 시 버킷에 들어가고, `GET /api/display/rankings/realtime` · `popular`가 F002 §2의 동률 규칙대로 준다. 결제하지 않은 주문 · 취소 · 만료된 주문은 순위에 없다.
 - [ ] 같은 `order.paid`를 두 번 넣어도 버킷 수량 · 구매 이력 · `processed_event` 행 수가 그대로다.
@@ -25,33 +28,43 @@
 
 | # | 파일 | 범위 | 서비스 |
 |---|---|---|---|
-| 00 | M5/00-decisions.md | 아래 "먼저 정할 설계"를 정해 F002 · ADR에 적는다 | 문서 |
+| 00 | M5/00-decisions.md | 아래 "먼저 정할 설계"의 단계 00 항목을 정해 F002 · ADR에 적는다 | 문서 |
 | 01 | M5/01-scaffold.md | 모듈 `services/display`(포트 19624, 패키지 `com.gijun.commerce.display`), `DisplayArchitectureTest`, `config-repo/display-service.yml`, gateway 라우트 · 공개 경로, `DISPLAY_DB` · `DISPLAY_DB_READ`, `infra/init-databases.sql` · `infra/db/display/V1__init.sql`, compose · `deploy.sh` · Jenkins, `KafkaTopicsConfig`. 아래 "01의 문서 · 설정 할 일" | display · platform · infra |
 | 02 | M5/02-contracts.md | `CategoryId`를 `libs/contracts/vo`로, `ProductPublishedV1.categoryId`가 실려 있는지 확인 (M1에서 싣는다). 필드가 없는 레코드를 `null`로 읽는 테스트 | contracts · catalog |
-| 03 | M5/03-tables.md | 표 여섯(F002 §5.1): 마이그레이션 · Exposed `object` · 왕복 테스트 | display |
+| 03 | M5/03-tables.md | 표 일곱(F002 §5.1, 채우기 기록 `product_copy_backfill` 포함): 마이그레이션 · Exposed `object` · 왕복 테스트 | display |
 | 04 | M5/04-promotion-exhibition.md | 행사 · 기획전: 값 타입, 상태 전이, 노출 판정(`isVisible`), 관리자 API · 공개 조회, `DisplayErrorCode` | display |
-| 05 | M5/05-copy-sales.md | 리스너 둘: `product.published` → 사본, `order.paid` → 판매 버킷 · 구매 이력 (`bucketsOf`, 쓰는 순서, 멱등) | display |
-| 06 | M5/06-ranking.md | 순위 조회 둘(`windowOf`, 동률 규칙), 버킷 정리(`sweepCutoff`, 주기 설정) | display |
-| 07 | M5/07-recommendation.md | 맞춤상품(`recommend`), 회원용 조회 | display |
-| 08 | M5/08-verify.md | 감사 쿼리, 다시 만들기 절차, 콘솔의 HTTP 구현에 전시 API를 잇는다, 한 바퀴 확인 | 전부 |
+| 05 | M5/05-catalog-internal-query.md | `catalog`의 내부 조회 `GET /internal/products?size=&cursor=`(F002 §6): `ProductInternalQueryWebAdapter`, query UseCase · 핸들러(`read { }`), 공개 순 keyset 쿼리와 커서, `CatalogArchitectureTest`. 아래 "05의 catalog 할 일" | catalog |
+| 06 | M5/06-product-copy.md | 상품 사본: `product.published` 리스너(upsert), `catalog` 조회 클라이언트(`@HttpExchange` + `lb://catalog-service` + timeout), 사본 채우기 작업(기동 때 시작, 페이지 · 진행 자리 한 트랜잭션, 실패하면 같은 커서로 재시도, F002 §5.5) | display |
+| 07 | M5/07-sales.md | `order.paid` 리스너 → 판매 버킷 · 구매 이력 (`bucketsOf`, 쓰는 순서, 멱등) | display |
+| 08 | M5/08-ranking.md | 순위 조회 둘(`windowOf`, 동률 규칙), 버킷 정리(`sweepCutoff`, 주기 설정) | display |
+| 09 | M5/09-recommendation.md | 맞춤상품(`recommend`), 회원용 조회 | display |
+| 10 | M5/10-verify.md | 감사 쿼리, 다시 만들기 · 다시 채우기 절차, 콘솔의 HTTP 구현에 전시 API를 잇는다, 한 바퀴 확인 | 전부 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 
 **01의 문서 · 설정 할 일** (서비스가 실제로 여덟이 되는 때 맞추는 것)
 
-- `CLAUDE.md`: 프로젝트 개요의 서비스 수와 목록, "모듈과 포트" 표(`display-service` · 19624 · `commerce_display`), 패키지 루트 목록(`display`), 에러코드 enum 목록(`DisplayErrorCode`), DB URL 환경변수 목록(`DISPLAY_DB`), 불변식 3의 소유자 목록.
+- `CLAUDE.md`: "모듈과 포트" 표의 `display-service` 행에서 "M5 예정" 표시를 뗀다. 지금의 사실을 적은 숫자("인프라"의 "DB 7개")를 8개로 맞춘다. 서비스 목록 · 패키지 루트 · 에러코드 enum · DB URL 환경변수 · 불변식 3의 소유자는 이미 `display`를 담고 있다.
 - ADR-0006(버전 설정이 있는 서비스 수) · ADR-0007(database 수) · ADR-0010(풀 수 8 × 5 = 40) · `config-repo/application.yml`의 풀 주석 · `infra/db/README.md`의 database 수.
 - gateway `SecurityConfig`: `GET /api/display/**`를 `permitAll`에 더하되 `/api/display/recommendations/**`는 인증을 요구한다 (더 좁은 규칙을 먼저 둔다). `config-repo/api-gateway.yml`에 display 라우트(`/api/display/**` · `/api/admin/display/**`).
-- `display`는 토픽을 만들지 않는다. `CommerceTopics` · `topics.txt`는 그대로다.
+- `display`는 토픽을 만들지 않는다. `CommerceTopics` · `topics.txt`는 그대로다. 토픽의 보존(`create-topics.sh`)도 그대로다.
+- `config-repo/display-service.yml`: `commerce.display.copy-backfill-page-size`(50) · `copy-backfill-retry-interval`(30초) · `catalog-client-timeout`(3초) · `bucket-sweep-interval`(10분). `catalog`의 주소는 적지 않는다 (`lb://catalog-service`).
+
+**05의 catalog 할 일** (`display`를 위해 `catalog`에 생기는 것은 이것뿐이다)
+
+- `GET /internal/products?size=&cursor=`: `PUBLISHED`만, `published_at` 오름차순 · `product_id` 오름차순, 행에 `productId` · `categoryId` · `name` · `price` · `imageUrl` · `publishedAt`. 표 · 인덱스 · 마이그레이션은 바뀌지 않는다 (공개 목록의 인덱스를 거꾸로 읽는다).
+- 조회만 있다. `*InternalCommandWebAdapter`는 만들지 않는다. gateway 라우트에 `/internal/**`를 더하지 않는다.
+- `catalog`는 `display`를 모른다. 이벤트를 다시 내보내지 않고, `display`에 맞춘 설정이 없다.
+- ADR-0010의 엔드포인트 표대로 `read { }`(primary)로 읽는다.
 
 ## 먼저 정할 설계 (코드보다 문서)
 
-- **단계 00 — 새 컨슈머 그룹이 오래된 `product.published`를 받는 방법.** 토픽 보존이 7일이라 `display`가 처음 뜨기 7일보다 전에 공개된 상품은 사본이 생기지 않는다 (F002 §7). 안은 셋이다: `product.published`만 보존을 무제한으로 둔다(상품마다 한 건이라 작다), `catalog`가 공개 상품을 같은 `eventId`로 다시 내보낸다(다른 소비자는 `processed_event`가 흡수한다), `display`가 `catalog`의 내부 조회로 처음 한 번 채운다(서비스 간 동기 조회가 하나 는다). 정하면 F002 §7 · ADR-0012 결과와 `create-topics.sh`를 맞춘다.
 - **단계 00 — 구매 이력의 보존.** 다시 만들기(F002 §8.4)는 7일까지만 돌아온다. 그보다 오래된 구매 이력이 필요하면 `order.paid`의 보존을 늘리거나 다시 만들 때 `member_purchase`는 비우지 않는 절차로 바꾼다.
-- **단계 06 전에 — 순위 조회의 비용.** 창 안의 버킷 합이 조회마다 도는 것으로 충분한지 홈서버에서 잰다. 모자라면 미리 합친 표 또는 Redis를 ADR로 정한다 (ADR-0012 대안).
+- **단계 08 전에 — 순위 조회의 비용.** 창 안의 버킷 합이 조회마다 도는 것으로 충분한지 홈서버에서 잰다. 모자라면 미리 합친 표 또는 Redis를 ADR로 정한다 (ADR-0012 대안).
 
 ## M5에서 하지 않는 것
 
 - F002 §11의 것 전부: 조회수 · 찜 기준 순위, 기계 학습 추천, 비로그인 개인화, 분류별 순위, 행사 · 기획전 수정, 품절 반영, 결제 후 취소의 차감
+- 사본과 `catalog`를 주기마다 맞춰 보는 일, 사본에 없는 상품을 만날 때마다 `catalog`에 묻는 일 — 사본 채우기는 처음 한 번이다 (F002 §5.5)
 - Redis · 캐시 — 필요가 측정되면
 - 관리자 콘솔의 행사 · 기획전 화면 — 콘솔 계획에서 따로 잡는다

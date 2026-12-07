@@ -1,7 +1,7 @@
 # F001. 모의 커머스 핵심 루프
 
 - 상태: Accepted · 2026-12-07
-- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [M1](../plan/M1-core-loop.md)
+- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [ADR-0012](../adr/0012-display-service.md) · [F002](F002-display-main.md) · [M1](../plan/M1-core-loop.md)
 - 목차: [1 요약](#1-한-줄-요약) · [2 판매 규칙](#2-판매-규칙) · [3 용어](#3-용어) · [4 서비스 경계](#4-서비스-경계) · [5 데이터](#5-데이터) · [6 API](#6-진입점-api-gateway-뒤) · [7 이벤트 계약](#7-이벤트-계약) · [8 흐름](#8-흐름) · [9 불변식](#9-정합성-불변식) · [10 마일스톤](#10-마일스톤) · [11 하지 않는 것](#11-하지-않는-것) · [12 M2로 미룬 것](#12-m2로-미룬-것)
 
 ## 1. 한 줄 요약
@@ -102,12 +102,13 @@
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 ID `CategoryId`(`String`, `^C[0-9]{4,9}$`)와 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 이벤트 계약에 분류가 없기 때문이다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
 | `UserId` | `String` (UUID) | UUID 형식 |
 | `ProductId` | `String` | `^P[0-9]{4,9}$` |
+| `CategoryId` | `String` | `^C[0-9]{4,9}$` |
 | `OrderId` | `String` (UUID) | UUID 형식 |
 | `PaymentId` | `String` (UUID) | UUID 형식 |
 | `ShipmentId` | `String` (UUID) | UUID 형식 |
@@ -131,6 +132,9 @@
 | `order` | 주문 · 주문 줄 · 상태, 금액 계산, 결제 시한 · 만료 | 상품 사본(주문 검증 · 가격 고정) | 재고 수량, 결제 승인 |
 | `payment` | 결제 시도와 승인 · 거절 결과 | 결제 대상(주문 사본) | 주문 상태 |
 | `shipping` | 배송 · 송장 · 배송 상태 | 배송지(주문 사본) | 주문 상태 |
+| `display` | 행사 · 기획전 ([F002](F002-display-main.md)) | 상품 사본(표시 · 분류), 판매 버킷 · 구매 이력(결제된 주문의 집계) | 상품 · 재고 · 주문 상태를 바꾸는 일, 이벤트 발행 |
+
+서비스는 여덟이다. 앞의 일곱이 이 문서의 핵심 루프를 이루고, `display`는 그 이벤트를 받아 메인 화면을 만드는 끝단이다 (ADR-0012). `display`의 데이터 · API · 불변식은 F002가 정본이다.
 
 1. 서비스는 다른 서비스의 DB를 읽지 않는다. 필요한 값은 이벤트로 받아 사본을 두거나, 조회 API를 부른다.
 2. 다른 서비스에 쓰기 HTTP를 보내지 않는다. M1의 서비스 간 동기 조회는 하나뿐이다: `order`가 주문을 받을 때 `cart`의 장바구니를 읽는다 (`GET lb://cart-service/internal/carts/{userId}`).
@@ -486,14 +490,14 @@ stateDiagram-v2
 
 | 토픽 | 파티션 | 발행 | 소비 | 키 | `eventId` | payload 요지 |
 |---|---|---|---|---|---|---|
-| `commerce.catalog.product.published.v1` | 3 | catalog | inventory, cart, order | `productId` | `product-published:<productId>` | `productId`, `name`, `price`, `imageUrl`(없으면 `null`), `publishedAt` |
+| `commerce.catalog.product.published.v1` | 3 | catalog | inventory, cart, order, display | `productId` | `product-published:<productId>` | `productId`, `name`, `price`, `imageUrl`(없으면 `null`), `categoryId`, `publishedAt` |
 | `commerce.order.order.placed.v1` | 6 | order | inventory | `orderId` | `order-placed:<orderId>` | `orderId`, `userId`, `lines[]`(`productId`, `quantity`) |
 | `commerce.inventory.reservation.reserved.v1` | 6 | inventory | order | `orderId` | `reservation-reserved:<orderId>` | `orderId`, `reservedAt` |
 | `commerce.inventory.reservation.rejected.v1` | 6 | inventory | order | `orderId` | `reservation-rejected:<orderId>` | `orderId`, `reason`(`OUT_OF_STOCK` · `UNKNOWN_PRODUCT`), `shortages[]`(`productId`, `requested`, `available`). 담는 줄은 §8.2 |
 | `commerce.order.order.confirmed.v1` | 6 | order | payment, cart | `orderId` | `order-confirmed:<orderId>` | `orderId`, `userId`, `totalAmount`, `paymentDeadline`, `productIds[]`, `placedAt` |
 | `commerce.payment.payment.approved.v1` | 6 | payment | order | `orderId` | `payment-approved:<orderId>` | `paymentId`, `orderId`, `amount`, `approvedAt` |
 | `commerce.payment.payment.declined.v1` | 6 | payment | order | `orderId` | `payment-declined:<paymentId>` | `paymentId`, `orderId`, `reason`(`INSUFFICIENT_FUNDS` · `CARD_EXPIRED`), `declinedAt` |
-| `commerce.order.order.paid.v1` | 6 | order | inventory, shipping | `orderId` | `order-paid:<orderId>` | `orderId`, `userId`, `lines[]`, `recipientName`, `recipientPhone`, `address`, `paidAt` |
+| `commerce.order.order.paid.v1` | 6 | order | inventory, shipping, display | `orderId` | `order-paid:<orderId>` | `orderId`, `userId`, `lines[]`, `recipientName`, `recipientPhone`, `address`, `paidAt` |
 | `commerce.order.order.cancelled.v1` | 6 | order | inventory, payment | `orderId` | `order-cancelled:<orderId>` | `orderId`, `userId`, `reason`(`USER_REQUESTED` · `PAYMENT_EXPIRED`), `cancelledAt` |
 | `commerce.shipping.shipment.shipped.v1` | 6 | shipping | order | `orderId` | `shipment-shipped:<shipmentId>` | `shipmentId`, `orderId`, `trackingNo`, `shippedAt` |
 | `commerce.shipping.shipment.delivered.v1` | 6 | shipping | order | `orderId` | `shipment-delivered:<shipmentId>` | `shipmentId`, `orderId`, `deliveredAt` |
@@ -534,7 +538,7 @@ stateDiagram-v2
 - 앞 단계 이벤트는 outbox에 먼저 적혔고 relay가 `id` 순으로 ack를 기다리며 보내므로(ADR-0005) 이미 브로커에 있다. 기다림은 소비 지연만큼이다. 앞 단계가 DLT에 있으면 그 파티션은 재처리할 때까지 멈춘다. 조용히 건너뛰는 것보다 멈춘 것이 지연(lag)으로 드러나는 쪽을 고른다 (§9-11).
 - `payment`가 기다리는 사이에 `confirmed`가 먼저 처리돼 `payable_order`가 잠깐 `OPEN`이 된다. 그 사이 승인된 결제는 "취소된 주문의 늦은 승인"이다 (§8.3).
 
-분류는 `catalog` 안의 값이라 이벤트에 싣지 않는다. `catalog.product.published.v1`에 `categoryId`가 없다. `inventory` · `cart` · `order`는 분류를 몰라도 된다. 분류로 무언가를 하는 소비자가 생기면 그때 필드를 더한다.
+분류는 상품의 소분류 ID(`categoryId`)만 싣는다. 분류로 맞춤상품을 고르는 `display`가 읽고(F002 §5.4 · §7), `inventory` · `cart` · `order`는 읽지 않는다. 필드가 없는 레코드는 `null`로 읽는다. 분류의 이름 · 나무 · 상태는 `catalog` 안의 값이라 싣지 않는다.
 
 대표 이미지는 싣는다. `cart`와 `order`가 장바구니 · 주문 줄을 보여 줄 때 `catalog`에 묻지 않고 사본의 `imageUrl`을 쓴다. `inventory`는 이 필드를 읽지 않는다. 필드가 없는 레코드는 `null`로 읽는다.
 
@@ -709,7 +713,7 @@ sequenceDiagram
 
 1. **재고 총량.** 상품마다 `available_quantity + reserved_quantity`는 입고(`RECEIVE`)로만 늘고 판매 확정(`COMMIT`)으로만 준다. 예약 · 해제는 둘 사이를 옮길 뿐이다. `stock_event`의 델타 합이 현재 수량과 같다.
 2. **재고는 음수가 되지 않는다.** 수량 변경은 조건부 UPDATE와 CHECK 제약으로 막는다. 못 바꾸면 거절이다.
-3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태와 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003).
+3. **한 값의 소유자는 한 서비스다.** 재고는 `inventory`, 주문 상태와 금액은 `order`, 결제 결과는 `payment`, 배송 상태는 `shipping`, 상품 · 분류는 `catalog`, 행사 · 기획전은 `display`만 바꾼다. 다른 서비스는 이벤트로 받아 사본만 가진다 (ADR-0003 · ADR-0012).
 4. **재고를 잡지 않은 주문은 결제받지 않는다.** `order.order.confirmed`는 `inventory.reservation.reserved`를 받은 주문에만 나가고, `payment`는 `payable_order`가 `OPEN`인 주문만 결제한다. 취소 · 만료와 겹친 승인은 M1의 알려진 예외다 (§8.3).
 5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `RESERVED`에서 `COMMITTED`(결제) 또는 `RELEASED`(취소 · 만료)로 끝난다. `AWAITING_PAYMENT` 주문은 결제되거나 시한 + 유예 뒤 만료된다. DLT로 간 사가 이벤트는 다시 처리해야 끝난다 (§7).
 6. **금액은 계산으로만 정한다.** `line_amount = unit_price × quantity`, `items_amount = Σ line_amount`, `total_amount = items_amount + shipping_fee`. 승인된 결제 금액은 그 주문의 `total_amount`와 같고, 한 주문에 승인된 결제는 많아야 하나다.
@@ -728,6 +732,7 @@ sequenceDiagram
 | M2 | 결제 후 취소 · 환불, 상품 수정(분류 변경 포함) · 가격 변경 · 판매 중지, §12의 넷 | - |
 | M3 | 상품 옵션(SKU), 쿠폰, 부하 테스트 | - |
 | M4 | 콘솔(프런트엔드). 더미 백엔드로 M1과 나란히 만든다 ([ADR-0011](../adr/0011-console-client-kmp-compose-html.md)) | [M4](../plan/M4-console.md) |
+| M5 | 전시: `display-service`로 메인 화면의 행사 · 기획전 · 인기상품 · 실시간랭킹 · 맞춤상품 ([F002](F002-display-main.md), [ADR-0012](../adr/0012-display-service.md)) | [M5](../plan/M5-display.md) |
 
 ## 11. 하지 않는 것
 
@@ -736,7 +741,7 @@ sequenceDiagram
 - 다중 통화 · 세금 · 수수료 · 포인트.
 - 판매자가 여럿인 오픈마켓. 판매자는 관리자 하나다.
 - 상품 이미지 업로드 · 보관 · 크기 변환. 이미지는 주소(URL) 하나만 받고 상품당 한 장이다.
-- 전문 검색(형태소 분석 · 오타 보정 · 설명 검색 · 관련도 순)과 인기순 · 추천순 정렬. 검색은 상품명 부분 일치, 정렬은 최신 · 가격뿐이다.
+- 전문 검색(형태소 분석 · 오타 보정 · 설명 검색 · 관련도 순)과 상품 목록의 인기순 · 추천순 정렬. 검색은 상품명 부분 일치, 정렬은 최신 · 가격뿐이다. 인기상품 · 맞춤상품은 상품 목록의 정렬이 아니라 메인 화면의 전시다 (F002).
 
 ## 12. M2로 미룬 것
 

@@ -62,6 +62,11 @@
 - 07 (shipping): `GET /api/admin/shipments?status=&size=&cursor=`를 `ShipmentAdminQueryWebAdapter`로 연다. 모든 회원의 배송, `created_at` 내림차순 keyset. `ShippingArchitectureTest`가 이름 · 경로(`/api/admin`) · query UseCase 의존을 본다.
 - gateway: `/api/admin/products/**` · `/api/admin/shipments/**` 라우트가 `GET`도 넘기는지 확인한다. ADR-0010의 "조회 엔드포인트별 연결" 표에 관리자 목록 둘의 블록을 정해 더한다.
 
+**전시(F002)가 M1의 계약에 얹는 것** (F001 §3 · §7. `display-service`는 M5지만, 그 전에 나간 레코드에도 분류가 있게 한다)
+
+- 01 (계약): `CategoryId`를 `libs/contracts/vo`에 둔다 (`^C[0-9]{4,9}$`). `ProductPublishedV1`에 `categoryId`(nullable)와 스냅샷. 필드가 없는 레코드를 `null`로 읽는 테스트.
+- 03 (catalog): 공개 때 outbox 페이로드에 상품의 소분류 ID를 싣는다. `inventory` · `cart` · `order`는 이 필드를 읽지 않는다.
+
 **07의 공통 오류 처리 할 일**
 
 - `libs/shared`의 Kafka 오류 처리(`CommerceKafkaAutoConfiguration` · `KafkaRecordFailures`)에 "앞 단계 전" 분류를 더한다 (F001 §7 "토픽 사이의 순서"). 지금은 인프라 장애만 끝없이 재시도하고, 그 밖의 예외는 5번 재시도한 뒤 DLT로 간다. "앞 단계 전"은 DLT로 보내지 않고 ack 없이 재시도해야 한다.

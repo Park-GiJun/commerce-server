@@ -12,7 +12,8 @@
 | [0008](0008-kafka-topic-and-group-prefix.md) | Kafka 토픽 이름과 컨슈머 그룹에 `commerce` 접두사를 붙인다 | 메시징 | Accepted |
 | [0009](0009-homeserver-deploy-registry-images.md) | 홈서버에 compose로 올리고, 이미지는 Gitea 레지스트리에 push한 뒤 VERSION 태그로 pull해 배포한다 | 배포 | Accepted |
 | [0010](0010-read-replica-for-query-api.md) | 조회 API는 읽기 replica에서 읽고, 명령과 명령 안의 조회는 primary에서 한다 | DB | Accepted |
+| [0011](0011-console-client-kmp-compose-html.md) | 콘솔은 `client/`의 Kotlin Multiplatform JS + Compose HTML로 만들고, 계약 · 공통 · 더미 · 웹 계층으로 나눈다 | 프런트엔드 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
 
-0001 · 0002 · 0004 · 0005 · 0006 · 0007은 trading-server의 같은 결정(각각 trading ADR-0001 · 0002 · 0004 · 0007 · 0012 · 0015)을 이 저장소에 다시 적은 것이다.
+0001 · 0002 · 0004 · 0005 · 0006 · 0007은 trading-server의 같은 결정(각각 trading ADR-0001 · 0002 · 0004 · 0007 · 0012 · 0015)을 이 저장소에 다시 적은 것이다. 0011은 trading ADR-0008 · 0009의 스택과 계층을 승계하고 화면 결정만 이 저장소의 것으로 적었다.

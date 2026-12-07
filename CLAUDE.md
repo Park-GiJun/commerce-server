@@ -126,6 +126,7 @@ commerce-server/
 ├─ services/<svc>             Gradle 모듈 하나 (domain은 패키지)
 ├─ libs/                      kernel · shared · contracts
 ├─ infra/                     init-databases.sql · db/<svc>/V*.sql · db/migrate.sh(Flyway, ADR-0007) · kafka/create-topics.sh · kafka/topics.txt(생성) · dev/compose.yml(로컬)
+├─ client/                    콘솔(프런트엔드). 루트 빌드와 따로 도는 독립 Gradle 빌드: contract · core · demo · web (KMP JS + Compose HTML, ADR-0011, `client/README.md`)
 ├─ deploy/                    홈서버 배포: deploy.sh(빌드 · push · pull · up) · docker-compose.yml · nginx/ (ADR-0009). 루트 Dockerfile · Jenkinsfile
 ├─ dev                        로컬 개발 인프라 진입점 (`./dev up` · `down` · `reset`). env 예시는 `.env.dev.example`
 └─ docs/                      설계 정본

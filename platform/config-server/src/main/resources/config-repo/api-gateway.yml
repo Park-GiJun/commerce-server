@@ -17,7 +17,7 @@ spring:
             - id: catalog-service
               uri: lb://catalog-service
               predicates:
-                - Path=/api/products/**,/api/admin/products/**
+                - Path=/api/products/**,/api/categories/**,/api/admin/products/**
             - id: inventory-service
               uri: lb://inventory-service
               predicates:

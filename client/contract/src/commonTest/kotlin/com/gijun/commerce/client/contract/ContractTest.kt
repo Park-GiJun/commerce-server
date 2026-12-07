@@ -111,6 +111,26 @@ class ContractTest {
     }
 
     @Test
+    fun namesDescriptionAndTrackingNoFollowF001() {
+        assertTrue(CommerceRules.isCategoryName("가".repeat(30)))
+        assertFalse(CommerceRules.isCategoryName("가".repeat(31)))
+        assertFalse(CommerceRules.isCategoryName(""))
+        assertTrue(CommerceRules.isProductName("가".repeat(100)))
+        assertFalse(CommerceRules.isProductName("가".repeat(101)))
+        assertFalse(CommerceRules.isProductName(""))
+        assertTrue(CommerceRules.isProductDescription(""))
+        assertTrue(CommerceRules.isProductDescription("가".repeat(1_000)))
+        assertFalse(CommerceRules.isProductDescription("가".repeat(1_001)))
+        assertTrue(CommerceRules.isTrackingNo("AB-1234-5678"))
+        assertTrue(CommerceRules.isTrackingNo("1".repeat(30)))
+        assertFalse(CommerceRules.isTrackingNo("1".repeat(31)))
+        assertFalse(CommerceRules.isTrackingNo(""))
+        assertFalse(CommerceRules.isTrackingNo("ab-1234"))
+        assertFalse(CommerceRules.isTrackingNo("12 34"))
+        assertFalse(CommerceRules.isTrackingNo("12_34"))
+    }
+
+    @Test
     fun adminListPathsAreUnderAdminPrefix() {
         assertEquals("/api/admin/products", AdminApiPaths.PRODUCTS)
         assertEquals("/api/admin/shipments", AdminApiPaths.SHIPMENTS)

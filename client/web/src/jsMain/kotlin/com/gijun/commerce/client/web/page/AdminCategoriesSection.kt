@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.rule.CategoryRules
@@ -179,7 +180,7 @@ private fun CreateForm(
     val scope = rememberCoroutineScope()
     val parents = flat.filter { CategoryRules.canAddChild(it) }
     val parent = parents.firstOrNull { it.categoryId == parentId }
-    val nameError = AdminText.CATEGORY_NAME_REQUIRED.takeIf { submitted && name.isBlank() }
+    val nameError = AdminText.categoryNameRule.takeIf { submitted && CategoryRules.name(name) == null }
 
     Form(attrs = {
         classes("admin-form")
@@ -187,7 +188,7 @@ private fun CreateForm(
         onSubmit { event ->
             event.preventDefault()
             submitted = true
-            if (name.isBlank()) {
+            if (CategoryRules.name(name) == null) {
                 focusById(NAME_ID)
                 return@onSubmit
             }
@@ -227,6 +228,7 @@ private fun CreateForm(
             Input(InputType.Text) {
                 id(NAME_ID)
                 classes("ds-input")
+                attr("maxlength", CommerceRules.CATEGORY_NAME_MAX_LENGTH.toString())
                 attr("autocomplete", "off")
                 attr("aria-required", "true")
                 if (nameError != null) attr("aria-invalid", "true")
@@ -251,7 +253,7 @@ private fun RenameForm(
     var busy by remember(target.categoryId) { mutableStateOf(false) }
     var failure by remember(target.categoryId) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val nameError = AdminText.CATEGORY_NAME_REQUIRED.takeIf { submitted && name.isBlank() }
+    val nameError = AdminText.categoryNameRule.takeIf { submitted && CategoryRules.name(name) == null }
 
     Form(attrs = {
         classes("admin-form")
@@ -259,7 +261,7 @@ private fun RenameForm(
         onSubmit { event ->
             event.preventDefault()
             submitted = true
-            if (name.isBlank()) {
+            if (CategoryRules.name(name) == null) {
                 focusById(RENAME_ID)
                 return@onSubmit
             }
@@ -281,6 +283,7 @@ private fun RenameForm(
             Input(InputType.Text) {
                 id(RENAME_ID)
                 classes("ds-input")
+                attr("maxlength", CommerceRules.CATEGORY_NAME_MAX_LENGTH.toString())
                 attr("autocomplete", "off")
                 attr("aria-required", "true")
                 if (nameError != null) attr("aria-invalid", "true")

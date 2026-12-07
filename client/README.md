@@ -1,6 +1,6 @@
 # commerce-client
 
-모의 커머스 콘솔. Kotlin Multiplatform이고 루트 Gradle 빌드와 따로 도는 독립 빌드다 ([ADR-0011](../docs/adr/0011-console-client-kmp-compose-html.md)). 계획과 진행 상황은 [M4](../docs/plan/M4-console.md)다.
+모의 커머스 콘솔. 가게는 컴퓨터 주변기기 · 부품 전문점 "모의 PC 상점"이다. Kotlin Multiplatform이고 루트 Gradle 빌드와 따로 도는 독립 빌드다 ([ADR-0011](../docs/adr/0011-console-client-kmp-compose-html.md)). 계획과 진행 상황은 [M4](../docs/plan/M4-console.md)다.
 앱은 웹 콘솔(`web`) 하나이고 백엔드에 붙지 않는다. 더미 백엔드(`DemoCommerceApi`)가 시드 데이터 위에서 F001 §2의 판매 규칙을 지키며 돈다. 구매자 화면(분류 · 상품 목록 · 상세 · 장바구니 · 주문서 · 결제 · 주문 내역 · 배송 조회)이 더미 위에서 한 바퀴 돈다 ([M4-03](../docs/plan/M4/03-buyer-catalog-cart.md) · [M4-04](../docs/plan/M4/04-order-flow.md)).
 
 ## 실행
@@ -23,7 +23,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
 | `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText`), `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
-| `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`). 아래 "더미 백엔드" |
+| `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`page`), 디자인 시스템 부품(`ui`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원 |
 
 공통 모듈이 jvm으로도 컴파일되므로 `kotlinx.browser` · `kotlin.js.*` · `java.*`를 `contract` · `core` · `demo`에 쓰면 빌드가 깨진다.
@@ -58,7 +58,9 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - **상태는 한 덩어리다.** `DemoState`를 바꿀 때마다 JSON으로 `KeyValueStore`에 통째로 쓴다. 로직은 `DemoState`를 받아 새 `DemoState`를 돌려주는 순수 함수라, 거절된 요청은 아무것도 바꾸지 않는다.
 - **시간은 `EpochClock`만 본다.** 타이머가 없다. 호출마다 먼저 밀린 일을 시각 순으로 처리한다: 접수 뒤 지연(기본 1.5초)이 지난 `PENDING` 주문의 재고 예약, 결제 시한 + 유예가 지난 주문의 만료.
 - **주문은 `PENDING`으로 접수된다.** 다시 조회하면 `AWAITING_PAYMENT` 또는 `REJECTED`다. 주문 목록은 접수 시각 내림차순으로 `size`(기본 20)건씩 주고 `cursor`로 잇는다. 거절된 주문은 모자란 상품(`shortages`)을 남기고 주문 상세만 싣는다. 결제가 승인되면 같은 호출에서 `PAID` · 배송 `READY`가 된다.
-- **시드**: 분류 22개(비활성 3), 상품 32개(공개 31). 공개 상품의 `imageUrl`은 `web`의 `/images/products/*.svg`(소분류마다 한 장, 자리 그림)를 가리키고, 한 상품(유리 밀폐 용기 6종)은 이미지가 없다. 재고 0인 `P0004`는 주문이 거절되고, 카드 끝자리 `0000` · `9999`는 결제가 거절된다.
+- **시드**: 컴퓨터 주변기기 · 부품 가게다. 분류 33개(대 2 · 중 8 · 소 23), 상품 92개(공개 91). 정본은 저장소의 [`infra/seed/catalog.json`](../infra/seed/README.md)이고 백엔드에 넣는 스크립트(`infra/seed/seed.sh`)와 같은 데이터다. `SeedCatalog.kt`는 그 파일에서 만든 것이라 직접 고치지 않는다. `catalog.json`을 고치면 `./gradlew :demo:generateSeed`로 다시 만들고, 어긋나면 `SeedCatalogFileTest`가 실패한다. 상품은 소분류마다 한 바퀴씩 돌아가며 넣어 최신순 첫 화면에 분류가 섞인다.
+- 공개 상품의 `imageUrl`은 `web`의 `/images/products/<slug>.webp`를 가리키고, 한 상품(자석 먼지 필터 120mm)은 이미지가 없다. 재고 0인 상품 셋(무선 이어폰 · 32인치 4K 모니터 · 그래픽카드 화이트 12GB)은 주문이 거절되고, 카드 끝자리 `0000` · `9999`는 결제가 거절된다.
+- 규칙 테스트는 가게 데이터가 아니라 테스트 전용 작은 카탈로그(`FixtureCatalog`)에서 돈다. 가게 데이터를 고쳐도 규칙 테스트가 깨지지 않는다. 가게 데이터는 `SeedCatalogTest`가 따로 본다.
 - **관리자 호출은 `ADMIN`만 받는다.** 아니면 403이다. 관리자의 상품 · 배송 목록은 생성 내림차순이고 `status` · `size` · `cursor`를 받는다.
 - 저장본을 지우려면 `localStorage`의 `commerce-demo-state`를 지운다. 코드에서는 `Backend.resetDemo()`.
 
@@ -71,7 +73,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `web/.../page` | 화면 |
 | `web/src/jsMain/resources/ds` · `fonts` | `@gijunpark/design-system` 0.3.0 생성물 (`ds/VERSION`). 직접 고치지 않는다 |
 | `web/src/jsMain/resources/styles.css` | 화면 CSS와 앱 변수 `--cm-*` |
-| `web/src/jsMain/resources/images/products` | 시드 상품의 자리 그림(SVG). 더미의 `SeedImages`가 가리킨다 |
+| `web/src/jsMain/resources/images/products` | 시드 상품의 그림(`<slug>.webp`, 256px). `catalog.json`의 `imageUrl`이 가리킨다. 파일이 없거나 읽지 못하면 화면이 자리 표시를 놓는다 |
 
 ## 디자인
 

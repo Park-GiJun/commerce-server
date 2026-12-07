@@ -14,6 +14,10 @@ object CommerceRules {
     const val CARD_SUFFIX_INSUFFICIENT_FUNDS = "0000"
     const val CARD_SUFFIX_CARD_EXPIRED = "9999"
     const val CATEGORY_MAX_DEPTH = 3
+    const val CATEGORY_NAME_MAX_LENGTH = 30
+    const val PRODUCT_NAME_MAX_LENGTH = 100
+    const val PRODUCT_DESCRIPTION_MAX_LENGTH = 1_000
+    const val TRACKING_NO_MAX_LENGTH = 30
     const val SEARCH_QUERY_MAX_LENGTH = 50
     const val PAGE_SIZE_MIN = 1
     const val PAGE_SIZE_MAX = 50
@@ -28,6 +32,7 @@ object CommerceRules {
     private val CATEGORY_ID = Regex("^C[0-9]{4,9}$")
     private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     private val RECIPIENT_PHONE = Regex("^[0-9-]{$RECIPIENT_PHONE_MIN_LENGTH,$RECIPIENT_PHONE_MAX_LENGTH}$")
+    private val TRACKING_NO = Regex("^[A-Z0-9-]{1,$TRACKING_NO_MAX_LENGTH}$")
     private val IMAGE_URL_PREFIXES = listOf("https://", "http://", "/")
 
     fun isProductId(value: String): Boolean = PRODUCT_ID.matches(value)
@@ -43,6 +48,14 @@ object CommerceRules {
     fun isRecipientPhone(value: String): Boolean = RECIPIENT_PHONE.matches(value)
 
     fun isAddress(trimmed: String): Boolean = trimmed.length in 1..ADDRESS_MAX_LENGTH
+
+    fun isCategoryName(trimmed: String): Boolean = trimmed.length in 1..CATEGORY_NAME_MAX_LENGTH
+
+    fun isProductName(trimmed: String): Boolean = trimmed.length in 1..PRODUCT_NAME_MAX_LENGTH
+
+    fun isProductDescription(trimmed: String): Boolean = trimmed.length <= PRODUCT_DESCRIPTION_MAX_LENGTH
+
+    fun isTrackingNo(value: String): Boolean = TRACKING_NO.matches(value)
 
     fun isPageSize(size: Int): Boolean = size in PAGE_SIZE_MIN..PAGE_SIZE_MAX
 

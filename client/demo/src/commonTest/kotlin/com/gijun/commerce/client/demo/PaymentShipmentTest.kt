@@ -150,6 +150,8 @@ class PaymentShipmentTest {
 
             assertApiError(ApiErrorCode.INVALID_SHIPMENT_STATE) { api.deliverShipment(shipmentId) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.shipShipment(shipmentId, "  ") }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.shipShipment(shipmentId, "ab-1234") }
+            assertApiError(ApiErrorCode.INVALID_REQUEST) { api.shipShipment(shipmentId, "1".repeat(31)) }
 
             demo.advance(MINUTE)
             val shipped = api.shipShipment(shipmentId, " 1234-5678 ")

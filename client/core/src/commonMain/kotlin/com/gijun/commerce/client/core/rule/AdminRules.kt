@@ -13,11 +13,14 @@ object CategoryRules {
     fun canRename(category: Category): Boolean = category.status == CategoryStatus.ACTIVE
 
     fun canDeactivate(category: Category): Boolean = category.status == CategoryStatus.ACTIVE
+
+    fun name(text: String): String? = text.trim().takeIf { CommerceRules.isCategoryName(it) }
 }
 
 enum class ProductField {
     CATEGORY,
     NAME,
+    DESCRIPTION,
     PRICE,
     IMAGE_URL,
 }
@@ -40,7 +43,8 @@ object ProductRules {
     fun problems(form: ProductForm): Set<ProductField> =
         setOfNotNull(
             ProductField.CATEGORY.takeIf { !CommerceRules.isCategoryId(form.categoryId) },
-            ProductField.NAME.takeIf { form.name.isBlank() },
+            ProductField.NAME.takeIf { !CommerceRules.isProductName(form.name.trim()) },
+            ProductField.DESCRIPTION.takeIf { !CommerceRules.isProductDescription(form.description.trim()) },
             ProductField.PRICE.takeIf { form.priceValue == null },
             ProductField.IMAGE_URL.takeIf { form.imageUrlValue?.let { !CommerceRules.isImageUrl(it) } == true },
         )
@@ -55,5 +59,5 @@ object ShipmentRules {
 
     fun canDeliver(status: ShipmentStatus): Boolean = status == ShipmentStatus.SHIPPED
 
-    fun trackingNo(text: String): String? = text.trim().ifEmpty { null }
+    fun trackingNo(text: String): String? = text.trim().takeIf { CommerceRules.isTrackingNo(it) }
 }

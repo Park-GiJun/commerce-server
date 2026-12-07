@@ -17,6 +17,7 @@ import com.gijun.commerce.client.core.rule.OrderAmounts
 import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.platform.newIdempotencyKey
@@ -76,7 +77,7 @@ fun CheckoutPage() {
     LoadView(cart, "주문할 상품을 불러오는 중") { current ->
         if (current.lines.isEmpty()) {
             Card {
-                StateBlock("shopping-cart", "주문할 상품이 없습니다", "장바구니에 상품을 담은 뒤 주문해 주세요.") {
+                StateBlock("shopping-cart", ShopText.EMPTY_CHECKOUT_TITLE, ShopText.EMPTY_CHECKOUT_BODY) {
                     Button("상품 보러 가기", ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
                 }
             }

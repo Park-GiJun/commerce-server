@@ -11,7 +11,7 @@
 - [ ] 분류(대 → 중 → 소) 생성 → 소분류에 상품 등록 · 공개 → 입고 → 담기 → 주문 → `AWAITING_PAYMENT` → 결제 승인 → `PAID` → 출고 → `DELIVERED`가 gateway 경유로 한 바퀴 돈다.
 - [ ] 비활성 분류 · 대 · 중분류에는 상품을 등록 · 공개할 수 없고, 대 · 중분류로 조회하면 아래 소분류의 공개 상품이 모두 나온다 (F001 §2 · §5.2).
 - [ ] 상품 목록이 검색어 · 정렬 · 커서 페이지로 돌고 페이지 사이에 행이 겹치거나 빠지지 않는다. 대표 이미지가 상품 → 사본 → 장바구니 · 주문 줄까지 간다 (F001 §5.2 "상품 찾기" · §7).
-- [ ] 재고가 모자란 주문은 `REJECTED`이고 재고 · 장바구니가 그대로다.
+- [ ] 재고가 모자란 주문은 `REJECTED`이고 재고 · 장바구니가 그대로다. 주문 상세가 모자란 상품(`shortages[]`)을 준다 (F001 §5.5).
 - [ ] 재고가 잡힌 주문의 줄은 장바구니에서 비워지고, 접수 뒤에 다시 담거나 수량을 바꾼 줄은 남는다 (두 서비스의 시계 차이 밖에서, F001 §8.2).
 - [ ] 결제 거절 뒤 다시 결제해 승인된다. 같은 주문에 승인은 하나뿐이다.
 - [ ] 회원 취소와 결제 시한 만료가 재고를 풀고, `payment`가 `order.cancelled`를 받은 뒤의 결제는 409다. 취소가 커밋된 뒤 `payment`가 `order.cancelled`를 받기 전에 승인된 결제(늦은 승인)는 주문 상태를 바꾸지 않고 `order_event`(`PAYMENT_AFTER_CANCEL`)로 남는다 (F001 §8.3).
@@ -28,11 +28,11 @@
 | 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog는 `product` · `category`) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입(`UserId`도 UUID 형식), 페이로드 11개(`order.confirmed`에 `placedAt`), `EventIds` | contracts |
 | 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일), `GET /api/users/me`. 가입 이메일 중복 409, 로그인 실패 401 | user |
-| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수, `imageUrl` 선택) · 공개 · 상품 찾기(분류 · 검색어 · 정렬 · 커서 페이지, F001 §5.2), 재고 행 · 입고 · 재고 조회. 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
-| 04 | M1/04-cart-order.md | 상품 사본(`image_url` 포함), 주문 줄의 `image_url`, 장바구니(`updated_at`, 공개되지 않은 상품 담기 404), 주문 접수(접수 시각 → 장바구니 조회, 금액 상한 초과 422), 주문 조회 | cart · order |
-| 05 | M1/05-reservation.md | 재고 예약 · 거절(`UNKNOWN_PRODUCT` · `OUT_OF_STOCK`의 `shortages[]`), `AWAITING_PAYMENT` · `REJECTED`, `order.confirmed` 뒤 접수 시각으로 거른 장바구니 비우기 | inventory · order · cart |
+| 03 | M1/03-catalog-inventory.md | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수, `imageUrl` 선택) · 공개 · 상품 찾기(분류 · 검색어 · 정렬 · 커서 페이지, F001 §5.2) · 관리자의 상품 목록, 재고 행 · 입고 · 재고 조회. 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
+| 04 | M1/04-cart-order.md | 상품 사본(`image_url` 포함), 주문 줄의 `image_url`, 장바구니(`updated_at`, 공개되지 않은 상품 담기 404), 주문 접수(배송지 값 타입, 접수 시각 → 장바구니 조회, 금액 상한 초과 422), 주문 조회 · 주문 찾기(상태 · 커서 페이지, F001 §5.5) | cart · order |
+| 05 | M1/05-reservation.md | 재고 예약 · 거절(`UNKNOWN_PRODUCT` · `OUT_OF_STOCK`의 `shortages[]`), `AWAITING_PAYMENT` · `REJECTED`(모자란 상품 `order_shortage` 저장 · 주문 상세에 `shortages[]`), `order.confirmed` 뒤 접수 시각으로 거른 장바구니 비우기 | inventory · order · cart |
 | 06 | M1/06-payment.md | 결제 대상, 모의 PG, 결제 API · 결제 조회, `PAID`, `payment.declined` → `order_event`(`PAYMENT_DECLINED`), 재고 확정 | payment · order · inventory |
-| 07 | M1/07-shipping.md | 배송 생성 · 출고 · 완료 · 배송 조회, `SHIPPED` · `DELIVERED`, `delivered`가 `shipped`보다 먼저 올 때의 재시도 (F001 §7). 아래 "07의 공통 오류 처리 할 일" | shipping · order |
+| 07 | M1/07-shipping.md | 배송 생성 · 출고 · 완료 · 배송 조회 · 관리자의 배송 목록, `SHIPPED` · `DELIVERED`, `delivered`가 `shipped`보다 먼저 올 때의 재시도 (F001 §7). 아래 "07의 공통 오류 처리 할 일" | shipping · order |
 | 08 | M1/08-cancel-expire.md | 회원 취소, 만료 스캐너(주기 값과 설정 키를 정해 F001 §8.3에 적는다), 재고 해제, 결제 대상 닫기, `cancelled`가 `confirmed`보다 먼저 올 때의 재시도 (F001 §7), 늦은 승인 `PAYMENT_AFTER_CANCEL` | order · inventory · payment |
 | 09 | M1/09-verify.md | 감사 쿼리(재고 총량, 늦은 승인), DLT 건수 확인 · 손으로 다시 넣기, 한 바퀴 확인 | 전부 |
 
@@ -51,6 +51,16 @@
 - 01 (계약): `libs/contracts/vo`에 `ImageUrl`, `ProductPublishedV1`에 `imageUrl`(nullable)과 스냅샷. 필드가 없는 레코드를 `null`로 읽는 테스트.
 - 03 (catalog): 상품 등록이 `imageUrl`을 받는다. `GET /api/products`가 `q` · `sort` · `size` · `cursor`를 받아 `items[]` · `nextCursor`를 준다. `ProductSort`는 `domain/product/enums`, 틀린 값은 400 `INVALID_REQUEST`. keyset 페이지와 `ILIKE` 이스케이프를 진짜 PostgreSQL로 테스트한다.
 - 04 (cart · order): 사본 upsert가 `imageUrl`을 받고, 장바구니 조회 · 주문 줄 · 주문 조회가 `imageUrl`을 준다.
+
+**주문 찾기 · 모자란 상품 · 배송지 규칙 · 관리자 목록의 백엔드 할 일** (F001 §2 · §3 · §5.2 · §5.5 · §5.7 · §6 · §8.2. 코드가 문서를 따라와야 하는 것)
+
+- 00 (표): `order`에 `order_shortage`(PK (`order_id`, `product_id`), `requested > 0`, `available >= 0`)와 인덱스 `orders (user_id, placed_at DESC, order_id DESC)`를 새 마이그레이션으로 더한다. `catalog`에 `product (created_at DESC, product_id DESC)`, `shipping`에 `shipment (created_at DESC, shipment_id DESC)`를 더한다. `orders` · `shipment`의 배송지 칸 길이를 받는 사람 50 · 연락처 13 · 주소 200에 맞춘다. Exposed 표 정의와 왕복 테스트(`OrderShortageTableTest`)를 맞춘다.
+- 01 (계약): `libs/contracts/vo`에 `RecipientName`(trim 뒤 1~50자) · `RecipientPhone`(숫자와 하이픈만 9~13자) · `Address`(trim 뒤 1~200자). `OrderPaidV1`의 배송지 필드가 이 값 타입을 쓴다 (JSON은 문자열 그대로).
+- 03 (catalog): `GET /api/admin/products?status=&size=&cursor=`를 `ProductAdminQueryWebAdapter`로 연다. `created_at` 내림차순 keyset, 틀린 `status` · `size` · `cursor`는 400 `INVALID_REQUEST`.
+- 04 (order): 주문 접수가 배송지를 값 타입으로 만들고 어긋나면 400이다. `GET /api/orders`가 `status` · `size`(1~50, 기본 20) · `cursor`를 받아 접수 시각 내림차순으로 `items[]` · `nextCursor`를 준다. keyset 페이지를 진짜 PostgreSQL로 테스트한다.
+- 05 (order): `reservation.rejected`를 받은 전이와 같은 트랜잭션에 `shortages[]`를 `order_shortage`에 넣고, `GET /api/orders/{orderId}`가 `shortages[]`를 준다. 같은 이벤트를 두 번 넣어도 행 수가 그대로다.
+- 07 (shipping): `GET /api/admin/shipments?status=&size=&cursor=`를 `ShipmentAdminQueryWebAdapter`로 연다. 모든 회원의 배송, `created_at` 내림차순 keyset. `ShippingArchitectureTest`가 이름 · 경로(`/api/admin`) · query UseCase 의존을 본다.
+- gateway: `/api/admin/products/**` · `/api/admin/shipments/**` 라우트가 `GET`도 넘기는지 확인한다. ADR-0010의 "조회 엔드포인트별 연결" 표에 관리자 목록 둘의 블록을 정해 더한다.
 
 **07의 공통 오류 처리 할 일**
 

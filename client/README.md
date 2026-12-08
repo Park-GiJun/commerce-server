@@ -15,6 +15,8 @@
 
 개발 서버는 `/api`를 gateway(`COMMERCE_GATEWAY_URL`, 기본 `http://localhost:19600`)로, `/images/uploads`를 로컬 이미지 저장소(`COMMERCE_IMAGES_URL`, 기본 `http://127.0.0.1:19641`)로 넘긴다.
 
+백엔드 모드는 셋이다: `demo`(전부 더미, 개발 서버의 기본), `gateway`(전부 gateway), `mixed`(분류 · 상품 조회는 gateway, 나머지는 더미. 운영 콘솔의 기본). 페이지의 기본값은 `index.html`의 `<meta name="commerce-backend">`이고 콘솔 이미지를 빌드할 때 `BACKEND_DEFAULT`로 바꾼다 (`client/Dockerfile`, 배포는 [deploy/README.md](../deploy/README.md) · [M4-07](../docs/plan/M4/07-deploy.md)).
+
 기본은 더미 백엔드다. gateway에 붙이려면 주소에 `?backend=gateway`를 붙여 연다 (<http://localhost:19630/?backend=gateway>). 고른 값은 `localStorage`의 `commerce-backend`에 남고 `?backend=demo`로 돌아간다. 개발 서버가 `/api`를 gateway(`http://localhost:19600`, env `COMMERCE_GATEWAY_URL`)로 넘긴다. 지금 gateway 모드에서 되는 것은 분류와 상품 조회뿐이고 나머지는 "아직 gateway에 연결되지 않은 기능입니다"로 답한다. 백엔드를 띄우는 순서는 [M4-06](../docs/plan/M4/06-gateway.md)에 있다.
 
 Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `kotlin-js-store/yarn.lock`을 다시 만들어 함께 커밋한다.

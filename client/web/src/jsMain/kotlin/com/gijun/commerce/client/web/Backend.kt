@@ -6,21 +6,33 @@ import com.gijun.commerce.client.core.api.DisplayApi
 import com.gijun.commerce.client.core.api.UnconnectedDisplayApi
 import com.gijun.commerce.client.core.gateway.BackendMode
 import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
+import com.gijun.commerce.client.core.gateway.MixedCommerceApi
 import com.gijun.commerce.client.demo.DemoCommerceApi
 import com.gijun.commerce.client.web.platform.BrowserClock
 import com.gijun.commerce.client.web.platform.BrowserStorage
 import com.gijun.commerce.client.web.platform.FetchTransport
 import com.gijun.commerce.client.web.platform.ImageFiles
+import kotlinx.browser.document
 import kotlinx.browser.window
 
 object Backend {
-    val mode: BackendMode = BackendMode.resolve(window.location.search, BrowserStorage)
+    private const val DEFAULT_MODE_META = "meta[name=commerce-backend]"
 
-    val DEMO_MODE: Boolean = mode == BackendMode.DEMO
+    private val defaultMode: BackendMode =
+        BackendMode.of(document.querySelector(DEFAULT_MODE_META)?.getAttribute("content")) ?: BackendMode.DEFAULT
+
+    val mode: BackendMode = BackendMode.resolve(window.location.search, BrowserStorage, defaultMode)
+
+    val DEMO_MODE: Boolean = mode != BackendMode.GATEWAY
 
     private val demo by lazy { DemoCommerceApi(BrowserStorage, BrowserClock) { Session.email } }
 
-    val api: CommerceApi = if (DEMO_MODE) demo else GatewayCommerceApi(FetchTransport)
+    val api: CommerceApi =
+        when (mode) {
+            BackendMode.DEMO -> demo
+            BackendMode.GATEWAY -> GatewayCommerceApi(FetchTransport)
+            BackendMode.MIXED -> MixedCommerceApi(GatewayCommerceApi(FetchTransport), demo)
+        }
 
     val display: DisplayApi = if (DEMO_MODE) demo else UnconnectedDisplayApi
 

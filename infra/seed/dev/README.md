@@ -1,6 +1,6 @@
 # infra/seed/dev
 
-**로컬 dev 전용이다.** 조회 화면을 눈으로 보려고 `commerce_catalog`에 분류 33개 · 상품 92개를 SQL로 바로 넣는다.
+**명령 쪽 백엔드가 생기기 전까지 쓰는 임시 길이다.** 로컬 dev와, 같은 이유로 홈서버에서 쓴다. 조회 화면을 눈으로 보려고 `commerce_catalog`에 분류 33개 · 상품 92개를 SQL로 바로 넣는다.
 
 같은 데이터를 넣는 길이 둘이다. `../seed.sh`는 gateway의 관리자 API로 넣어 이벤트가 나가고 재고까지 들어간다. 진짜 길이지만 명령 쪽 백엔드가 있어야 돈다. 이 폴더의 SQL은 그 전에 조회만 보려는 지름길이고 이벤트를 내지 않는다.
 
@@ -20,7 +20,8 @@
 
 - **이벤트를 내지 않는다.** `catalog`의 표에만 넣으므로 `commerce.catalog.product.published.v1`이 나가지 않는다. `inventory`의 재고 행도, `cart` · `order`의 상품 사본도 생기지 않는다. 이 데이터로는 담기 · 주문을 할 수 없다. F001 §9-3(한 값의 소유자)을 어기지는 않지만, 공개의 뒷일(§8.1)을 건너뛴 데이터다.
 - **명령 쪽(분류 · 상품 등록 · 공개)이 생기면 관리자 API로 넣는 스크립트로 바꾼다.** 그때 이 폴더는 지운다.
-- 마이그레이션(`infra/db/catalog/V*.sql`)에 넣지 않는다. 홈서버 배포(`deploy/`)는 이 파일을 부르지 않는다.
+- 마이그레이션(`infra/db/catalog/V*.sql`)에 넣지 않는다. 홈서버 배포(`deploy/deploy.sh`)는 이 파일을 부르지 않는다. 홈서버에는 사람이 한 번 넣는다: `docker exec -i infra-postgres psql -U <admin> -d commerce_catalog < infra/seed/dev/catalog.sql`.
+- **홈서버에 넣은 행은 `seed.sh`로 바꿀 때 먼저 지운다.** 이벤트 없이 생긴 상품이라 `inventory` · `cart` · `order`에 사본이 없다. `seed.sh`는 이름으로 이미 있는 상품을 건너뛰므로, 지우지 않으면 사본이 끝내 생기지 않는다.
 - `JSON`의 `stock`은 쓰지 않는다 (`inventory`의 값이다).
 
 ## 넣는 방식

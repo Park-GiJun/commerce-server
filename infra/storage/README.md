@@ -52,13 +52,12 @@ Garage는 홈서버 공용 인프라다. 컨테이너와 설정은 **`homeserver
       - ./garage/garage.toml:/etc/garage.toml:ro
       - garage_meta:/var/lib/garage/meta
       - garage_data:/var/lib/garage/data
-    ports: ["127.0.0.1:3902:3902"]
     networks: [infra-net]
 ```
 
 - `garage.toml`은 `infra/dev/garage.toml`과 같은 내용이다 (노드 하나, `replication_factor = 1`, S3 API 3900, 웹 엔드포인트 3902, `root_domain = ".web.garage"`).
 - `GARAGE_RPC_SECRET`은 16진수 64자다 (`openssl rand -hex 32`). 서버의 `~/infra/.env`에만 둔다.
-- 호스트에 여는 포트는 웹 엔드포인트 `127.0.0.1:3902` 하나다(호스트 nginx가 읽는다). S3 API(3900)는 `infra-net` 안에서만 쓴다.
+- 호스트에 포트를 열지 않는다. 웹 엔드포인트(3902)는 commerce의 콘솔 컨테이너가, S3 API(3900)는 `catalog`와 `images.sh`가 `infra-net` 안에서 쓴다.
 - 볼륨 `garage_data`가 관리자가 올린 그림의 정본이다. 백업 대상에 넣는다.
 
 ### 이 저장소에서 하는 것 (처음 한 번)
@@ -70,7 +69,7 @@ Garage는 홈서버 공용 인프라다. 컨테이너와 설정은 **`homeserver
    ```
 2. 버킷 · 키 · 웹 공개: `bash infra/storage/init.sh --env-file ~/deploy-src/commerce.env` (컨테이너 `infra-garage`).
 3. 시드 그림: `bash infra/seed/images.sh --env-file ~/deploy-src/commerce.env --network infra-net --endpoint http://infra-garage:3900`.
-4. nginx: `deploy/nginx/sub.gijun.net.conf`를 다시 적용한다 (`/images/` 경로, `client_max_body_size 3M`). [deploy/README.md](../../deploy/README.md)의 "처음 한 번" 6번과 같다.
+4. 콘솔 컨테이너(`commerce-console`)가 떠 있어야 한다. `/images/`를 저장소로 넘기는 것은 콘솔의 nginx다 (`bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env console`). 올리기 API가 생기면 호스트 nginx의 `client_max_body_size 3M`도 적용한다 ([deploy/README.md](../../deploy/README.md)의 "처음 한 번" 6번).
 5. 확인: `curl -s -o /dev/null -w '%{http_code}\n' https://sub.gijun.net/images/products/gpu-entry-8g.webp` → 200.
 
 그림이나 스크립트가 바뀌면 배포(`deploy/deploy.sh`)가 알림만 남긴다. 2 · 3을 다시 돌린다.
@@ -91,6 +90,6 @@ Garage는 홈서버 공용 인프라다. 컨테이너와 설정은 **`homeserver
 
 - `./dev up`: Garage가 뜨고 `init.sh`가 레이아웃 · 버킷 · 키 · 웹 공개를 맞추고 `images.sh`가 상품 91장 · 배너 3장을 올린다. 두 번째 실행은 "이미 있다"만 적고 아무것도 다시 올리지 않는다.
 - 웹 엔드포인트: 있는 그림 200(`image/webp`, `Cache-Control: public, max-age=86400`), 없는 그림 404, 버킷 루트(목록) 404, PUT 400. S3 API에 서명 없는 GET은 403.
-- `deploy/nginx/sub.gijun.net.conf`의 `/images/` 블록을 nginx 컨테이너에 넣어 dev Garage에 붙였다: `/images/products/<slug>.webp` · `/images/banners/<이름>.webp` 200, 없는 그림 · `/images/` · PUT · POST 404, 그 밖의 경로는 gateway 쪽으로 간다.
+- 콘솔 이미지(`client/Dockerfile`)를 띄워 dev Garage에 붙였다: `/images/products/<slug>.webp` · `/images/banners/<이름>.webp` 200, 없는 그림 · `/images/` · PUT · POST 404, 그 밖의 경로는 gateway 쪽으로 간다.
 - 틀린 형식의 접근 키는 `init.sh`가 Garage를 부르기 전에 멈춘다.
 - Garage 컨테이너의 메모리는 그림 94장을 넣은 상태에서 10MiB쯤이다.

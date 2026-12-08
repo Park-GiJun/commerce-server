@@ -3,7 +3,9 @@
 # 이미지는 빌드하지 않는다 (build: 가 없다). deploy.sh 가 git.gijun.net 레지스트리에 push 해 둔 이미지를 VERSION 태그로 pull 한다.
 #   IMAGE_PREFIX 와 모듈별 TAG_<MODULE> 은 deploy.sh 가 만든 env 파일로 들어온다. compose 를 직접 부르면 값이 없어 멈춘다 (의도한 것이다).
 # 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
-# 호스트에 포트를 여는 것은 gateway(127.0.0.1:19601, 컨테이너 안은 19600)뿐이다. 공개 주소 sub.gijun.net 은 호스트 nginx 가 여기로 넘긴다.
+# 호스트에 포트를 여는 것은 콘솔(127.0.0.1:19601, 컨테이너 안은 80)뿐이다. 공개 주소 sub.gijun.net 은 호스트 nginx 가 여기로 넘긴다.
+#   콘솔의 nginx 가 /api/** 를 gateway(commerce-net 의 commerce-api-gateway:19600)로, /images/** 를 상품 이미지 저장소(infra-net 의 infra-garage:3902)로 넘기고
+#   나머지는 정적 파일로 답한다 (client/web/nginx.conf, ADR-0009 · ADR-0013). gateway 는 호스트에 포트를 열지 않는다.
 # DB · Kafka 는 홈서버 공유 인프라다 (external 망 infra-net 의 infra-postgres:5432 · kafka:9092). 토픽 · 그룹 이름은 commerce 접두사로 가른다 (ADR-0008).
 #   읽기 replica 는 같은 망의 postgres-replica:5432 다. 서비스마다 <SVC>_DB_READ 로 받고, 비면 <SVC>_DB(primary)를 그대로 넘긴다 (ADR-0010).
 # 런타임 이미지(eclipse-temurin jre)에 curl · wget 이 없어 healthcheck 는 bash /dev/tcp 로 health 를 읽는다.
@@ -66,8 +68,6 @@ services:
     mem_limit: 384m
     networks: [commerce-net, lab-otlp]
     depends_on: *platform-ready
-    ports:
-      - "127.0.0.1:19601:19600"
     environment:
       CONFIG_SERVER_URL: http://config-server:19604
       EUREKA_URL: http://discovery-server:19602/eureka/
@@ -167,6 +167,15 @@ services:
       EUREKA_INSTANCE_HOSTNAME: commerce-shipping-service
       SHIPPING_DB: ${SHIPPING_DB:?SHIPPING_DB 가 필요하다}
       SHIPPING_DB_READ: ${SHIPPING_DB_READ:-${SHIPPING_DB}}
+
+  console:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-console:${TAG_CONSOLE:?TAG_CONSOLE 이 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-console
+    restart: unless-stopped
+    mem_limit: 64m
+    networks: [commerce-net, infra-net]
+    ports:
+      - "127.0.0.1:19601:80"
 
 networks:
   commerce-net:

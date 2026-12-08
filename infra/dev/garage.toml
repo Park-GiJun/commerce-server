@@ -1,0 +1,20 @@
+# 로컬 dev 의 상품 이미지 저장소 Garage 설정 (ADR-0013). dev compose 만 읽는다. 홈서버의 Garage 는 공용 인프라이고 설정은 homeserver-infra 저장소에 있다 (infra/storage/README.md).
+# 노드 하나, 복제 없음. rpc_secret 은 여기에 적지 않고 env GARAGE_RPC_SECRET 으로 받는다.
+#   3900  S3 API. 서명한 요청만 받는다 (catalog-service 의 업로드, infra/seed/images.sh)
+#   3902  웹 엔드포인트. 웹 공개를 켠 버킷의 객체를 서명 없이 GET 으로만 내준다. 버킷은 Host 헤더로 고른다 (Host: commerce-images)
+#   3901  노드 사이의 RPC. 노드가 하나라 컨테이너 밖에 열지 않는다
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+
+[s3_web]
+bind_addr = "[::]:3902"
+root_domain = ".web.garage"

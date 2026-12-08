@@ -1,6 +1,6 @@
-# 로컬 개발용 Postgres · Kafka. 직접 부르지 말고 저장소 루트의 ./dev 로 쓴다.
+# 로컬 개발용 Postgres · Kafka · Garage(상품 이미지 저장소, ADR-0013). 직접 부르지 말고 저장소 루트의 ./dev 로 쓴다.
 # 앱은 띄우지 않는다. IDE 나 ./gradlew bootRun 으로 띄우고 env 는 .env.dev 에서 읽는다 (.env.dev.example).
-# 호스트에는 127.0.0.1 로만 연다: Postgres 25432, Kafka 29092.
+# 호스트에는 127.0.0.1 로만 연다: Postgres 25432, Kafka 29092, Garage S3 API 19640 · 웹 엔드포인트 19641.
 name: commerce-dev
 
 services:
@@ -54,9 +54,30 @@ services:
       retries: 40
     networks: [commerce-dev]
 
+  garage:
+    image: dxflrs/garage:v2.6.0
+    container_name: commerce-dev-garage
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET 이 필요하다 (.env.dev)}
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    ports:
+      - "127.0.0.1:19640:3900"
+      - "127.0.0.1:19641:3902"
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [commerce-dev]
+
 volumes:
   postgres-data:
   kafka-data:
+  garage-meta:
+  garage-data:
 
 networks:
   commerce-dev:

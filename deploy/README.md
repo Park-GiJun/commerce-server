@@ -8,7 +8,7 @@
 | 컨테이너 | `commerce-<module>` |
 | 망 | `commerce-net`(내부), external `infra-net`(Postgres · Kafka), external `lab-otlp`(trace · 지표) |
 | 호스트 포트 | gateway만 `127.0.0.1:19601` → 컨테이너 19600 |
-| 공개 주소 | `https://sub.gijun.net` → 호스트 nginx → `127.0.0.1:19601` ([nginx/sub.gijun.net.conf](nginx/sub.gijun.net.conf)) |
+| 공개 주소 | `https://sub.gijun.net` → 호스트 nginx → `127.0.0.1:19601` ([nginx/sub.gijun.net.conf](nginx/sub.gijun.net.conf)). `/images/`만 상품 이미지 저장소(`infra-garage`의 웹 엔드포인트 `127.0.0.1:3902`)로 간다 |
 | 이미지 | `git.gijun.net/gijunpark/commerce-<module>:<VERSION>` (+ `:latest`). 라벨 `org.opencontainers.image.version` · `org.opencontainers.image.revision`(커밋) |
 | env | Jenkins Secret file `commerce-server-env` / 수동은 `~/deploy-src/commerce.env`. 키는 [.env.example](.env.example) |
 | 레지스트리 인증 | Jenkins credential `commerce-registry` (Username with password) / 수동은 홈서버 계정의 `docker login git.gijun.net` |
@@ -75,6 +75,8 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | `.../config-repo/application.yml` | `config-server` 빌드 + gateway · 서비스 7개 재기동 |
 | `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 10개 전부 |
 | `infra/kafka/**` | 토픽 스크립트 |
+| `infra/storage/**` | 없음. `infra/storage/init.sh`를 다시 돌리라고 알린다 ([infra/storage/README.md](../infra/storage/README.md)) |
+| `infra/seed/images.sh`, `client/web/src/jsMain/resources/images/**` | 없음. `infra/seed/images.sh`로 시드 그림을 다시 올리라고 알린다 |
 | `infra/db/**`, `infra/init-databases.sql` | 없음. `infra/db/migrate.sh`로 따로 적용하라고 알린다 ([infra/db/README.md](../infra/db/README.md)) |
 | `dev`, `.env.dev.example`, `infra/dev/**` | 없음 (로컬 개발 환경) |
 | `VERSION`, `.githooks/**` | 없음 (커밋마다 바뀐다) |
@@ -118,6 +120,7 @@ bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env
 4. 레지스트리 토큰 → Jenkins credential `commerce-registry`, 홈서버 `docker login git.gijun.net`.
 5. 첫 배포는 `all`.
 6. nginx: `deploy/nginx/sub.gijun.net.conf`를 `/etc/nginx/sites-available/sub.gijun.net`에 복사하고 reload (root).
+7. 상품 이미지 저장소: 공용 Garage(`infra-garage`, homeserver-infra)에 버킷 · 접근 키를 맞추고 시드 그림을 올린다. 순서는 [infra/storage/README.md](../infra/storage/README.md)의 "홈서버" 절 ([ADR-0013](../docs/adr/0013-product-image-upload-object-storage.md)).
 7. 지표: lab-server 저장소의 Alloy scrape 대상에 `commerce-<module>:<포트>/actuator/prometheus` 10개를 더한다 (lab-server 소유).
 
 ## 주의

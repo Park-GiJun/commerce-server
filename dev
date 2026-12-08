@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# 로컬 개발 인프라(Postgres · Kafka)를 띄우고 마이그레이션 · 토픽까지 맞춘다. 앱은 IDE 나 ./gradlew bootRun 으로 띄운다.
+# 로컬 개발 인프라(Postgres · Kafka · Garage)를 띄우고 마이그레이션 · 토픽 · 이미지 저장소까지 맞춘다. 앱은 IDE 나 ./gradlew bootRun 으로 띄운다.
 #
-#   ./dev up        컨테이너를 띄우고 마이그레이션(Flyway) · 토픽 생성까지 한다. 여러 번 해도 안전하다
+#   ./dev up        컨테이너를 띄우고 마이그레이션(Flyway) · 토픽 생성 · 이미지 저장소 준비까지 한다. 여러 번 해도 안전하다
 #   ./dev down      컨테이너를 내린다 (데이터는 남는다)
 #   ./dev reset     데이터까지 지우고 처음부터 다시 up
 #   ./dev migrate   마이그레이션만 다시 적용한다 (새 V*.sql 을 더했을 때)
 #   ./dev topics    토픽만 다시 맞춘다 (CommerceTopics 를 고쳤을 때)
+#   ./dev storage   이미지 저장소(Garage)의 버킷 · 접근 키 · 웹 공개를 맞추고 시드 그림(상품 91장 · 배너 3장)을 올린다. up 도 부른다 (ADR-0013)
 #   ./dev keys      .env.dev 의 JWT_PRIVATE_KEY · JWT_PUBLIC_KEY 가 비어 있으면 ES256(P-256) 키 쌍을 만들어 채운다. up 도 부른다
 #   ./dev status    컨테이너 상태와 database 별 마이그레이션 이력
 #   ./dev seed      로컬 dev 전용 보기 데이터(분류 33 · 상품 92)를 commerce_catalog 에 바로 넣는다. 이벤트를 내지 않는다 (infra/seed/dev/README.md)
@@ -107,14 +108,35 @@ keys() {
     echo "dev: .env.dev 에 JWT_PRIVATE_KEY · JWT_PUBLIC_KEY 를 채웠다"
 }
 
+storage_env() {
+    local key value
+    for key in GARAGE_RPC_SECRET IMAGE_STORAGE_ENDPOINT IMAGE_STORAGE_ACCESS_KEY IMAGE_STORAGE_SECRET_KEY; do
+        if [[ -z "$(env_file_value "$key")" ]]; then
+            value="$(KEY="$key" awk 'index($0, ENVIRON["KEY"] "=") == 1 { print substr($0, length(ENVIRON["KEY"]) + 2) }' "$ROOT/.env.dev.example" | tr -d '')"
+            [[ -n "$value" ]] || die ".env.dev.example 에 $key 가 없다"
+            set_env_value "$key" "$value"
+            export "$key=$value"
+            echo "dev: .env.dev 에 $key 를 .env.dev.example 의 값으로 채웠다"
+        fi
+    done
+}
+
+storage() {
+    echo "== 이미지 저장소 (Garage)"
+    GARAGE_CONTAINER=commerce-dev-garage bash "$ROOT/infra/storage/init.sh"
+    bash "$ROOT/infra/seed/images.sh" --network commerce-dev --endpoint http://garage:3900
+}
+
 up() {
     keys
+    storage_env
     echo "== 컨테이너"
     compose up -d --wait
     migrate migrate
     topics
+    storage
     echo
-    echo "준비됐다. Postgres 127.0.0.1:25432 · Kafka 127.0.0.1:29092. 앱 env 는 .env.dev"
+    echo "준비됐다. Postgres 127.0.0.1:25432 · Kafka 127.0.0.1:29092 · Garage S3 127.0.0.1:19640 · 이미지 http://127.0.0.1:19641 (Host: commerce-images). 앱 env 는 .env.dev"
 }
 
 seed() {
@@ -138,6 +160,10 @@ case "$cmd" in
         ;;
     migrate) migrate migrate "$@" ;;
     topics) topics ;;
+    storage)
+        storage_env
+        storage
+        ;;
     keys) keys ;;
     seed) seed ;;
     status)

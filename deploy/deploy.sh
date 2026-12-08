@@ -111,6 +111,8 @@ classify() {
             ;;
         infra/kafka/*) TOPICS=1 ;;
         infra/db/*|infra/init-databases.sql) NOTICES+=("DB 스키마가 바뀌었다 ($f). 배포는 적용하지 않는다: bash infra/db/migrate.sh --env-file <env 파일> --network infra-net migrate (infra/db/README.md).") ;;
+        infra/storage/*) NOTICES+=("이미지 저장소 준비 스크립트가 바뀌었다 ($f). 배포는 적용하지 않는다: bash infra/storage/init.sh --env-file <env 파일> (infra/storage/README.md).") ;;
+        infra/seed/images.sh|client/web/src/jsMain/resources/images/*) NOTICES+=("시드 그림이 바뀌었다 ($f). 배포는 올리지 않는다: bash infra/seed/images.sh --env-file <env 파일> --network infra-net --endpoint http://infra-garage:3900 (infra/storage/README.md).") ;;
         deploy/docker-compose.yml) COMPOSE_CHANGED=1 ;;
         VERSION|.githooks/*|deploy/*|dev|.env.dev.example|infra/dev/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
         *) UNMAPPED+=("$f") ;;

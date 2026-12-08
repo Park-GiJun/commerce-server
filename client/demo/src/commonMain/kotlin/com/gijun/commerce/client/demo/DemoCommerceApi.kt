@@ -1,14 +1,27 @@
 package com.gijun.commerce.client.demo
 
+import com.gijun.commerce.client.contract.BucketGranularity
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.DisplayRules
+import com.gijun.commerce.client.contract.RecommendationBasis
 import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.CommerceApi
+import com.gijun.commerce.client.core.api.DisplayApi
+import com.gijun.commerce.client.core.model.AdminDisplayQuery
+import com.gijun.commerce.client.core.model.AdminExhibition
+import com.gijun.commerce.client.core.model.AdminExhibitionPage
 import com.gijun.commerce.client.core.model.AdminProductQuery
+import com.gijun.commerce.client.core.model.AdminPromotion
+import com.gijun.commerce.client.core.model.AdminPromotionPage
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.model.Category
+import com.gijun.commerce.client.core.model.DisplayProduct
+import com.gijun.commerce.client.core.model.Exhibition
+import com.gijun.commerce.client.core.model.NewExhibition
+import com.gijun.commerce.client.core.model.NewPromotion
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderLine
 import com.gijun.commerce.client.core.model.OrderPage
@@ -18,6 +31,10 @@ import com.gijun.commerce.client.core.model.PlacedOrder
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductPage
 import com.gijun.commerce.client.core.model.ProductQuery
+import com.gijun.commerce.client.core.model.Promotion
+import com.gijun.commerce.client.core.model.Promotions
+import com.gijun.commerce.client.core.model.RankedProduct
+import com.gijun.commerce.client.core.model.Recommendations
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
@@ -32,7 +49,8 @@ class DemoCommerceApi internal constructor(
     private val reservationDelayMillis: Long,
     private val seed: (Long) -> DemoState,
     private val currentUser: () -> String?,
-) : CommerceApi {
+) : CommerceApi,
+    DisplayApi {
     constructor(
         storage: KeyValueStore,
         clock: EpochClock,
@@ -215,6 +233,96 @@ class DemoCommerceApi internal constructor(
         }
     }
 
+    override suspend fun promotions(): Promotions =
+        readAt { current, now ->
+            val visible = current.visiblePromotions(now)
+            Promotions(visible.strip?.toModel(), visible.banners.map { it.toModel() })
+        }
+
+    override suspend fun exhibitions(): List<Exhibition> =
+        readAt { current, now ->
+            current.visibleExhibitions(now).map {
+                it.toModel(current.exhibitionProducts(it, DisplayRules.EXHIBITION_PREVIEW_PRODUCTS))
+            }
+        }
+
+    override suspend fun exhibition(exhibitionId: String): Exhibition =
+        readAt { current, now ->
+            val found = current.visibleExhibition(exhibitionId, now)
+            found.toModel(current.exhibitionProducts(found))
+        }
+
+    override suspend fun popularRanking(size: Int): List<RankedProduct> =
+        readAt { current, now -> current.ranking(BucketGranularity.HOUR, now, size).ranked() }
+
+    override suspend fun realtimeRanking(size: Int): List<RankedProduct> =
+        readAt { current, now -> current.ranking(BucketGranularity.MINUTE, now, size).ranked() }
+
+    override suspend fun recommendations(size: Int): Recommendations {
+        val userId = user()
+        return readAt { current, now ->
+            val picked = current.recommendations(userId, now, size)
+            Recommendations(
+                if (picked.fromPurchasedCategory) RecommendationBasis.PURCHASED_CATEGORY else RecommendationBasis.POPULAR,
+                picked.items.map { it.toDisplay() },
+            )
+        }
+    }
+
+    override suspend fun createPromotion(request: NewPromotion): AdminPromotion {
+        admin()
+        return write { current, now -> current.createPromotion(request, now).mapValue { it.toAdminModel(now) } }
+    }
+
+    override suspend fun publishPromotion(promotionId: String): AdminPromotion {
+        admin()
+        return write { current, now -> current.publishPromotion(promotionId, now).mapValue { it.toAdminModel(now) } }
+    }
+
+    override suspend fun endPromotion(promotionId: String): AdminPromotion {
+        admin()
+        return write { current, now -> current.endPromotion(promotionId, now).mapValue { it.toAdminModel(now) } }
+    }
+
+    override suspend fun adminPromotions(query: AdminDisplayQuery): AdminPromotionPage {
+        admin()
+        return readAt { current, now ->
+            val page = current.adminPromotionPage(query)
+            AdminPromotionPage(page.items.map { it.toAdminModel(now) }, page.nextCursor)
+        }
+    }
+
+    override suspend fun createExhibition(request: NewExhibition): AdminExhibition {
+        admin()
+        return write { current, now -> current.createExhibition(request, now).withProducts(now) }
+    }
+
+    override suspend fun publishExhibition(exhibitionId: String): AdminExhibition {
+        admin()
+        return write { current, now -> current.publishExhibition(exhibitionId, now).withProducts(now) }
+    }
+
+    override suspend fun endExhibition(exhibitionId: String): AdminExhibition {
+        admin()
+        return write { current, now -> current.endExhibition(exhibitionId, now).withProducts(now) }
+    }
+
+    override suspend fun adminExhibitions(query: AdminDisplayQuery): AdminExhibitionPage {
+        admin()
+        return readAt { current, now ->
+            val page = current.adminExhibitionPage(query)
+            AdminExhibitionPage(page.items.map { it.toAdminModel(now, emptyList()) }, page.nextCursor)
+        }
+    }
+
+    override suspend fun adminExhibition(exhibitionId: String): AdminExhibition {
+        admin()
+        return readAt { current, now ->
+            val found = current.findExhibition(exhibitionId)
+            found.toAdminModel(now, current.exhibitionProducts(found))
+        }
+    }
+
     private fun user(): String =
         currentUser()?.trim()?.takeIf { it.isNotEmpty() } ?: throw ApiException.ofStatus(ApiException.UNAUTHORIZED)
 
@@ -224,6 +332,11 @@ class DemoCommerceApi internal constructor(
 
     private fun <T> read(block: (DemoState) -> T): T = block(settled())
 
+    private fun <T> readAt(block: (DemoState, Long) -> T): T {
+        val now = clock.nowMillis()
+        return block(settled(now), now)
+    }
+
     private fun <T> write(block: (DemoState, Long) -> Change<T>): T {
         val now = clock.nowMillis()
         val change = block(settled(now), now)
@@ -232,7 +345,7 @@ class DemoCommerceApi internal constructor(
     }
 
     private fun settled(now: Long = clock.nowMillis()): DemoState {
-        keep(state.settle(now, reservationDelayMillis))
+        keep(state.settle(now, reservationDelayMillis).sweepBuckets(now))
         return state
     }
 
@@ -304,4 +417,53 @@ private fun ShipmentRecord.toModel(): Shipment =
         trackingNo = trackingNo,
         shippedAtMillis = shippedAt,
         deliveredAtMillis = deliveredAt,
+    )
+
+private fun ProductRecord.toDisplay(): DisplayProduct = DisplayProduct(productId, name, price, imageUrl, categoryId)
+
+private fun List<ProductRecord>.ranked(): List<RankedProduct> = mapIndexed { index, product -> RankedProduct(index + 1, product.toDisplay()) }
+
+private fun PromotionRecord.toModel(): Promotion = Promotion(promotionId, title, startsAt, endsAt, imageUrl, linkUrl)
+
+private fun PromotionRecord.toAdminModel(now: Long): AdminPromotion =
+    AdminPromotion(
+        promotionId = promotionId,
+        placement = placement,
+        title = title,
+        startsAtMillis = startsAt,
+        endsAtMillis = endsAt,
+        displayOrder = displayOrder,
+        status = status,
+        visible = isVisible(now),
+        createdAtMillis = createdAt,
+        imageUrl = imageUrl,
+        linkUrl = linkUrl,
+        publishedAtMillis = publishedAt,
+        endedAtMillis = endedAt,
+    )
+
+private fun ExhibitionRecord.toModel(products: List<ProductRecord>): Exhibition =
+    Exhibition(exhibitionId, title, description, startsAt, endsAt, products.map { it.toDisplay() })
+
+private fun Change<ExhibitionRecord>.withProducts(now: Long): Change<AdminExhibition> =
+    Change(state, value.toAdminModel(now, state.exhibitionProducts(value)))
+
+private fun ExhibitionRecord.toAdminModel(
+    now: Long,
+    products: List<ProductRecord>,
+): AdminExhibition =
+    AdminExhibition(
+        exhibitionId = exhibitionId,
+        title = title,
+        description = description,
+        startsAtMillis = startsAt,
+        endsAtMillis = endsAt,
+        displayOrder = displayOrder,
+        status = status,
+        visible = isVisible(now),
+        createdAtMillis = createdAt,
+        productCount = productIds.size,
+        products = products.map { it.toDisplay() },
+        publishedAtMillis = publishedAt,
+        endedAtMillis = endedAt,
     )

@@ -1,10 +1,17 @@
 package com.gijun.commerce.client.core.nav
 
 import com.gijun.commerce.client.contract.CommerceRules
+import com.gijun.commerce.client.contract.DisplayRules
 import com.gijun.commerce.client.contract.UserRole
 
 sealed interface Route {
+    data object Main : Route
+
     data object Products : Route
+
+    data class Exhibition(
+        val exhibitionId: String,
+    ) : Route
 
     data class Category(
         val categoryId: String,
@@ -41,7 +48,9 @@ sealed interface Route {
     val title: String
         get() =
             when (this) {
+                Main -> "홈"
                 Products -> "상품"
+                is Exhibition -> "기획전"
                 is Category -> "상품"
                 is Product -> productId
                 Cart -> "장바구니"
@@ -54,7 +63,8 @@ sealed interface Route {
             }
 
     companion object {
-        const val PRODUCTS_URL = "/"
+        const val MAIN_URL = "/"
+        const val PRODUCTS_URL = "/products"
         const val CART_URL = "/cart"
         const val CHECKOUT_URL = "/checkout"
         const val ORDERS_URL = "/orders"
@@ -63,10 +73,12 @@ sealed interface Route {
         private const val PRODUCT_PREFIX = "/products/"
         private const val CATEGORY_PREFIX = "/categories/"
         private const val ORDER_PREFIX = "/orders/"
+        private const val EXHIBITION_PREFIX = "/exhibitions/"
 
         fun parse(path: String): Route {
             val clean = path.substringBefore('?').substringBefore('#').trimEnd('/').ifEmpty { "/" }
             return when {
+                clean == MAIN_URL -> Main
                 clean == PRODUCTS_URL -> Products
                 clean == CART_URL -> Cart
                 clean == CHECKOUT_URL -> Checkout
@@ -80,6 +92,8 @@ sealed interface Route {
                     Category(clean.removePrefix(CATEGORY_PREFIX))
                 clean.startsWith(ORDER_PREFIX) && CommerceRules.isOrderId(clean.removePrefix(ORDER_PREFIX)) ->
                     Order(clean.removePrefix(ORDER_PREFIX))
+                clean.startsWith(EXHIBITION_PREFIX) && DisplayRules.isExhibitionId(clean.removePrefix(EXHIBITION_PREFIX)) ->
+                    Exhibition(clean.removePrefix(EXHIBITION_PREFIX))
                 else -> NotFound(clean)
             }
         }
@@ -89,6 +103,8 @@ sealed interface Route {
         fun categoryUrl(categoryId: String): String = CATEGORY_PREFIX + categoryId
 
         fun orderUrl(orderId: String): String = ORDER_PREFIX + orderId
+
+        fun exhibitionUrl(exhibitionId: String): String = EXHIBITION_PREFIX + exhibitionId
     }
 }
 
@@ -121,6 +137,8 @@ enum class AdminSection(
     PRODUCTS("상품", Route.ADMIN_URL + "/products"),
     INVENTORY("재고", Route.ADMIN_URL + "/inventory"),
     SHIPMENTS("배송", Route.ADMIN_URL + "/shipments"),
+    PROMOTIONS("이벤트", Route.ADMIN_URL + "/promotions"),
+    EXHIBITIONS("기획전", Route.ADMIN_URL + "/exhibitions"),
     ;
 
     companion object {

@@ -55,7 +55,7 @@ internal fun DemoState.adminShipmentPage(query: AdminShipmentQuery): ShipmentRec
     return ShipmentRecordPage(page.first, page.second)
 }
 
-private fun <T> newestFirst(
+internal fun <T> newestFirst(
     rows: List<T>,
     size: Int,
     cursor: String?,

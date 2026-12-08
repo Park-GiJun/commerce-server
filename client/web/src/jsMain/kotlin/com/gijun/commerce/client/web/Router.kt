@@ -38,7 +38,7 @@ object Router {
     }
 
     fun leaveLogin() {
-        val next = afterLogin ?: Route.PRODUCTS_URL
+        val next = afterLogin ?: Route.MAIN_URL
         afterLogin = null
         go(next)
     }

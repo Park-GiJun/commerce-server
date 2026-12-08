@@ -23,13 +23,24 @@ internal data class SeedProduct(
 internal object DemoSeed {
     private const val RECEIPT_KEY_PREFIX = "seed-"
 
-    fun state(now: Long): DemoState = state(SeedCatalog.CATEGORIES, now)
+    class Planted(
+        val state: DemoState,
+        val productIds: Map<String, String>,
+    )
+
+    fun state(now: Long): DemoState = DemoDisplaySeed.arrange(plant(SeedCatalog.CATEGORIES, now), now)
 
     fun state(
         categories: List<SeedCategory>,
         now: Long,
-    ): DemoState {
+    ): DemoState = plant(categories, now).state
+
+    fun plant(
+        categories: List<SeedCategory>,
+        now: Long,
+    ): Planted {
         var state = DemoState()
+        val productIds = mutableMapOf<String, String>()
         val shelves = mutableListOf<Pair<String, List<SeedProduct>>>()
 
         fun plant(
@@ -45,21 +56,26 @@ internal object DemoSeed {
         val rounds = shelves.maxOfOrNull { it.second.size } ?: 0
         for (round in 0 until rounds) {
             shelves.forEach { (categoryId, products) ->
-                products.getOrNull(round)?.let { state = state.shelve(categoryId, it, now) }
+                products.getOrNull(round)?.let { item ->
+                    val shelved = state.shelve(categoryId, item, now)
+                    state = shelved.state
+                    productIds[item.slug] = shelved.value
+                }
             }
         }
-        return state
+        return Planted(state, productIds)
     }
 
     private fun DemoState.shelve(
         categoryId: String,
         item: SeedProduct,
         now: Long,
-    ): DemoState {
+    ): Change<String> {
         val created = createProduct(categoryId, item.name, item.description, item.price, item.imageUrl, now)
-        if (!item.published) return created.state
-        val published = created.state.publishProduct(created.value.productId, now).state
-        if (item.stock <= 0) return published
-        return published.receiveStock(RECEIPT_KEY_PREFIX + item.slug, created.value.productId, item.stock).state
+        val productId = created.value.productId
+        if (!item.published) return Change(created.state, productId)
+        val published = created.state.publishProduct(productId, now).state
+        if (item.stock <= 0) return Change(published, productId)
+        return Change(published.receiveStock(RECEIPT_KEY_PREFIX + item.slug, productId, item.stock).state, productId)
     }
 }

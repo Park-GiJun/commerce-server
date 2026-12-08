@@ -28,8 +28,8 @@
 
 | # | 파일 | 범위 | 서비스 |
 |---|---|---|---|
-| 00 | M5/00-decisions.md | 아래 "먼저 정할 설계"의 단계 00 항목을 정해 F002 · ADR에 적는다 | 문서 |
-| 01 | M5/01-scaffold.md | 모듈 `services/display`(포트 19624, 패키지 `com.gijun.commerce.display`), `DisplayArchitectureTest`, `config-repo/display-service.yml`, gateway 라우트 · 공개 경로, `DISPLAY_DB` · `DISPLAY_DB_READ`, `infra/init-databases.sql` · `infra/db/display/V1__init.sql`, compose · `deploy.sh` · Jenkins, `KafkaTopicsConfig`. 아래 "01의 문서 · 설정 할 일" | display · platform · infra |
+| 00 | M5/00-decisions.md | 아래 "먼저 정할 설계"에 남은 항목을 정해 F002 · ADR에 적는다 | 문서 |
+| 01 | M5/01-scaffold.md | 모듈 `services/display`(포트 19624, 패키지 `com.gijun.commerce.display`), `DisplayArchitectureTest`, `config-repo/display-service.yml`, gateway 라우트 · 공개 경로, `DISPLAY_DB` · `DISPLAY_DB_READ`, `infra/init-databases.sql` · `infra/db/display/V1__init.sql`, compose · `deploy.sh` · Jenkins, `KafkaTopicsConfig`, `order.paid`의 보존 90일. 아래 "01의 문서 · 설정 할 일" · "01의 토픽 보존 할 일" | display · platform · infra · contracts |
 | 02 | M5/02-contracts.md | `CategoryId`를 `libs/contracts/vo`로, `ProductPublishedV1.categoryId`가 실려 있는지 확인 (M1에서 싣는다). 필드가 없는 레코드를 `null`로 읽는 테스트 | contracts · catalog |
 | 03 | M5/03-tables.md | 표 일곱(F002 §5.1, 채우기 기록 `product_copy_backfill` 포함): 마이그레이션 · Exposed `object` · 왕복 테스트 | display |
 | 04 | M5/04-promotion-exhibition.md | 행사 · 기획전: 값 타입, 상태 전이, 노출 판정(`isVisible`), 관리자 API · 공개 조회, `DisplayErrorCode` | display |
@@ -47,8 +47,16 @@
 - `CLAUDE.md`: "모듈과 포트" 표의 `display-service` 행에서 "M5 예정" 표시를 뗀다. 지금의 사실을 적은 숫자("인프라"의 "DB 7개")를 8개로 맞춘다. 서비스 목록 · 패키지 루트 · 에러코드 enum · DB URL 환경변수 · 불변식 3의 소유자는 이미 `display`를 담고 있다.
 - ADR-0006(버전 설정이 있는 서비스 수) · ADR-0007(database 수) · ADR-0010(풀 수 8 × 5 = 40) · `config-repo/application.yml`의 풀 주석 · `infra/db/README.md`의 database 수.
 - gateway `SecurityConfig`: `GET /api/display/**`를 `permitAll`에 더하되 `/api/display/recommendations/**`는 인증을 요구한다 (더 좁은 규칙을 먼저 둔다). `config-repo/api-gateway.yml`에 display 라우트(`/api/display/**` · `/api/admin/display/**`).
-- `display`는 토픽을 만들지 않는다. `CommerceTopics` · `topics.txt`는 그대로다. 토픽의 보존(`create-topics.sh`)도 그대로다.
+- `display`는 토픽을 만들지 않는다. `CommerceTopics`의 토픽 목록과 파티션 수는 그대로다. 바뀌는 것은 `order.paid`의 보존 하나다 (아래 "01의 토픽 보존 할 일").
 - `config-repo/display-service.yml`: `commerce.display.copy-backfill-page-size`(50) · `copy-backfill-retry-interval`(30초) · `catalog-client-timeout`(3초) · `bucket-sweep-interval`(10분). `catalog`의 주소는 적지 않는다 (`lb://catalog-service`).
+
+**01의 토픽 보존 할 일** (`order.order.paid.v1`만 90일, F002 §7 "토픽의 보존")
+
+- `libs/contracts`의 `CommerceTopics`: 토픽별 보존을 파티션 수(`PARTITIONS`)와 같은 자리에 둔다. 적지 않은 토픽은 기본 7일이고 `order.paid`만 90일이다. DLT는 원본의 보존을 따르지 않고 기본이다.
+- `:libs:contracts:generateTopics`와 `infra/kafka/topics.txt`: 줄의 형식에 보존을 더한다 (`<토픽> <파티션 수> <보존 ms>`). `TopicsFileTest`가 보존의 어긋남도 잡는다.
+- `infra/kafka/create-topics.sh`: 고정값 `RETENTION_MS` 대신 줄의 보존으로 만든다. 이미 있는 토픽은 `--if-not-exists`가 건너뛰므로 보존이 다르면 `kafka-configs.sh --alter --add-config retention.ms=`로 맞추고, 끝의 검증이 파티션 수와 함께 보존을 본다. 홈서버의 `order.paid`는 이미 7일로 만들어져 있어 이 길로 바뀐다.
+- 로컬(`./dev up`)과 홈서버가 같은 스크립트를 쓴다. 보존을 env로 바꾸지 않는다 (ADR-0008의 이름과 같은 이유).
+- `CLAUDE.md` "인프라"의 토픽 문단과 ADR-0008의 "정본은 `CommerceTopics`" 문장에 보존을 더한다.
 
 **05의 catalog 할 일** (`display`를 위해 `catalog`에 생기는 것은 이것뿐이다)
 
@@ -59,7 +67,6 @@
 
 ## 먼저 정할 설계 (코드보다 문서)
 
-- **단계 00 — 구매 이력의 보존.** 다시 만들기(F002 §8.4)는 7일까지만 돌아온다. 그보다 오래된 구매 이력이 필요하면 `order.paid`의 보존을 늘리거나 다시 만들 때 `member_purchase`는 비우지 않는 절차로 바꾼다.
 - **단계 08 전에 — 순위 조회의 비용.** 창 안의 버킷 합이 조회마다 도는 것으로 충분한지 홈서버에서 잰다. 모자라면 미리 합친 표 또는 Redis를 ADR로 정한다 (ADR-0012 대안).
 
 ## M5에서 하지 않는 것
@@ -67,4 +74,4 @@
 - F002 §11의 것 전부: 조회수 · 찜 기준 순위, 기계 학습 추천, 비로그인 개인화, 분류별 순위, 행사 · 기획전 수정, 품절 반영, 결제 후 취소의 차감
 - 사본과 `catalog`를 주기마다 맞춰 보는 일, 사본에 없는 상품을 만날 때마다 `catalog`에 묻는 일 — 사본 채우기는 처음 한 번이다 (F002 §5.5)
 - Redis · 캐시 — 필요가 측정되면
-- 관리자 콘솔의 행사 · 기획전 화면 — 콘솔 계획에서 따로 잡는다
+- 관리자 콘솔의 행사 · 기획전 화면을 새로 만드는 일 — M4 단계 08에서 더미로 만들었다. 이 마일스톤은 단계 10에서 그 화면을 gateway에 잇는다

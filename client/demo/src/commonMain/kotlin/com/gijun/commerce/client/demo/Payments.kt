@@ -78,5 +78,6 @@ internal fun DemoState.pay(
             .commitStock(order.lines)
             .replaceOrder(order.copy(status = OrderStatus.PAID))
             .let { it.copy(shipments = it.shipments + shipment) }
+            .recordPaidOrder(order, now)
     return Change(paid, payment)
 }

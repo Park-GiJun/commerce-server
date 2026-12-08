@@ -26,9 +26,13 @@ internal data class DemoState(
     val orders: List<OrderRecord> = emptyList(),
     val payments: List<PaymentRecord> = emptyList(),
     val shipments: List<ShipmentRecord> = emptyList(),
+    val promotions: List<PromotionRecord> = emptyList(),
+    val exhibitions: List<ExhibitionRecord> = emptyList(),
+    val salesBuckets: List<SalesBucketRecord> = emptyList(),
+    val purchases: List<PurchaseRecord> = emptyList(),
 ) {
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }
 

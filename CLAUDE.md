@@ -203,7 +203,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - **기동 순서**: `config-server` · `discovery-server` → gateway · 서비스.
 - `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다. WebFlux · 코루틴 규칙은 gateway와 `services/`에 적용한다.
 - 시크릿은 `config-repo/`에 두지 않는다. 값은 `${ENV}` 자리표시자로 적는다.
-- **배포는 홈서버 compose 프로젝트 `commerce`다** (ADR-0009, `deploy/README.md`). Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION` · `latest`로 push하고 **VERSION 태그로 pull해 띄운다**. 같은 태그는 덮어쓰지 않는다. 롤백은 `--tag <VERSION>`. 공개 주소는 `sub.gijun.net` → gateway `127.0.0.1:19601`.
+- **배포는 홈서버 compose 프로젝트 `commerce`다** (ADR-0009, `deploy/README.md`). Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION` · `latest`로 push하고 **VERSION 태그로 pull해 띄운다**. 같은 태그는 덮어쓰지 않는다. 롤백은 `--tag <VERSION>`. 공개 주소는 `sub.gijun.net` → 콘솔 컨테이너(`commerce-console`, `127.0.0.1:19601`)이고, 콘솔의 nginx가 `/api/**`를 gateway로, `/images/**`를 이미지 저장소로 넘긴다.
 - **루트 `VERSION`이 정본이다.** `.githooks/pre-commit`이 커밋마다 끝자리를 1 올린다. 직접 고치지 않는다. 큰 자리는 `VERSION_BUMP=minor|major git commit ...`. 새로 클론하면 `git config core.hooksPath .githooks`.
 
 ## 리뷰 체크리스트 (Claude가 리뷰할 때)

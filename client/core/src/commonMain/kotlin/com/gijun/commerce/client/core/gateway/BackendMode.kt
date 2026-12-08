@@ -8,6 +8,7 @@ enum class BackendMode(
 ) {
     DEMO("demo"),
     GATEWAY("gateway"),
+    MIXED("mixed"),
     ;
 
     companion object {
@@ -26,10 +27,11 @@ enum class BackendMode(
         fun resolve(
             search: String,
             storage: KeyValueStore,
+            default: BackendMode = DEFAULT,
         ): BackendMode {
             val asked = requested(search)
             if (asked != null) storage.put(StorageKeys.BACKEND, asked.wire)
-            return asked ?: of(storage.get(StorageKeys.BACKEND)) ?: DEFAULT
+            return asked ?: of(storage.get(StorageKeys.BACKEND)) ?: default
         }
     }
 }

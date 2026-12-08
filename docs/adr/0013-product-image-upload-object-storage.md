@@ -5,7 +5,7 @@
 
 ## 맥락
 - 상품의 대표 이미지는 주소(`ImageUrl`) 하나였고, 파일을 받거나 보관하지 않았다. 관리자는 이미 어딘가에 올라가 있는 그림의 주소를 손으로 넣어야 했다.
-- 시드 상품의 그림(91장)과 메인 배너(3장)는 콘솔의 정적 자원이다. 운영의 공개 주소 `sub.gijun.net`은 통째로 gateway로 가고 콘솔 컨테이너가 아직 없어(M4-07), `catalog.json`의 `imageUrl`(`/images/products/<slug>.webp`)이 운영에서 404다.
+- 시드 상품의 그림(91장)과 메인 배너(3장)는 콘솔의 정적 자원이다. 콘솔 번들 안의 그림은 번들을 다시 빌드해야 바뀌므로 관리자가 올리는 그림을 둘 수 없고, `catalog.json`의 `imageUrl`(`/images/products/<slug>.webp`)과 올린 그림의 주소가 같은 경로(`/images/`) 아래에서 한 곳을 가리켜야 한다.
 - 대표 이미지의 주소는 `catalog.product.published.v1`으로 `cart` · `order` · `display`의 사본과 주문 줄 · 배송 줄에 퍼지고, 주문 줄의 값은 그 뒤 바뀌지 않는다 (F001 §9-7). 주소의 꼴을 바꾸면 계약과 이미 나간 레코드가 함께 걸린다.
 - 서비스는 컨테이너이고 여러 개로 늘 수 있다. 컨테이너의 디스크에 쓴 파일은 다른 인스턴스가 보지 못하고 이미지를 바꾸면 사라진다.
 - MinIO 커뮤니티판은 2025년 10월에 컨테이너 이미지 배포를 멈췄고 저장소가 보관 처리됐다. 새로 들이는 저장소로 고를 수 없다.
@@ -20,7 +20,7 @@
 - **`catalog`는 S3 API로 쓴다.** 접근 키는 버킷에 읽기 · 쓰기만 가진 `commerce-catalog` 하나이고 env `IMAGE_STORAGE_ACCESS_KEY` · `IMAGE_STORAGE_SECRET_KEY`로 받는다(시크릿, fallback 없음). 주소는 env `IMAGE_STORAGE_ENDPOINT`다. 클라이언트는 AWS SDK for Java 2.x의 `S3AsyncClient`(경로 방식 주소, 리전 `garage`)이고 `suspend`로 감싼다. 저장소는 다른 서비스가 아니라 DB · Kafka 같은 인프라다. "다른 서비스의 상태는 메시지로 바꾼다"(규칙 1)와 부딪히지 않는다.
 - **아웃바운드 포트의 접미사에 `Storage`를 더한다.** 오브젝트 저장소의 포트는 `application/port/outbound/storage/`에 `<이름>Storage`로 두고 어댑터는 `infrastructure/adapter/outbound/storage/`다. DB `Persistence` · Kafka `Message` · Redis `Cache` · HTTP `Client`에 이은 다섯 번째다. 다른 서비스를 부르는 `Client`와 섞지 않는다.
 - **읽기는 서비스를 거치지 않는다.** 버킷에 웹 공개를 켜고, 공개 주소의 `/images/<키>`를 리버스 프록시가 Garage의 웹 엔드포인트로 넘긴다. 웹 엔드포인트는 서명 없는 GET · HEAD만 받고 목록을 내주지 않는다. S3 API는 서명 없는 요청을 거절한다.
-  - 운영: 호스트 nginx가 `sub.gijun.net`의 `/images/`만 `127.0.0.1:3902`(Garage 웹 엔드포인트, `Host: commerce-images`)로 넘긴다. 그 밖의 경로는 그대로 gateway다 (`deploy/nginx/sub.gijun.net.conf`). nginx가 경로를 가르는 것은 이것 하나다.
+  - 운영: 콘솔 컨테이너의 nginx가 `/images/`를 `infra-net`의 `infra-garage:3902`(Garage 웹 엔드포인트, `Host: commerce-images`)로 넘긴다 (`client/web/nginx.conf`, ADR-0009). GET · HEAD만 받고 없는 그림 · 목록 · 저장소 장애는 404다. 웹 엔드포인트는 호스트에 포트를 열지 않는다.
   - 로컬: 콘솔 개발 서버가 `/images/uploads`만 dev Garage(`127.0.0.1:19641`)로 넘긴다. 시드 그림 · 배너는 콘솔의 정적 자원이 그대로 낸다.
 - **운영의 Garage는 홈서버 공용 인프라다.** Postgres · Kafka와 같이 `homeserver-infra` 저장소의 compose 프로젝트 `infra`에 `infra-garage`로 두고 `infra-net`에 붙인다. 이 저장소가 갖는 것은 commerce의 몫이다: 버킷 · 접근 키 · 웹 공개를 맞추는 `infra/storage/init.sh`(토픽을 만드는 `infra/kafka/create-topics.sh`와 같은 자리), 시드 그림을 올리는 `infra/seed/images.sh`, nginx의 `/images/`, `catalog`의 env, 로컬 dev의 Garage(`infra/dev/compose.yml`).
 - **시드 그림은 저장소에 올린다.** `infra/seed/images.sh`가 콘솔의 정적 자원(`client/web/src/jsMain/resources/images/{products,banners}`)을 `products/` · `banners/`에 맞춘다. `catalog.json`의 `imageUrl`은 그대로다. 그림의 정본은 저장소(git)의 파일이고 버킷의 것은 사본이다.
@@ -41,7 +41,7 @@
 - `catalog`에 Kafka · PostgreSQL 말고 세 번째 바깥 의존(저장소)이 생긴다. 저장소가 죽으면 업로드만 503이고, 상품 등록 · 공개 · 조회는 저장소를 부르지 않아 그대로 돈다. 이미 올린 그림은 저장소가 살아 있는 한 nginx가 내준다.
 - 업로드 요청의 본문(2MiB)이 gateway와 `catalog`를 지난다. nginx의 `client_max_body_size`를 1M에서 3M으로 올린다. gateway와 `catalog`의 multipart 한도도 같은 값에 맞추고, 파트를 메모리에 통째로 올리지 않는 쪽(`FilePart`)으로 받는다.
 - 상품 등록은 여전히 `imageUrl`이 가리키는 곳을 확인하지 않는다. 없는 키를 넣으면 그림이 404이고 콘솔이 자리 표시를 놓는다.
-- 운영의 공개 주소에서 경로 하나(`/images/`)가 gateway를 거치지 않는다. 콘솔을 올릴 때(M4-07)도 `/images/`는 저장소가 낸다. 콘솔 번들 안의 같은 그림은 로컬 · 더미용이다.
+- 운영의 공개 주소에서 경로 하나(`/images/`)가 gateway를 거치지 않는다. 운영에서 `/images/`는 저장소가 낸다. 콘솔 번들 안의 같은 그림은 로컬 개발 서버에서만 나온다.
 - 버킷의 그림은 누구나 주소를 알면 읽는다. 올리는 것은 가게의 상품 그림뿐이고 비공개 파일은 이 버킷에 넣지 않는다.
 - 저장소의 데이터는 홈서버의 볼륨 하나에 있고 복제가 없다. 시드 그림은 git에서 다시 올릴 수 있지만 관리자가 올린 그림(`uploads/`)은 볼륨이 정본이다. 백업은 홈서버 인프라의 일이다.
 - 한 번 가져온 접근 키 ID는 Garage가 다시 받지 않는다. 시크릿을 바꾸려면 새 키 ID를 만들어 `init.sh`로 가져오고 env를 바꾼다.

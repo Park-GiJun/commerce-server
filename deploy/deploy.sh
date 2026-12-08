@@ -2,7 +2,7 @@
 # commerce-server 홈서버 배포. Jenkinsfile 과 수동 배포가 같이 쓴다. 근거는 docs/adr/0009, 쓰는 법은 deploy/README.md.
 #
 #   bash deploy/deploy.sh [옵션] [대상]
-#     대상      changed(기본) | all | 쉼표 목록 (예: order-service,api-gateway)
+#     대상      changed(기본) | all | 쉼표 목록 (예: order-service,api-gateway,console)
 #     --env-file PATH    compose env 파일 (기본: env ENV_FILE)
 #     --tag TAG          빌드하지 않고 이 태그(VERSION 값, 예: 0.1.3)를 pull 해 띄운다. 롤백용. 대상은 쉼표 목록 또는 all
 #     --base COMMIT      changed 의 비교 기준 (기본: DEPLOYED_COMMIT 파일)
@@ -29,6 +29,9 @@ CONFIG_REPO="platform/config-server/src/main/resources/config-repo/"
 
 BACKEND=(config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
 PLATFORM=(config-server discovery-server)
+CONSOLE=console
+MODULES=("${BACKEND[@]}" "$CONSOLE")
+CONSOLE_BACKEND_DEFAULT="${CONSOLE_BACKEND_DEFAULT:-mixed}"
 CONFIG_CLIENTS=(api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
 
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
@@ -79,6 +82,8 @@ is_backend() {
     return 1
 }
 
+is_module() { is_backend "$1" || [[ "$1" == "$CONSOLE" ]]; }
+
 build_all_backend() {
     local s
     for s in "${BACKEND[@]}"; do BUILD[$s]=1; done
@@ -88,6 +93,11 @@ classify() {
     local f="$1" name
     case "$f" in
         docs/*|*.md) ;;
+        client/web/src/jsMain/resources/images/*) BUILD[$CONSOLE]=1 ;;&
+        client/*)
+            BUILD[$CONSOLE]=1
+            if [[ "$f" != client/web/src/jsMain/resources/images/* ]]; then return; fi
+            ;;&
         "$CONFIG_REPO"*.yml)
             BUILD[config-server]=1
             name="${f#"$CONFIG_REPO"}"
@@ -121,6 +131,7 @@ classify() {
 
 select_all() {
     build_all_backend
+    BUILD[$CONSOLE]=1
     TOPICS=1
     UP_ALL=1
 }
@@ -138,7 +149,7 @@ if [[ -n "$ROLLBACK_TAG" ]]; then
     else
         IFS=',' read -r -a picked <<<"$TARGET_SPEC"
         for s in "${picked[@]}"; do
-            is_backend "$s" || die "모르는 대상: $s (all · ${BACKEND[*]})"
+            is_module "$s" || die "모르는 대상: $s (all · ${MODULES[*]})"
             PULL[$s]=1
         done
     fi
@@ -176,12 +187,12 @@ else
         *)
             IFS=',' read -r -a picked <<<"$TARGET_SPEC"
             for s in "${picked[@]}"; do
-                if is_backend "$s"; then
+                if is_module "$s"; then
                     BUILD[$s]=1
                 elif [[ "$s" == "topics" ]]; then
                     TOPICS=1
                 else
-                    die "모르는 대상: $s (changed · all · ${BACKEND[*]} · topics)"
+                    die "모르는 대상: $s (changed · all · ${MODULES[*]} · topics)"
                 fi
             done
             ;;
@@ -192,7 +203,7 @@ fi
 BUILD_LIST=()
 PULL_LIST=()
 RESTART_LIST=()
-for s in "${BACKEND[@]}"; do
+for s in "${MODULES[@]}"; do
     if [[ -n "${BUILD[$s]:-}" ]]; then BUILD_LIST+=("$s"); fi
     if [[ -n "${PULL[$s]:-}" ]]; then PULL_LIST+=("$s"); fi
     if [[ -n "${RESTART[$s]:-}" && -z "${PULL[$s]:-}" ]]; then RESTART_LIST+=("$s"); fi
@@ -255,7 +266,7 @@ running_tag() {
 declare -A TAGS=()
 resolve_tags() {
     local s t
-    for s in "${BACKEND[@]}"; do
+    for s in "${MODULES[@]}"; do
         if [[ -n "${PULL[$s]:-}" ]]; then
             t="$NEW_TAG"
         elif [[ "$DRY_RUN" -eq 1 ]]; then
@@ -274,7 +285,7 @@ write_images_env() {
     trap 'rm -f "$IMAGES_ENV"' EXIT
     {
         echo "IMAGE_PREFIX=$REGISTRY_PREFIX"
-        for s in "${BACKEND[@]}"; do echo "$(tag_var "$s")=${TAGS[$s]}"; done
+        for s in "${MODULES[@]}"; do echo "$(tag_var "$s")=${TAGS[$s]}"; done
     } >"$IMAGES_ENV"
 }
 
@@ -317,8 +328,8 @@ skip_pushed() {
 
 build_jars() {
     local tasks=() s cid
-    for s in "${BUILD_LIST[@]}"; do tasks+=(":$(module_dir "$s" | tr '/' ':'):bootJar"); done
-    echo "== jar 빌드 (Gradle 한 번): ${BUILD_LIST[*]}"
+    for s in "${JAR_LIST[@]}"; do tasks+=(":$(module_dir "$s" | tr '/' ':'):bootJar"); done
+    echo "== jar 빌드 (Gradle 한 번): ${JAR_LIST[*]}"
     local cmd=(docker create --memory "$GRADLE_MEMORY" -w /src -v "$GRADLE_CACHE_VOLUME:/root/.gradle" "$GRADLE_IMAGE"
         sh gradlew --no-daemon --console=plain "-Dorg.gradle.workers.max=$GRADLE_WORKERS" "${tasks[@]}")
     if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -326,7 +337,7 @@ build_jars() {
         echo "+ ${cmd[*]}"
         echo "+ git archive --prefix=src/ HEAD | docker cp - <container>:/"
         echo "+ docker start -a <container>"
-        for s in "${BUILD_LIST[@]}"; do echo "+ docker cp <container>:/src/$(module_dir "$s")/build/libs/$s.jar deploy/jars/$s.jar"; done
+        for s in "${JAR_LIST[@]}"; do echo "+ docker cp <container>:/src/$(module_dir "$s")/build/libs/$s.jar deploy/jars/$s.jar"; done
         echo "+ docker rm <container>"
         return
     fi
@@ -337,11 +348,23 @@ build_jars() {
     docker start -a "$cid"
     mkdir -p "$JAR_DIR"
     rm -f "$JAR_DIR"/*.jar
-    for s in "${BUILD_LIST[@]}"; do
+    for s in "${JAR_LIST[@]}"; do
         docker cp "$cid:/src/$(module_dir "$s")/build/libs/$s.jar" "$JAR_DIR/$s.jar"
     done
     docker rm "$cid" >/dev/null
     trap - EXIT
+}
+
+build_console() {
+    local image="$1"
+    local cmd=(docker build --build-arg "BACKEND_DEFAULT=$CONSOLE_BACKEND_DEFAULT" --build-arg "APP_VERSION=$NEW_TAG"
+        --label "org.opencontainers.image.revision=$HEAD_SHA" --label "org.opencontainers.image.version=$NEW_TAG"
+        -t "$image:$NEW_TAG" -t "$image:latest" -)
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+        echo "+ git archive HEAD:client | ${cmd[*]}"
+        return
+    fi
+    git -C "$ROOT" archive HEAD:client | "${cmd[@]}"
 }
 
 build_and_push() {
@@ -349,6 +372,12 @@ build_and_push() {
     echo "== 이미지 빌드 · push (하나씩): $(image_of '<module>'):$NEW_TAG · latest"
     for s in "${BUILD_LIST[@]}"; do
         image="$(image_of "$s")"
+        if [[ "$s" == "$CONSOLE" ]]; then
+            build_console "$image"
+            run docker push "$image:$NEW_TAG"
+            run docker push "$image:latest"
+            continue
+        fi
         run docker build --build-arg "APP=$s" --label "org.opencontainers.image.revision=$HEAD_SHA" --label "org.opencontainers.image.version=$NEW_TAG" \
             -t "$image:$NEW_TAG" -t "$image:latest" -f "$ROOT/Dockerfile" "$ROOT"
         run docker push "$image:$NEW_TAG"
@@ -368,13 +397,17 @@ else
 
     if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then skip_pushed; fi
     if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then
-        build_jars
+        JAR_LIST=()
+        for s in "${BUILD_LIST[@]}"; do
+            if is_backend "$s"; then JAR_LIST+=("$s"); fi
+        done
+        if [[ ${#JAR_LIST[@]} -gt 0 ]]; then build_jars; fi
         build_and_push
     fi
 
     resolve_tags
     missing=()
-    for s in "${BACKEND[@]}"; do
+    for s in "${MODULES[@]}"; do
         echo "deploy.tags $s=${TAGS[$s]}"
         if [[ "${TAGS[$s]}" == "none" ]]; then missing+=("$s"); fi
     done
@@ -399,7 +432,7 @@ else
     if [[ ${#platform_up[@]} -gt 0 ]]; then compose up -d --wait "${platform_up[@]}"; fi
 
     rest=()
-    for s in "${BACKEND[@]}"; do
+    for s in "${MODULES[@]}"; do
         if [[ " ${PLATFORM[*]} " == *" $s "* ]]; then continue; fi
         if in_pull "$s"; then
             rest+=("$s")

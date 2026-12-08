@@ -5,6 +5,7 @@ import com.gijun.commerce.client.contract.ProductSort
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.gateway.BackendMode
 import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
+import com.gijun.commerce.client.core.gateway.MixedCommerceApi
 import com.gijun.commerce.client.core.gateway.HttpReply
 import com.gijun.commerce.client.core.gateway.HttpTransport
 import com.gijun.commerce.client.core.gateway.JsonFormatException
@@ -222,4 +223,29 @@ class GatewayTest {
         assertEquals(BackendMode.DEMO, BackendMode.resolve("?backend=demo", storage))
         assertEquals(BackendMode.DEMO, BackendMode.resolve("", storage))
     }
+
+    @Test
+    fun backendModeTakesThePageDefaultUntilTheQueryChoosesOne() {
+        val storage = InMemoryKeyValueStore()
+        assertEquals(BackendMode.MIXED, BackendMode.resolve("", storage, BackendMode.MIXED))
+        assertNull(storage.get(StorageKeys.BACKEND))
+        assertEquals(BackendMode.DEMO, BackendMode.resolve("?backend=demo", storage, BackendMode.MIXED))
+        assertEquals(BackendMode.DEMO, BackendMode.resolve("", storage, BackendMode.MIXED))
+        assertEquals(BackendMode.MIXED, BackendMode.resolve("?backend=mixed", storage))
+        assertEquals("mixed", storage.get(StorageKeys.BACKEND))
+    }
+
+    @Test
+    fun mixedReadsCatalogFromGatewayAndLeavesTheRestToTheOther() =
+        runTest {
+            val transport = replying("""{"data":[]}""")
+            val rest = GatewayCommerceApi(replying("{}"))
+            val api = MixedCommerceApi(GatewayCommerceApi(transport), rest)
+
+            assertEquals(emptyList(), api.categories())
+            assertEquals(1, transport.calls.size)
+            assertEquals(GatewayCommerceApi.NOT_CONNECTED, assertFailsWith<ApiException> { api.cart() }.code)
+            assertEquals(GatewayCommerceApi.NOT_CONNECTED, assertFailsWith<ApiException> { api.adminProducts() }.code)
+            assertEquals(1, transport.calls.size)
+        }
 }

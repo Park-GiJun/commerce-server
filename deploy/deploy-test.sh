@@ -60,7 +60,12 @@ check "공통 설정 + 서비스 코드" "config-server user-service" "api-gatew
 check "토픽" "" "" yes no infra/kafka/topics.txt
 check "마이그레이션" "" "" no no infra/db/order/V2__x.sql
 check "compose" "" "" no yes deploy/docker-compose.yml
-check "이미지 저장소 · 시드 그림" "" "" no no infra/storage/init.sh infra/seed/images.sh client/web/src/jsMain/resources/images/products/a.webp
+check "이미지 저장소 · 시드 스크립트" "" "" no no infra/storage/init.sh infra/seed/images.sh
+check "시드 그림은 콘솔 번들에도 들어 있다" "console" "" no no client/web/src/jsMain/resources/images/products/a.webp
+check "콘솔 소스" "console" "" no no client/web/src/jsMain/kotlin/A.kt
+check "콘솔의 gradle · Dockerfile 은 백엔드를 빌드하지 않는다" "console" "" no no client/build.gradle.kts client/gradle/libs.versions.toml client/Dockerfile client/gradle.properties client/web/nginx.conf
+check "콘솔 문서만" "" "" no no client/README.md
+check "콘솔 + 서비스 · 순서는 고정" "catalog-service console" "" no no client/core/src/A.kt services/catalog-service/src/A.kt
 check "배포 스크립트 · Jenkinsfile" "" "" no no deploy/deploy.sh Jenkinsfile deploy/nginx/sub.gijun.net.conf deploy/.env.example
 check "개발 환경" "" "" no no dev .env.dev.example infra/dev/compose.yml infra/dev/postgres-init.sh
 check "VERSION · 훅" "" "" no no VERSION .githooks/pre-commit
@@ -78,8 +83,8 @@ expect "쉼표 목록" "$out" build "api-gateway order-service"
 if has "DEPLOYED_COMMIT"; then ng "[쉼표 목록] DEPLOYED_COMMIT 을 갱신하면 안 된다"; else ok; fi
 
 out="$(bash "$DEPLOY" --dry-run all 2>/dev/null)"
-expect "all" "$out" build "$ALL_BACKEND"
-expect "all" "$out" pull "$ALL_BACKEND"
+expect "all" "$out" build "$ALL_BACKEND console"
+expect "all" "$out" pull "$ALL_BACKEND console"
 expect "all" "$out" topics "yes"
 if has "DEPLOYED_COMMIT"; then ok; else ng "[all] DEPLOYED_COMMIT 갱신이 없다"; fi
 
@@ -96,6 +101,22 @@ fi
 if has "docker manifest inspect git.gijun.net/gijunpark/commerce-order-service:$HEAD_TAG"; then ok; else ng "[서비스 하나] push 전에 레지스트리에서 같은 태그를 확인해야 한다"; fi
 if has "org.opencontainers.image.version=$HEAD_TAG"; then ok; else ng "[서비스 하나] 이미지에 version 라벨이 없다"; fi
 if has "docker compose .*\(build\|push\)"; then ng "[서비스 하나] compose 로 빌드 · push 하면 안 된다"; else ok; fi
+
+out="$(plan client/web/src/jsMain/kotlin/A.kt)"
+if has "git archive HEAD:client | docker build" && has "BACKEND_DEFAULT=mixed" && has "APP_VERSION=$HEAD_TAG"     && has "docker push git.gijun.net/gijunpark/commerce-console:$HEAD_TAG" && has "pull console" && has "up -d --no-deps console"     && ! has "bootJar" && ! has "up -d --wait"; then
+    ok
+else
+    ng "[콘솔] git archive 로 이미지를 빌드해 push · pull · up 해야 하고 jar 빌드 · 플랫폼 기동은 없어야 한다"
+fi
+if grep -q "정하지 못한" "$TMP/err"; then ng "[콘솔] 대상을 정하지 못했다는 경고가 없어야 한다"; else ok; fi
+
+out="$(bash "$DEPLOY" --dry-run console 2>/dev/null)"
+expect "콘솔만 고르기" "$out" build "console"
+if has "DEPLOYED_COMMIT"; then ng "[콘솔만 고르기] DEPLOYED_COMMIT 을 바꾸면 안 된다"; else ok; fi
+
+out="$(bash "$DEPLOY" --dry-run --tag 0.3.12 console 2>/dev/null)"
+expect "콘솔 롤백" "$out" pull "console"
+if has "docker build"; then ng "[콘솔 롤백] 빌드하면 안 된다"; else ok; fi
 
 out="$(plan "$CONFIG_REPO/order-service.yml")"
 if has "up -d --wait config-server discovery-server" && has "restart order-service"; then

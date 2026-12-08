@@ -31,7 +31,7 @@
 | 04 | [M4/04-order-flow.md](M4/04-order-flow.md) | 주문 흐름: 접수 · 결제 · 주문 내역 · 취소 · 배송 조회 | 03 |
 | 05 | [M4/05-admin.md](M4/05-admin.md) | 관리자 화면: 분류 · 상품 · 재고 · 배송. 더미 세션의 역할(`ADMIN`) | 02 |
 | 06 | [M4/06-gateway.md](M4/06-gateway.md) | `CommerceApi`의 HTTP 구현, 로그인 · 토큰 저장 · 만료, `X-API-Version` · `Idempotency-Key`, 조회의 지연(F001 §6) 다루기 | 04 · 05, M1의 해당 API |
-| 07 | M4/07-deploy.md | 콘솔 컨테이너와 공개 주소 | 06 |
+| 07 | [M4/07-deploy.md](M4/07-deploy.md) | 콘솔 컨테이너와 공개 주소: `commerce-console` 이미지, 콘솔의 nginx가 `/api` · `/images`를 가른다, 운영 기본 모드 `mixed` | 06의 조회 |
 | 08 | [M4/08-main-display.md](M4/08-main-display.md) | 메인 화면: 전체 상품 목록 대신 전시의 다섯 영역(행사 띠 · 배너, 기획전과 기획전 상세, 인기상품, 실시간랭킹, 맞춤상품)을 더미로 먼저 만든다. `DemoCommerceApi`가 F002 §2 · §5의 규칙(노출 판정, 결제된 판매 수량의 분 · 시 버킷, 동률 규칙, `recommend`)을 순수 로직으로 지킨다. 전체 상품 목록은 분류 · 검색 화면으로 남는다. 관리자가 행사 · 기획전을 만들고 공개 · 종료하는 화면(F002 §6의 관리자 API) | 04, [F002](../design/F002-display-main.md). 06 · 07을 기다리지 않는다. gateway에 잇는 것은 [M5](M5-display.md) |
 | 09 | [M4/09-pcshop-seed.md](M4/09-pcshop-seed.md) | 가게 컨셉(컴퓨터 주변기기 · 부품 전문점): 처음 데이터 `infra/seed/catalog.json`과 넣는 스크립트, 더미 시드 · 화면 문구 · 상품 그림 | 05 |
 | 10 | [M4/10-product-image-upload.md](M4/10-product-image-upload.md) | 상품 이미지 올리기(ADR-0013): 등록 폼의 파일 올리기를 더미로, 올리는 API의 계약과 포트, 로컬 이미지 저장소 · 시드 그림 올리기 · 운영 설정, 메인 배너 그림 | 05 · 08 · 09 |

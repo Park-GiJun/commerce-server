@@ -15,7 +15,9 @@
 ### 어디에 · 무엇을
 - **홈서버에 compose 프로젝트 `commerce`로 올린다** (`deploy/docker-compose.yml`). 대상은 Spring 앱 10개: `config-server` · `discovery-server` · `api-gateway` · 서비스 7개. 컨테이너 이름은 `commerce-<module>`, 내부 망은 `commerce-net`.
 - **DB · Kafka는 공유 인프라를 쓴다.** DB 서비스 7개는 external 망 `infra-net`에 붙어 `infra-postgres:5432/commerce_<svc>`에 앱 롤 `commerce_app`으로 접속한다. Kafka는 `kafka:9092`이고 토픽 · 그룹 이름은 접두사로 가른다 (ADR-0008). database · 롤은 `infra/init-databases.sql`, 스키마는 `infra/db/migrate.sh`로 배포와 따로 적용한다 (ADR-0007).
-- **호스트에 여는 포트는 gateway 하나**, `127.0.0.1:19601`(컨테이너 안 19600)이다. 공개 주소는 `sub.gijun.net`이고 호스트 nginx가 TLS를 끝내고 `127.0.0.1:19601`로 넘긴다. 저장소 사본은 `deploy/nginx/sub.gijun.net.conf`이고 적용은 사람이 한다 (root). nginx가 gateway로 보내지 않는 경로는 `/images/` 하나다. 상품 이미지 저장소로 넘긴다 ([ADR-0013](0013-product-image-upload-object-storage.md)). gateway의 `/actuator/**`(health · prometheus, 인증 없음)는 nginx가 404로 막는다. 수집은 `lab-otlp` 망 안에서만 한다.
+- **호스트에 여는 포트는 콘솔 하나**, `127.0.0.1:19601`(컨테이너 안 80)이다. 공개 주소는 `sub.gijun.net`이고 호스트 nginx가 TLS를 끝내고 `127.0.0.1:19601`로 통째로 넘긴다. 저장소 사본은 `deploy/nginx/sub.gijun.net.conf`이고 적용은 사람이 한다 (root).
+- **경로는 콘솔 컨테이너(`commerce-console`)의 nginx가 가른다** (`client/web/nginx.conf`). `/api/**`는 gateway(`commerce-net`의 `commerce-api-gateway:19600`)로, `/images/**`는 상품 이미지 저장소(`infra-net`의 `infra-garage:3902`, [ADR-0013](0013-product-image-upload-object-storage.md))로 넘기고 나머지는 콘솔의 정적 파일로 답한다. gateway는 호스트에 포트를 열지 않는다. gateway의 `/actuator/**`(health · prometheus, 인증 없음)는 `/api/` 밖이라 밖에서 닿지 않고, 호스트 nginx도 404로 막는다. 수집은 `lab-otlp` 망 안에서만 한다.
+- **콘솔도 같은 방식의 이미지다** (`commerce-console:<VERSION>`). `deploy.sh`가 `git archive HEAD:client`를 빌드 컨텍스트로 넘겨 `client/Dockerfile`로 빌드하고(안에서 Gradle이 번들을 만든다) 레지스트리에 push한 뒤 VERSION 태그로 pull해 띄운다. 운영 콘솔의 기본 백엔드 모드는 `mixed`다: 분류 · 상품 조회는 gateway에서 읽고 나머지는 더미가 답한다 ([M4-07](../plan/M4/07-deploy.md)). 백엔드의 API가 늘면 gateway 구현으로 옮기고 마지막에 기본값을 `gateway`로 바꾼다.
 - **관측은 lab-server가 소유한다.** 10개 모두 external 망 `lab-otlp`에 붙는다. trace는 `http://lab-alloy:4318/v1/traces`(OTLP), 지표는 lab-server Alloy가 `commerce-<module>:<포트>/actuator/prometheus`를 긁는다(pull, trading ADR-0014와 같다). 대상 목록은 lab-server 저장소가 갖는다. 로그는 stdout JSON(logstash 형식).
 - 시크릿(`DB_*` · `<SVC>_DB` · `JWT_PRIVATE_KEY` · `JWT_PUBLIC_KEY`)은 env 파일 하나로 받는다. Jenkins Secret file `commerce-server-env`, 수동 배포는 홈서버의 `~/deploy-src/commerce.env`(저장소 밖, 권한 600). 키 목록은 `deploy/.env.example`. compose는 fallback 없이 `:?`로 받는다.
 
@@ -54,7 +56,7 @@
 - 두 브랜치가 같이 `VERSION`을 올리면 머지할 때 그 줄이 충돌한다. 큰 쪽보다 하나 올린 값으로 맞춘다.
 - `VERSION`만 바뀐 커밋은 배포 대상을 만들지 않는다. 빌드하지 않은 모듈은 옛 버전 태그로 계속 떠 있다.
 - `DEPLOYED_COMMIT`은 checkout마다 따로 있다. 다른 경로로 배포한 뒤에는 더 많이 다시 빌드할 뿐 덜 빌드하지 않는다.
-- trading-server와 다른 점: 이미지를 레지스트리에 push하고 VERSION 태그로 pull한다, compose에 `build:`가 없다, 롤백이 `--tag`로 된다, 콘솔이 없다, 이름 · 포트 · 망이 `commerce`다.
+- trading-server와 다른 점: 이미지를 레지스트리에 push하고 VERSION 태그로 pull한다, compose에 `build:`가 없다, 롤백이 `--tag`로 된다, 콘솔이 공개 주소의 진입점이고 gateway를 그 뒤에 둔다, 이름 · 포트 · 망이 `commerce`다.
 
 ## 되돌리는 조건
 - 레지스트리를 홈서버 밖으로 옮길 때 (빌드를 CI로 옮길지 다시 본다)

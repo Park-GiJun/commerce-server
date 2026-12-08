@@ -1,7 +1,7 @@
 # F001. 모의 커머스 핵심 루프
 
 - 상태: Accepted · 2026-12-07
-- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [ADR-0012](../adr/0012-display-service.md) · [F002](F002-display-main.md) · [M1](../plan/M1-core-loop.md)
+- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [ADR-0013](../adr/0013-product-image-upload-object-storage.md) · [ADR-0012](../adr/0012-display-service.md) · [F002](F002-display-main.md) · [M1](../plan/M1-core-loop.md)
 - 목차: [1 요약](#1-한-줄-요약) · [2 판매 규칙](#2-판매-규칙) · [3 용어](#3-용어) · [4 서비스 경계](#4-서비스-경계) · [5 데이터](#5-데이터) · [6 API](#6-진입점-api-gateway-뒤) · [7 이벤트 계약](#7-이벤트-계약) · [8 흐름](#8-흐름) · [9 불변식](#9-정합성-불변식) · [10 마일스톤](#10-마일스톤) · [11 하지 않는 것](#11-하지-않는-것) · [12 M2로 미룬 것](#12-m2로-미룬-것)
 
 ## 1. 한 줄 요약
@@ -19,7 +19,7 @@
 | 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3). 상품은 등록 때 활성 소분류 하나에 붙고, M1에서는 분류를 바꾸지 않는다 (상품 수정은 M2). 이름은 1~100자, 설명은 0~1,000자다 (둘 다 앞뒤 공백을 지운 뒤) |
 | 분류 | 대분류 · 중분류 · 소분류 세 단계의 나무다. 관리자가 만들고, 이름을 바꾸고, 비활성화한다. 지우지 않는다. 이름은 1~30자다 (앞뒤 공백을 지운 뒤). 상품은 **활성 소분류에만** 등록 · 공개된다. 대 · 중분류로 조회하면 그 아래 소분류의 상품이 모두 나온다 |
 | 분류 비활성화 | 아래 분류가 모두 비활성일 때만 된다 (아래에서 위로). 이미 공개된 상품은 분류가 비활성이 돼도 판매 상태가 그대로다 (판매 중지는 M2). 공개 조회의 분류 목록 · 분류 필터에서 비활성 분류는 없는 것과 같다 |
-| 상품 이미지 | 상품마다 대표 이미지가 많아야 하나다. 관리자가 등록 때 이미지의 주소(URL)를 넣고, 넣지 않을 수 있다. 파일을 올려 받거나 보관하지 않는다 (§11). M1에는 바꾸는 API가 없다 (상품 수정은 M2) |
+| 상품 이미지 | 상품마다 대표 이미지가 많아야 하나다. 관리자가 등록 때 이미지의 주소(URL)를 넣고, 넣지 않을 수 있다. 주소는 파일을 올려 받은 것이거나 밖의 것이다. 올리는 파일은 JPEG · PNG · WebP, 2MiB(2,097,152바이트)까지이고 받은 그대로 보관한다 (§5.2 "상품 이미지 올리기", [ADR-0013](../adr/0013-product-image-upload-object-storage.md)). M1에는 바꾸는 API가 없다 (상품 수정은 M2) |
 | 상품 찾기 | 공개된 상품을 분류 · 검색어 · 정렬로 찾는다. 검색어는 상품명의 부분 일치이고 분류와 함께 쓸 수 있다. 정렬은 최신순(기본) · 낮은 가격순 · 높은 가격순이다. 목록은 페이지로 끊어 준다 (§5.2 "상품 찾기") |
 | 가격 | 원(KRW) 정수. 공개 때 정한 값이고 M1에는 바꾸는 API가 없다 (가격 변경은 M2) |
 | 재고 | 상품마다 `inventory`가 가진다. 공개되면 0으로 생기고, 관리자가 입고해 늘린다 |
@@ -65,6 +65,7 @@
 | 상위 분류 | `parent` (`parent_id`) | 바로 위 단계의 분류. 깊이가 자기보다 하나 작다 |
 | 비활성화 | `deactivate` | `ACTIVE` → `INACTIVE`. 새 상품을 받지 않고 공개 조회에서 빠진다. 되돌리지 않는다 (M1) |
 | 대표 이미지 | `image_url` (`imageUrl`) | 상품을 보여 줄 이미지 한 장의 주소. 없을 수 있다. `catalog`가 소유하고 사본 · 주문 줄에 퍼진다 |
+| 이미지 올리기 | `image upload` | 관리자가 대표 이미지 파일을 `catalog`에 보내 오브젝트 저장소에 넣고 주소를 받는 일. 상품 등록과 따로다 (§5.2) |
 | 검색어 | `q` | 상품 목록을 상품명으로 좁히는 글자. 부분 일치다 (§5.2) |
 | 정렬 | `sort` (`ProductSort`) | 상품 목록의 순서. `LATEST` · `PRICE_ASC` · `PRICE_DESC` |
 | 커서 | `cursor` (`nextCursor`) | 목록의 다음 페이지가 시작하는 자리를 가리키는 값. 서버가 만들고 클라이언트는 뜻을 풀지 않고 그대로 돌려보낸다 |
@@ -171,7 +172,7 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
 - 이름과 설명의 길이는 값 타입(`CategoryName` · `ProductName` · `ProductDescription`, §3)이 글자 수로 검증하고 어긋나면 400 `INVALID_REQUEST`다 (§6). DB도 CHECK(`char_length`)로 같은 상한을 지킨다. 설명도 앞뒤 공백을 지운 값으로 저장한다.
 - 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 그대로 퍼진다 (`inventory`는 이름을 갖지 않는다).
-- 대표 이미지(`image_url`)는 `ImageUrl`로 검증한 값이거나 NULL이다. `catalog`는 그 주소의 이미지를 읽거나 확인하지 않는다. 이름처럼 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 퍼진다.
+- 대표 이미지(`image_url`)는 `ImageUrl`로 검증한 값이거나 NULL이다. `catalog`는 그 주소의 이미지를 읽거나 확인하지 않는다. 올린 그림의 주소(`/images/uploads/…`)도 밖의 주소와 똑같이 다룬다 ("상품 이미지 올리기"). 이름처럼 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 퍼진다.
 
 **분류의 깊이를 DB가 지키는 방법**
 
@@ -248,6 +249,25 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 - 페이지 사이에 상품이 공개되면 `status`로 좁힌 목록에서 그 행이 빠질 수 있다. 행이 겹치지는 않는다.
 - 값이 틀린 `status` · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
 - 인덱스: `product (created_at DESC, product_id DESC)`.
+
+**상품 이미지 올리기**
+
+관리자가 상품의 대표 이미지 파일을 올리고(`POST /api/admin/products/images`) 받은 `imageUrl`을 상품 등록에 넣는다. 올리기와 등록은 따로다. 올리기는 `catalog`의 표와 이벤트를 건드리지 않고 오브젝트 저장소에 객체 하나를 넣는다 ([ADR-0013](../adr/0013-product-image-upload-object-storage.md)).
+
+| 규칙 | 값 | 어긋나면 |
+|---|---|---|
+| 요청 | `multipart/form-data`, 파일 파트 `file` 하나 | 파트가 없거나 0바이트면 400 `INVALID_REQUEST` |
+| 형식 | JPEG · PNG · WebP | 422 `IMAGE_TYPE_NOT_SUPPORTED` |
+| 크기 | 1~2,097,152바이트 (2MiB) | 422 `IMAGE_TOO_LARGE` |
+
+- 형식은 파일 앞머리의 서명으로 판정한다: JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP는 0~3번째 바이트 `RIFF`와 8~11번째 바이트 `WEBP`. 파트의 `Content-Type`과 파일 이름은 보지 않는다. 판정은 순수 함수다 (§9-10).
+- 저장소의 버킷은 `commerce-images`, 객체의 키는 `uploads/<UUID>.<확장자>`다. 확장자는 판정한 형식의 `jpg` · `png` · `webp`이고 객체의 `Content-Type`도 판정한 형식의 것이다 (`image/jpeg` · `image/png` · `image/webp`). 올린 사람이 준 이름은 쓰지 않는다.
+- 응답은 201이고 `imageUrl`(`/images/` + 키, §3의 `ImageUrl`) · `contentType` · `size`(바이트)다.
+- 파일은 받은 그대로 넣는다. 크기 변환 · 다시 인코딩 · 메타데이터 제거를 하지 않는다 (§11).
+- 멱등 키를 받지 않는다. 같은 파일을 두 번 올리면 객체가 둘이고 주소가 다르다. 객체는 넣은 뒤 바뀌지 않는다.
+- 올린 그림의 기록을 DB에 두지 않는다. 상품에 붙이지 않은 그림은 저장소에 남고 지우지 않는다. 상품 등록은 `imageUrl`이 올린 그림인지 확인하지 않는다.
+- 저장소에 쓰지 못하면 503 `IMAGE_STORAGE_UNAVAILABLE`이다. 상품 등록 · 공개 · 조회는 저장소를 부르지 않는다.
+- 공개 주소 `/images/**`의 읽기는 `catalog`를 거치지 않는다. 리버스 프록시가 저장소로 바로 넘긴다 (ADR-0013). 시드 상품의 그림(`/images/products/<slug>.webp`)과 메인 배너(`/images/banners/<이름>.webp`)도 같은 버킷에 있다.
 
 ### 5.3 `commerce_inventory`
 
@@ -432,7 +452,8 @@ stateDiagram-v2
 | `PATCH /api/admin/categories/{categoryId}` | catalog | `CategoryAdminCommandWebAdapter` | 200 (이름을 바꾼다) |
 | `POST /api/admin/categories/{categoryId}/deactivate` | catalog | `CategoryAdminCommandWebAdapter` | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
 | `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
-| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택) |
+| `POST /api/admin/products/images` (`multipart/form-data`) | catalog | `ProductAdminCommandWebAdapter` | 201 `imageUrl` · `contentType` · `size`. 파일 파트 `file`. JPEG · PNG · WebP, 2MiB까지 (§5.2 "상품 이미지 올리기") |
+| `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택이고 올려 받은 주소나 밖의 주소다) |
 | `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
 | `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). §5.2 "관리자의 상품 목록". 행에 `status` · `categoryId` · `imageUrl` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
@@ -494,8 +515,8 @@ stateDiagram-v2
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
 | 404 | `PRODUCT_NOT_FOUND` · `CATEGORY_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` | 없거나 남의 것. 공개 조회에서 비활성 분류는 없는 것과 같다. 공개되지 않은 상품의 입고(`PRODUCT_NOT_FOUND`), 결제 대상이 없는 주문의 결제(`ORDER_NOT_FOUND`)도 여기다 |
 | 409 | `INVALID_ORDER_STATE` · `INVALID_SHIPMENT_STATE` · `PAYMENT_NOT_ALLOWED` · `CATEGORY_NAME_DUPLICATED` · `CATEGORY_HAS_ACTIVE_CHILDREN` | 지금 상태에서 할 수 없는 일 (`READY`가 아닌 배송의 출고, `SHIPPED`가 아닌 배송의 배송 완료 포함) |
-| 422 | `CART_EMPTY` · `CART_LINE_LIMIT` · `IDEMPOTENCY_KEY_REUSED` · `PRODUCT_NOT_ORDERABLE` · `CATEGORY_NOT_LEAF` · `CATEGORY_INACTIVE` · `CATEGORY_DEPTH_EXCEEDED` | 규칙 위반 |
-| 503 | `CART_UNAVAILABLE` | 주문 접수 중 장바구니 조회 실패 |
+| 422 | `CART_EMPTY` · `CART_LINE_LIMIT` · `IDEMPOTENCY_KEY_REUSED` · `PRODUCT_NOT_ORDERABLE` · `CATEGORY_NOT_LEAF` · `CATEGORY_INACTIVE` · `CATEGORY_DEPTH_EXCEEDED` · `IMAGE_TYPE_NOT_SUPPORTED` · `IMAGE_TOO_LARGE` | 규칙 위반 |
+| 503 | `CART_UNAVAILABLE` · `IMAGE_STORAGE_UNAVAILABLE` | 주문 접수 중 장바구니 조회 실패. 상품 이미지를 저장소에 쓰지 못함 |
 | 500 | `INTERNAL_ERROR` | 처리하지 못한 예외 |
 
 아래 넷은 status만 여기서 정한다. 코드 이름은 그 서비스의 `<Svc>ErrorCode`를 만드는 단계에서 짓고 위 표에 더한다.
@@ -517,6 +538,14 @@ stateDiagram-v2
 | `CATEGORY_DEPTH_EXCEEDED` | 422 | 소분류 아래에 분류를 만들려 했다 |
 | `CATEGORY_HAS_ACTIVE_CHILDREN` | 409 | 아래에 활성 분류가 남은 분류를 비활성화하려 했다 |
 | `CATEGORY_NAME_DUPLICATED` | 409 | 같은 상위 분류 아래에 같은 이름이 있다 (생성 · 이름 변경) |
+
+**상품 이미지 오류 (`CatalogErrorCode`)**
+
+| 코드 | HTTP | 언제 |
+|---|---|---|
+| `IMAGE_TYPE_NOT_SUPPORTED` | 422 | 올린 파일이 JPEG · PNG · WebP가 아니다 (앞머리의 서명으로 판정) |
+| `IMAGE_TOO_LARGE` | 422 | 올린 파일이 2MiB를 넘는다 |
+| `IMAGE_STORAGE_UNAVAILABLE` | 503 | 오브젝트 저장소에 쓰지 못했다. 다시 올리면 된다 |
 
 - 결제 거절은 오류가 아니다. 200에 `DECLINED`와 사유를 담는다.
 
@@ -803,7 +832,7 @@ sequenceDiagram
 - 실제 개인정보. 배송지는 임의 값이다.
 - 다중 통화 · 세금 · 수수료 · 포인트.
 - 판매자가 여럿인 오픈마켓. 판매자는 관리자 하나다.
-- 상품 이미지 업로드 · 보관 · 크기 변환. 이미지는 주소(URL) 하나만 받고 상품당 한 장이다.
+- 상품 이미지의 크기 변환 · 다시 인코딩 · 썸네일, 상품당 여러 장, 올린 그림의 삭제 · 교체 · 정리. 이미지는 올린 그대로 보관하고 상품에는 주소(URL) 하나만 붙는다.
 - 전문 검색(형태소 분석 · 오타 보정 · 설명 검색 · 관련도 순)과 상품 목록의 인기순 · 추천순 정렬. 검색은 상품명 부분 일치, 정렬은 최신 · 가격뿐이다. 인기상품 · 맞춤상품은 상품 목록의 정렬이 아니라 메인 화면의 전시다 (F002).
 
 ## 12. M2로 미룬 것

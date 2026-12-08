@@ -10,7 +10,7 @@
 - [x] 3. `demo`: `SeedCatalog.kt` 생성(`:demo:generateSeed`)과 어긋남 테스트, `DemoSeed`를 새 데이터로, 저장본 `version` 3, 규칙 테스트의 전용 카탈로그(`FixtureCatalog`), 옛 자리 그림 일곱 장과 `SeedImages` 삭제 (Claude)
 - [x] 4. `contract` · `core` · `demo` · `web`: 분류 이름 1~30자, 상품 이름 1~100자, 설명 0~1,000자, 송장 번호 형식 (Claude)
 - [x] 5. `core` · `web`: 가게 이름 · 검색창 안내 · 빈 화면 문구(`ShopText`) (Claude)
-- [ ] 6. 상품 그림 91장 (`client/web/src/jsMain/resources/images/products/<slug>.webp`)
+- [x] 6. 상품 그림 91장 (`client/web/src/jsMain/resources/images/products/<slug>.webp`) (Claude, [M4-08](08-main-display.md)의 단계 6에서 넣었다)
 - [x] 7. `client/README.md`, 확인과 스크린샷 (Claude)
 
 ## 확인 기준
@@ -43,7 +43,7 @@
   - 화면 (light, 그림이 들어오기 전): [첫 화면](09-pcshop-seed/home-desktop.png) · [검색](09-pcshop-seed/search-desktop.png) · [빈 검색](09-pcshop-seed/search-empty-desktop.png) · [소분류](09-pcshop-seed/category-desktop.png) · [상세](09-pcshop-seed/product-desktop.png) · [장바구니](09-pcshop-seed/cart-desktop.png) · [빈 장바구니](09-pcshop-seed/cart-empty-desktop.png) · [결제한 주문](09-pcshop-seed/order-paid-desktop.png) · [거절된 주문](09-pcshop-seed/order-rejected-desktop.png) · [관리자 분류](09-pcshop-seed/admin-categories-desktop.png) · [관리자 상품](09-pcshop-seed/admin-products-desktop.png) · [관리자 재고](09-pcshop-seed/admin-inventory-desktop.png) · [송장 번호 오류](09-pcshop-seed/admin-shipments-tracking-error-desktop.png)
   - 화면 (390px): [첫 화면](09-pcshop-seed/home-mobile.png) · [상세](09-pcshop-seed/product-mobile.png) · [관리자 상품](09-pcshop-seed/admin-products-mobile.png)
 - **확인하지 못한 것**:
-  - **콘솔 오류 0건.** 상품 그림 91장이 아직 저장소에 없어 `/images/products/<slug>.webp`가 404다. 시나리오의 콘솔 오류는 전부 이 404이고(그 밖의 오류 · 예외는 0건), 구매자 화면은 자리 표시를 놓는다. 관리자 상품 표의 작은 그림 칸은 브라우저의 깨진 그림 표시가 나온다. 그림이 들어오면 다시 본다 (단계 6).
+  - **이 단계의 시나리오 41건을 그림이 들어온 뒤 다시 돌리지 못했다.** 그림을 넣은 뒤의 확인은 M4-08의 시나리오 33건(콘솔 오류 0건)과 전체 상품 목록 · 검색 · 관리자 상품 표에서 깨진 그림이 없는 것까지다. 위 화면 16장은 그림이 들어오기 전의 것이다.
   - **`seed.sh`를 진짜 백엔드에 돌려 보지 못했다.** 관리자 API(분류 · 상품 · 입고)와 로그인이 아직 없다 (M1 02 · 03). 요청 · 응답 본문의 필드 이름은 F001 §6의 요지와 콘솔 `core`의 화면 모델에서 짐작한 것이다 (`infra/seed/README.md`에 목록). 공개 뒤 재고 행을 기다리는 재시도는 가짜 서버로만 봤다.
   - macOS의 bash 3.2(`declare -A`가 없다), `jq` 1.6 이전.
 - **정본은 `infra/seed/catalog.json` 하나다.** `client/`는 독립 빌드라 그 파일을 실행 중에 읽지 못한다. `libs/contracts`의 `topics.txt`와 같은 방식으로, 생성 태스크(`:demo:generateSeed`)가 `SeedCatalog.kt`를 만들어 커밋해 두고 jvm 테스트가 파일과 비교한다. 방향은 반대다: 토픽은 Kotlin이 정본이고 텍스트가 생성물, 시드는 JSON이 정본이고 Kotlin이 생성물이다.
@@ -55,4 +55,4 @@
 - **가게 이름은 "모의 PC 상점"이다.** 실제 쇼핑몰과 헷갈리지 않게 "모의"를 붙였다. 상단의 아이콘은 `cpu`다. 화면 구성 · 토큰 · 밀도는 그대로다 (M4 "화면 기준").
 - **F001의 길이 규칙을 콘솔에 옮겼다.** 칸마다 `maxlength`를 걸고, 송장 번호는 형식이 틀리면 칸 아래에 규칙을 보인다. 소문자를 대문자로 바꿔 주지 않는다.
 - **콘솔에 아직 옮기지 않은 F001 결정** (화면이 바뀌는 일이라 다음 단계): 관리자 배송 목록의 배송 줄(`lines[]`)과 `READY`일 때 오래된 것부터의 순서, 재고 여러 건 조회(`GET /api/admin/inventory?productIds=`)로 재고 화면의 호출을 줄이는 것.
-- **상품 그림**은 FLUX.2-klein-9B(비상업 라이선스)로 만든 생성 그림이다. 512px PNG를 256px webp로 줄여 넣는다.
+- **상품 그림**은 FLUX.2-klein-9B(비상업 라이선스)로 만든 생성 그림이다. 512px PNG를 256px webp로 줄여 넣었다 (91장, 약 210KiB).

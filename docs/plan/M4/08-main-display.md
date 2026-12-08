@@ -10,7 +10,7 @@
 - [x] 3. `core`: 전시 포트 `DisplayApi`, 화면 모델, 순수 함수(노출 판정 · 노출 순서, 버킷 자리 · 창 · 정리, 순위의 동률, 맞춤상품), 관리자 폼 규칙, 문구, 라우트(`/` · `/products` · `/exhibitions/{exhibitionId}` · `/admin/promotions` · `/admin/exhibitions`) (Claude)
 - [x] 4. `demo`: 행사 · 기획전의 상태 전이와 공개 조회, 결제 승인에서 판매 버킷 · 구매 이력, 순위 둘, 맞춤상품, 버킷 정리, 전시 시드, 저장본 `version` 4 (Claude)
 - [x] 5. `web`: 메인 화면, 기획전 상세, 전체 상품 목록의 주소 이동, 관리자의 이벤트 · 기획전 화면, 자리 배너 (Claude)
-- [ ] 6. 상품 그림 (`client/web/src/jsMain/resources/images/products/<slug>.webp`, M4-09의 단계 6)
+- [x] 6. 상품 그림 91장 (`client/web/src/jsMain/resources/images/products/<slug>.webp`, M4-09의 단계 6) (Claude)
 - [x] 7. `client/README.md`, 확인과 스크린샷 (Claude)
 
 ## 확인 기준
@@ -42,11 +42,11 @@
   - `clean allTests`: 317건 통과 (`contract` 12 · `core` 64 · `demo` 82, 각각 jvm과 js. `demo`의 jvm은 `SeedCatalogFileTest`가 하나 더 있다).
   - `:web:jsBrowserDistribution`: 통과. `commerce-console.js` 약 1.41MiB (09는 1.23MiB).
   - 개발 서버 + 헤드리스 Chrome(CDP) 시나리오 33건 통과. 본 것: 제목, 띠, 배너 3장과 자리 그림, 기획전 3건과 앞 상품 4개씩, 실시간랭킹, 인기상품 10개, 로그인 전의 로그인 안내, 분류 바로가기, Tab만으로 배너 넘김 버튼에 닿아 Enter로 넘기는 것과 포커스 표시, 배너 → 기획전 상세, 없는 기획전의 안내, `/products`의 전체 상품, 로그인 뒤 맞춤상품(전체 인기상품 기준), 상품 12개를 담아 주문 · 결제한 뒤 실시간랭킹 1위 · 인기상품 7위에 오르고 맞춤상품이 산 분류 기준으로 바뀌며 산 상품이 빠지는 것, 관리자 빈 폼의 오류, 이벤트(배너) 만들기 → 공개 → 메인 배너에 나옴 → 종료 → 사라짐, 기획전 만들기(상품 5개 고르기 · 순서 바꾸기) → 공개 → 상품 보기 → 메인에 나옴, 상태 필터, 390px에서 가로 넘침 없음(메인 · 기획전 상세 · 관리자 둘).
-  - 화면 (light, 상품 그림이 들어오기 전): [메인](08-main-display/main-desktop.png) · [배너를 키보드로 넘김](08-main-display/main-banner-keyboard-desktop.png) · [로그인 뒤](08-main-display/main-signed-in-desktop.png) · [주문 뒤](08-main-display/main-after-order-desktop.png) · [관리자가 만든 것이 나온 메인](08-main-display/main-admin-created-desktop.png) · [기획전 상세](08-main-display/exhibition-desktop.png) · [관리자 이벤트](08-main-display/admin-promotions-desktop.png) · [공개한 뒤](08-main-display/admin-promotions-published-desktop.png) · [기획전 폼](08-main-display/admin-exhibitions-form-desktop.png) · [관리자 기획전](08-main-display/admin-exhibitions-desktop.png)
+  - 화면 (light): [메인](08-main-display/main-desktop.png) · [배너를 키보드로 넘김](08-main-display/main-banner-keyboard-desktop.png) · [로그인 뒤](08-main-display/main-signed-in-desktop.png) · [주문 뒤](08-main-display/main-after-order-desktop.png) · [관리자가 만든 것이 나온 메인](08-main-display/main-admin-created-desktop.png) · [기획전 상세](08-main-display/exhibition-desktop.png) · [관리자 이벤트](08-main-display/admin-promotions-desktop.png) · [공개한 뒤](08-main-display/admin-promotions-published-desktop.png) · [기획전 폼](08-main-display/admin-exhibitions-form-desktop.png) · [관리자 기획전](08-main-display/admin-exhibitions-desktop.png)
   - master(M4-06 gateway 모드) 위로 rebase한 뒤 `clean allTests :web:jsBrowserDistribution`과 더미 시나리오 33건을 다시 돌려 통과했다. `?backend=gateway`(백엔드 없음)의 첫 화면: 안내와 "전체 상품" 버튼 · 바로가기가 나오고, 오류 표시와 전시 호출이 없고, 버튼이 `/products`로 가고, 기획전 상세도 안내이고, 390px에서 넘치지 않고, `?backend=demo`로 돌아오면 전시가 다시 나온다. [gateway 모드의 첫 화면](08-main-display/main-gateway-desktop.png)
   - 화면 (390px): [메인](08-main-display/main-mobile.png) · [기획전 상세](08-main-display/exhibition-mobile.png) · [관리자 기획전](08-main-display/admin-exhibitions-mobile.png)
+  - 상품 그림 91장을 넣은 뒤(단계 6) `clean allTests :web:jsBrowserDistribution`과 더미 시나리오 33건을 다시 돌려 통과했다. 배포 산출물의 `images/products`에 91장이 들어가고, 시나리오의 콘솔 오류 · 예외가 0건이다(그림 404 0건). 전체 상품 목록 · 검색 · 관리자 상품 표에서 깨진 그림이 없다. 화면 13장(gateway 모드의 첫 화면을 뺀 전부)을 그림이 들어간 것으로 다시 찍었다. 긴 화면은 `loading="lazy"` 그림이 불리도록 끝까지 훑은 뒤 찍었다.
 - **확인하지 못한 것**:
-  - **콘솔 오류 0건.** 상품 그림이 아직 저장소에 없어 `/images/products/<slug>.webp`가 404다(시나리오에서 164건). 그 밖의 오류 · 예외는 0건이다. 단계 6이 끝나면 다시 본다.
   - 영역 하나가 실패했을 때의 화면(오류 문구 · "다시 불러오기")은 더미가 실패하지 않아 브라우저에서 보지 못했다.
   - gateway 모드의 관리자 이벤트 · 기획전 안내는 gateway 모드에 로그인이 없어 브라우저에서 보지 못했다. 메인 · 기획전 상세와 같은 부품이다.
   - 화면 낭독기, dark 테마.
@@ -60,4 +60,4 @@
 - **배너 그림은 자리 그림이다.** `images/banners/{pc-build-starter,keyboard-week,home-office}.svg`는 선으로 그린 임시 그림이고 제목은 HTML이 얹는다. 그림이 없거나 깨지면 토큰 색의 바탕만 보인다.
 - **gateway 모드([M4-06](06-gateway.md))에서 전시는 안내로 나온다.** 메인 · 기획전 상세 · 관리자의 이벤트 · 기획전은 전시 API를 부르지 않고 "전시는 아직 gateway에 연결되지 않았습니다" 안내를 놓는다(오류 표시가 아니다). 메인의 안내에는 "전체 상품" 버튼이 있고 그 아래 분류 바로가기 줄이 그대로 나와, 첫 화면에서 상품 목록으로 가는 길이 보인다. `Backend.display`는 더미가 아니면 `UnconnectedDisplayApi`이고, 화면이 부르더라도 M4-06의 다른 기능과 같은 문구로 거절한다. HTTP 구현은 M5다.
 - **저장본 `version`을 4로 올렸다.** 옛 저장본은 버리고 새 시드에서 시작한다.
-- **상품 그림**(단계 6)은 FLUX.2-klein-9B(비상업 라이선스)로 만든 생성 그림이다. 512px PNG를 256px webp로 줄여 넣는다. 이 단계의 커밋에는 아직 들어 있지 않다.
+- **상품 그림**(단계 6)은 FLUX.2-klein-9B(비상업 라이선스)로 만든 생성 그림이다. 512px PNG를 256px webp(품질 80)로 줄여 넣었고 91장이 합쳐 약 210KiB다. 원본 PNG와 프롬프트는 저장소에 두지 않는다. 그림이 없는 상품 하나(`dust-filter`)는 자리 표시가 나온다.

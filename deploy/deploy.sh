@@ -75,6 +75,7 @@ COMPOSE_CHANGED=0
 UP_ALL=0
 UNMAPPED=()
 NOTICES=()
+declare -A NOTICED=()
 
 is_backend() {
     local s
@@ -122,9 +123,14 @@ classify() {
         infra/kafka/*) TOPICS=1 ;;
         infra/db/*|infra/init-databases.sql) NOTICES+=("DB 스키마가 바뀌었다 ($f). 배포는 적용하지 않는다: bash infra/db/migrate.sh --env-file <env 파일> --network infra-net migrate (infra/db/README.md).") ;;
         infra/storage/*) NOTICES+=("이미지 저장소 준비 스크립트가 바뀌었다 ($f). 배포는 적용하지 않는다: bash infra/storage/init.sh --env-file <env 파일> (infra/storage/README.md).") ;;
-        infra/seed/images.sh|client/web/src/jsMain/resources/images/*) NOTICES+=("시드 그림이 바뀌었다 ($f). 배포는 올리지 않는다: bash infra/seed/images.sh --env-file <env 파일> --network infra-net --endpoint http://infra-garage:3900 (infra/storage/README.md).") ;;
+        infra/seed/images.sh|client/web/src/jsMain/resources/images/*)
+            if [[ -z "${NOTICED[images]:-}" ]]; then
+                NOTICED[images]=1
+                NOTICES+=("시드 그림이 바뀌었다 ($f 등). 배포는 올리지 않는다: bash infra/seed/images.sh --env-file <env 파일> --network infra-net --endpoint http://infra-garage:3900 (infra/storage/README.md).")
+            fi
+            ;;
         deploy/docker-compose.yml) COMPOSE_CHANGED=1 ;;
-        VERSION|.githooks/*|deploy/*|dev|.env.dev.example|infra/dev/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
+        VERSION|.githooks/*|deploy/*|dev|infra/seed/*|.env.dev.example|infra/dev/*|Jenkinsfile|.gitignore|.gitattributes|.editorconfig|.claude/*|.github/*) ;;
         *) UNMAPPED+=("$f") ;;
     esac
 }

@@ -80,6 +80,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | `infra/kafka/**` | 토픽 스크립트 |
 | `infra/storage/**` | 없음. `infra/storage/init.sh`를 다시 돌리라고 알린다 ([infra/storage/README.md](../infra/storage/README.md)) |
 | `infra/seed/images.sh`, `client/web/src/jsMain/resources/images/**` | `infra/seed/images.sh`로 시드 그림을 다시 올리라고 알린다. 그림은 콘솔 번들에도 들어 있어 `console`도 빌드한다 |
+| `infra/seed/**` (`images.sh` 제외) | 없음. 시드 데이터는 배포가 넣지 않는다 ([infra/seed/README.md](../infra/seed/README.md)) |
 | `infra/db/**`, `infra/init-databases.sql` | 없음. `infra/db/migrate.sh`로 따로 적용하라고 알린다 ([infra/db/README.md](../infra/db/README.md)) |
 | `dev`, `.env.dev.example`, `infra/dev/**` | 없음 (로컬 개발 환경) |
 | `VERSION`, `.githooks/**` | 없음 (커밋마다 바뀐다) |

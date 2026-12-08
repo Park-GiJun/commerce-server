@@ -62,6 +62,10 @@ check "마이그레이션" "" "" no no infra/db/order/V2__x.sql
 check "compose" "" "" no yes deploy/docker-compose.yml
 check "이미지 저장소 · 시드 스크립트" "" "" no no infra/storage/init.sh infra/seed/images.sh
 check "시드 그림은 콘솔 번들에도 들어 있다" "console" "" no no client/web/src/jsMain/resources/images/products/a.webp
+check "시드 데이터 · 스크립트" "" "" no no infra/seed/catalog.json infra/seed/seed.sh infra/seed/dev/catalog.sql infra/seed/README.md
+out="$(plan client/web/src/jsMain/resources/images/products/a.webp client/web/src/jsMain/resources/images/products/b.webp infra/seed/catalog.json)"
+if [[ "$(grep -c "시드 그림이 바뀌었다" <<<"$out")" -eq 1 ]]; then ok; else ng "[시드 그림] 알림은 한 번만 나온다"; fi
+if grep -q "정하지 못한" "$TMP/err"; then ng "[시드 데이터] 경고가 없어야 한다"; else ok; fi
 check "콘솔 소스" "console" "" no no client/web/src/jsMain/kotlin/A.kt
 check "콘솔의 gradle · Dockerfile 은 백엔드를 빌드하지 않는다" "console" "" no no client/build.gradle.kts client/gradle/libs.versions.toml client/Dockerfile client/gradle.properties client/web/nginx.conf
 check "콘솔 문서만" "" "" no no client/README.md

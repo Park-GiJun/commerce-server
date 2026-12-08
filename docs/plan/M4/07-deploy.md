@@ -37,3 +37,20 @@
 - **`mixed`에서 상품 ID는 운영과 더미가 같아야 담긴다.** 둘 다 `infra/seed/catalog.json`에서 같은 순서로 만들어 `P0001`~가 맞는다. 운영에만 있는 상품을 담으면 더미가 `PRODUCT_NOT_FOUND`로 답한다. 관리자 화면(더미)에서 등록한 상품은 구매자 목록(운영)에 나오지 않는다.
 - **운영의 상품은 SQL로 넣었다** (`infra/seed/dev/catalog.sql`). 등록 · 공개 API가 없어 `seed.sh`를 못 돌린다. 이벤트가 나가지 않아 `inventory` · `cart` · `order`에 사본이 없다. 명령 쪽이 생기면 이 행을 지우고 `seed.sh`로 다시 넣는다 ([infra/seed/dev/README.md](../../../infra/seed/dev/README.md)).
 - **롤백의 `all`에 콘솔을 넣지 않았다.** 콘솔 이미지가 없는 옛 VERSION으로 돌아갈 때 pull이 깨지지 않게 하려는 것이다. 콘솔은 `--tag <VERSION> console`로 따로 돌린다.
+- **`deploy.sh`의 알림을 줄였다.** 시드 그림은 파일마다가 아니라 한 번만 알리고, `infra/seed/**`(데이터 · 스크립트)는 대상이 없는 파일로 본다.
+- 확인 (2026-12-08): `client` `allTests :web:jsBrowserDistribution` 통과(테스트 373건), `deploy-test.sh` 202건 통과. 콘솔 이미지를 로컬에서 빌드해 dev Garage와 가짜 gateway에 붙여 화면 주소 · 정적 파일 200, `/api/**`가 gateway로(헤더 `Host` · `X-Forwarded-Proto` 그대로), `/images/**` 200 · 없는 그림 404 · 쓰기 404, gateway가 없을 때 `/api/**` 504 · 화면 200을 봤다.
+- 홈서버 적용 (2026-12-08, VERSION 0.1.44, 커밋 `70d226b`):
+  - 공용 인프라 `~/infra`에 `infra-garage`를 더해 그것만 띄웠다. `init.sh`로 버킷 · 키 · 웹 공개, `images.sh`로 그림 94장.
+  - `commerce_catalog`를 덤프로 백업하고(`~/deploy-src/db-backups/`) V3~V6을 적용한 뒤 `catalog.sql`로 분류 33 · 상품 92(공개 91)를 넣었다. 그 전에는 상품이 0건이었다.
+  - `deploy.sh changed`로 백엔드 10개와 콘솔을 0.1.15 → 0.1.44로 올렸다. gateway의 호스트 포트가 빠지고 콘솔이 `127.0.0.1:19601`을 받았다.
+  - 공개 주소: `/` · `/products` 200, `/api/categories` · `/api/products` 200, `/images/products/*` · `/images/banners/*` 200, 없는 그림 404, `/actuator/health` 404, `/version.txt` `0.1.44`.
+  - 헤드리스 Chrome으로 공개 주소를 열어 7건 통과, 콘솔 오류 0건: 배너 그림이 저장소에서 오고, 전체 상품이 gateway의 `/api/products`를 부르고 그림 20/20이 나오고, 운영 상품 `P0092`가 더미 장바구니에 담긴다.
+
+## 화면 (운영, `https://sub.gijun.net`)
+
+| 화면 | 파일 |
+|---|---|
+| 메인 (1440px) | [prod-main-desktop.png](07-deploy/prod-main-desktop.png) |
+| 전체 상품 — 운영 `catalog`의 상품과 저장소의 그림 (1440px) | [prod-products-desktop.png](07-deploy/prod-products-desktop.png) |
+| 운영 상품을 담은 장바구니 (1440px) | [prod-cart-desktop.png](07-deploy/prod-cart-desktop.png) |
+| 메인 (390px) | [prod-main-mobile.png](07-deploy/prod-main-mobile.png) |

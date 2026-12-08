@@ -125,7 +125,7 @@ commerce-server/
 ├─ platform/                  api-gateway(진입점, JWT 검증) · discovery-server(Eureka) · config-server(설정, `config-repo/`)
 ├─ services/<svc>             Gradle 모듈 하나 (domain은 패키지)
 ├─ libs/                      kernel · shared · contracts
-├─ infra/                     init-databases.sql · db/<svc>/V*.sql · db/migrate.sh(Flyway, ADR-0007) · kafka/create-topics.sh · kafka/topics.txt(생성) · seed/catalog.json · seed/seed.sh(가게의 처음 데이터) · dev/compose.yml(로컬)
+├─ infra/                     init-databases.sql · db/<svc>/V*.sql · db/migrate.sh(Flyway, ADR-0007) · kafka/create-topics.sh · kafka/topics.txt(생성) · storage/init.sh(상품 이미지 저장소의 버킷 · 키, ADR-0013) · seed/catalog.json · seed/seed.sh(가게의 처음 데이터) · seed/images.sh(시드 그림 올리기) · dev/compose.yml(로컬)
 ├─ client/                    콘솔(프런트엔드). 루트 빌드와 따로 도는 독립 Gradle 빌드: contract · core · demo · web (KMP JS + Compose HTML, ADR-0011, `client/README.md`)
 ├─ deploy/                    홈서버 배포: deploy.sh(빌드 · push · pull · up) · docker-compose.yml · nginx/ (ADR-0009). 루트 Dockerfile · Jenkinsfile
 ├─ dev                        로컬 개발 인프라 진입점 (`./dev up` · `down` · `reset`). env 예시는 `.env.dev.example`
@@ -150,7 +150,7 @@ commerce-server/
 
 - 패키지 루트는 `com.gijun.commerce.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `catalog`, `inventory`, `cart`, `order`, `payment`, `shipping`, `display`).
 - 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 `commerce.`, 컨슈머 그룹 `commerce-<svc>-service`, 컨테이너 · 이미지 `commerce-` (ADR-0008 · ADR-0009).
-- 로컬 dev 인프라: Postgres `127.0.0.1:25432`, Kafka `127.0.0.1:29092` (trading-server의 15432 · 19092와 겹치지 않는다).
+- 로컬 dev 인프라: Postgres `127.0.0.1:25432`, Kafka `127.0.0.1:29092` (trading-server의 15432 · 19092와 겹치지 않는다), Garage S3 API `127.0.0.1:19640` · 웹 엔드포인트 `127.0.0.1:19641`.
 
 ## 서비스 내부 구조 (헥사고날 + CQRS)
 
@@ -164,11 +164,11 @@ services/<svc>/   com.gijun.commerce.<svc>/
 │   ├─ dto/command · dto/query · dto/result
 │   ├─ handler/<Agg>CommandHandler.kt · <Agg>QueryHandler.kt
 │   ├─ port/inbound/<Agg>CommandUseCases.kt · <Agg>QueryUseCases.kt
-│   └─ port/outbound/{persistence, message, cache, client}/
+│   └─ port/outbound/{persistence, message, cache, client, storage}/
 └─ infrastructure/adapter/
     ├─ inbound/web/<aggregate>/<Agg>[Admin|Internal]{Command|Query}WebAdapter.kt + dto/
     ├─ inbound/message/         Kafka 리스너
-    └─ outbound/{persistence/<aggregate>/(<Agg>Table · <Agg>PersistencePortAdapters), message, cache, client}
+    └─ outbound/{persistence/<aggregate>/(<Agg>Table · <Agg>PersistencePortAdapters), message, cache, client, storage}
 ```
 
 - 패키지 경로는 전부 소문자 한 단어(복합어는 붙여 쓴다). 애그리거트 디렉터리는 단수. 방향 패키지는 **`inbound` / `outbound`**.
@@ -177,7 +177,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - `Admin` 어댑터의 경로는 `/api/admin`으로, `Internal` 어댑터의 경로는 `/internal`로 시작하고, 그 밖의 어댑터는 둘 다로 시작하지 않는다. internal은 조회만 있으므로(규칙 1) `*InternalCommandWebAdapter`는 없다.
 - `*CommandWebAdapter`는 command UseCase만, `*QueryWebAdapter`는 query UseCase만 의존한다. 이름과 경로, internal command 금지, command/query 의존 분리는 `<Svc>ArchitectureTest`로 강제한다.
 - **인바운드 포트는 1 UseCase = 1 메서드.** 한 핸들러가 command UseCase와 query UseCase를 함께 구현하지 않는다.
-- 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`.
+- 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`, 오브젝트 저장소 `Storage`(ADR-0013).
 - 응답 DTO는 도메인 모델을 그대로 직렬화하지 않는다. 매핑은 DTO companion의 `from()`, 요청 쪽은 `toCommand()` / `toQuery()`.
 - **포트, 핸들러, WebAdapter는 전부 `suspend fun`** 이다. Kafka 리스너만 예외로 일반 함수 + `runBlocking` 경계.
 - application에서 Spring 어노테이션은 **핸들러의 `@Service` 하나만** 허용한다.
@@ -193,7 +193,8 @@ services/<svc>/   com.gijun.commerce.<svc>/
 
 ## 인프라
 
-- 로컬: `./dev up`이 Postgres(DB 7개 + 롤 `commerce_app`) · Kafka를 띄우고 마이그레이션 · 토픽 생성까지 한다.
+- 로컬: `./dev up`이 Postgres(DB 7개 + 롤 `commerce_app`) · Kafka · Garage를 띄우고 마이그레이션 · 토픽 생성 · 이미지 저장소 준비(버킷 · 키 · 시드 그림)까지 한다.
+- **상품 이미지는 S3 호환 오브젝트 저장소 Garage의 버킷 `commerce-images`에 둔다** (ADR-0013, `infra/storage/README.md`). 쓰는 것은 `catalog`뿐이고, 읽기(`/images/**`)는 서비스를 거치지 않고 리버스 프록시가 저장소로 넘긴다. 운영의 Garage는 홈서버 공용 인프라(`infra-garage`, homeserver-infra 저장소)다.
 - Postgres에는 `postgres` 롤이 없다고 가정한다. DB · 롤 생성은 admin superuser로 하고, **앱은 전용 롤 `commerce_app`으로만 접속한다.**
 - **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 정본은 `CommerceTopics.PARTITIONS`이고 스크립트는 거기서 만든 `infra/kafka/topics.txt`(DLT 포함)를 읽는다. `CommerceTopics`를 고치면 `./gradlew :libs:contracts:generateTopics`로 다시 만들고, 어긋나면 `TopicsFileTest`가 빌드를 실패시킨다. **파티션 수는 나중에 늘리지 않는다.** RF는 1.
 - 로그는 stdout JSON, trace는 Micrometer Tracing(OTel bridge) → OTLP(env `OTLP_TRACING_ENDPOINT`), 지표는 `/actuator/prometheus`. 관측이 죽어도 주문은 멈추지 않는다.

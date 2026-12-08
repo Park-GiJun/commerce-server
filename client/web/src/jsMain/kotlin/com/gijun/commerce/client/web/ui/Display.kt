@@ -12,6 +12,7 @@ import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.Router
 import com.gijun.commerce.client.web.platform.formatPeriod
 import org.jetbrains.compose.web.dom.A
@@ -153,7 +154,7 @@ fun BannerCarousel(banners: List<Promotion>) {
 private fun BannerImage(imageUrl: String?) {
     var failed by remember(imageUrl) { mutableStateOf(false) }
     if (imageUrl == null || failed) return
-    Img(src = imageUrl, alt = "") {
+    Img(src = Backend.imageSrc(imageUrl), alt = "") {
         classes("banner-image")
         attr("decoding", "async")
         addEventListener("error") { failed = true }

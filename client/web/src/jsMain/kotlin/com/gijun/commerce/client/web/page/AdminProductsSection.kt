@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
+import com.gijun.commerce.client.contract.ImageFileType
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.Category
@@ -15,6 +16,8 @@ import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductPage
 import com.gijun.commerce.client.core.nav.AdminProductParams
+import com.gijun.commerce.client.core.rule.ImageFileProblem
+import com.gijun.commerce.client.core.rule.ImageFileRules
 import com.gijun.commerce.client.core.rule.ProductField
 import com.gijun.commerce.client.core.rule.ProductForm
 import com.gijun.commerce.client.core.rule.ProductRules
@@ -22,6 +25,7 @@ import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.Router
+import com.gijun.commerce.client.web.platform.ImageFiles
 import com.gijun.commerce.client.web.ui.AdminLayout
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
@@ -34,6 +38,7 @@ import com.gijun.commerce.client.web.ui.GridColumn
 import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PINNED_RIGHT
 import com.gijun.commerce.client.web.ui.PanelHint
+import com.gijun.commerce.client.web.ui.Thumb
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.actionButtonHtml
 import com.gijun.commerce.client.web.ui.attempt
@@ -53,10 +58,13 @@ import org.jetbrains.compose.web.dom.Option
 import org.jetbrains.compose.web.dom.Select
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.TextArea
+import org.w3c.dom.HTMLInputElement
+import org.w3c.files.get
 
 private const val ACTION_PUBLISH = "publish"
 private const val FIELD_PREFIX = "product-"
 private const val DESCRIPTION_ID = "product-description"
+private const val IMAGE_FILE_ID = "product-image-file"
 private const val WIDTH_ID = 84
 private const val WIDTH_IMAGE = 56
 private const val WIDTH_PRICE = 110
@@ -134,7 +142,7 @@ fun AdminProductsSection() {
                     GridColumn("productId", "상품 ID", width = WIDTH_ID),
                     GridColumn("imageUrl", "그림", width = WIDTH_IMAGE, sortable = false, render = { value, _ ->
                         val url = value.toString()
-                        if (url.isEmpty()) "" else "<img class=\"grid-thumb\" src=\"${escapeHtml(url)}\" alt=\"\" loading=\"lazy\" />"
+                        if (url.isEmpty()) "" else "<img class=\"grid-thumb\" src=\"${escapeHtml(Backend.imageSrc(url))}\" alt=\"\" loading=\"lazy\" />"
                     }),
                     GridColumn("name", "이름"),
                     GridColumn("category", "분류"),
@@ -209,6 +217,8 @@ private fun ProductCreateForm(
     var submitted by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var uploading by remember { mutableStateOf(false) }
+    var fileError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val leaves = CategoryTree.activeLeaves(tree)
     val problems = ProductRules.problems(form)
@@ -231,7 +241,7 @@ private fun ProductCreateForm(
                 focusById((firstWrong ?: ProductField.PRICE).inputId)
                 return@onSubmit
             }
-            if (busy) return@onSubmit
+            if (busy || uploading) return@onSubmit
             busy = true
             failure = null
             scope.attempt(onFailure = {
@@ -240,6 +250,7 @@ private fun ProductCreateForm(
             }) {
                 val created = Backend.api.createProduct(form.categoryId, form.name, form.description, price, form.imageUrlValue)
                 form = ProductForm(categoryId = form.categoryId)
+                fileError = null
                 submitted = false
                 busy = false
                 toast(AdminText.registered(created.name), Tone.Success)
@@ -301,11 +312,55 @@ private fun ProductCreateForm(
                 onInput { event -> form = form.copy(price = event.value.filter { it in '0'..'9' }.take(PRICE_DIGITS)) }
             }
         }
+        FormField(IMAGE_FILE_ID, "대표 이미지 올리기 (선택)", error = fileError, hint = AdminText.IMAGE_FILE_HINT) { describedBy ->
+            Input(InputType.File) {
+                id(IMAGE_FILE_ID)
+                classes("file-input")
+                attr("accept", ImageFileType.ACCEPT)
+                if (uploading) attr("disabled", "")
+                if (fileError != null) attr("aria-invalid", "true")
+                if (describedBy != null) attr("aria-describedby", describedBy)
+                onChange { event ->
+                    val input = event.target.unsafeCast<HTMLInputElement>()
+                    val picked = input.files?.get(0) ?: return@onChange
+                    uploading = true
+                    fileError = null
+                    scope.attempt(onFailure = {
+                        fileError = it
+                        uploading = false
+                    }) {
+                        val tooLarge = !CommerceRules.isImageFileSize(picked.size.toInt().coerceAtLeast(1))
+                        val image = if (tooLarge) null else ImageFiles.read(picked)
+                        val problem = if (image == null) ImageFileProblem.TOO_LARGE else ImageFileRules.problem(image.bytes)
+                        if (image == null || problem != null) {
+                            fileError = AdminText.problem(problem ?: ImageFileProblem.TOO_LARGE)
+                        } else {
+                            val uploaded = Backend.api.uploadProductImage(image)
+                            form = form.copy(imageUrl = uploaded.imageUrl)
+                            toast(AdminText.IMAGE_UPLOADED, Tone.Success)
+                        }
+                        input.value = ""
+                        uploading = false
+                    }
+                }
+            }
+        }
+        val previewUrl = form.imageUrlValue?.takeIf { ProductField.IMAGE_URL !in problems }
+        if (uploading) PanelHint(AdminText.IMAGE_UPLOADING)
+        if (previewUrl != null) {
+            Div({ classes("image-preview") }) {
+                Thumb(previewUrl, "image-preview-thumb")
+                Button("그림 빼기", small = true, icon = "x") {
+                    form = form.copy(imageUrl = "")
+                    fileError = null
+                }
+            }
+        }
         FormField(
             ProductField.IMAGE_URL.inputId,
             "대표 이미지 주소 (선택)",
             error = error(ProductField.IMAGE_URL),
-            hint = "비워 두면 자리 그림이 나옵니다. 파일을 올리지는 않습니다.",
+            hint = "파일을 올리면 채워집니다. 밖의 주소를 직접 넣어도 되고, 비워 두면 자리 그림이 나옵니다.",
         ) { describedBy ->
             Input(InputType.Text) {
                 id(ProductField.IMAGE_URL.inputId)
@@ -320,7 +375,7 @@ private fun ProductCreateForm(
             }
         }
         FormError(failure)
-        Button("공개 전 상태로 등록", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
+        Button("공개 전 상태로 등록", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy && !uploading, submit = true)
         PanelHint("등록한 상품은 표에서 \"공개\"를 눌러야 구매자에게 보입니다.")
     }
 }

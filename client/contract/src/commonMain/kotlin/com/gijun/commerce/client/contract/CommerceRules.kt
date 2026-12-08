@@ -23,6 +23,9 @@ object CommerceRules {
     const val PAGE_SIZE_MAX = 50
     const val PAGE_SIZE_DEFAULT = 20
     const val IMAGE_URL_MAX_LENGTH = 2_048
+    const val IMAGE_FILE_MAX_BYTES = 2_097_152
+    const val IMAGE_PATH = "/images/"
+    const val IMAGE_UPLOAD_PATH = IMAGE_PATH + "uploads/"
     const val RECIPIENT_NAME_MAX_LENGTH = 50
     const val RECIPIENT_PHONE_MIN_LENGTH = 9
     const val RECIPIENT_PHONE_MAX_LENGTH = 13
@@ -60,6 +63,13 @@ object CommerceRules {
     fun isPageSize(size: Int): Boolean = size in PAGE_SIZE_MIN..PAGE_SIZE_MAX
 
     fun isSearchQuery(trimmed: String): Boolean = trimmed.length in 1..SEARCH_QUERY_MAX_LENGTH
+
+    fun isImageFileSize(bytes: Int): Boolean = bytes in 1..IMAGE_FILE_MAX_BYTES
+
+    fun uploadedImageUrl(
+        uuid: String,
+        type: ImageFileType,
+    ): String = IMAGE_UPLOAD_PATH + uuid + "." + type.extension
 
     fun isImageUrl(value: String): Boolean =
         value.length in 1..IMAGE_URL_MAX_LENGTH &&

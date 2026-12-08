@@ -6,6 +6,7 @@
 |---|---|
 | `catalog.json` | 분류 나무와 상품. **정본은 이 파일 하나다** |
 | `seed.sh` | `catalog.json`을 gateway의 관리자 API로 넣는다 |
+| `images.sh` | 시드 상품 그림 · 메인 배너를 상품 이미지 저장소의 버킷 `commerce-images`에 올린다 ([infra/storage/README.md](../storage/README.md), ADR-0013) |
 | `dev/` | 로컬 dev 전용. 같은 데이터를 `commerce_catalog`에 SQL로 바로 넣는다 (`./dev seed`). 조회를 눈으로 보기 위한 것이고 이벤트를 내지 않는다 ([dev/README.md](dev/README.md)) |
 
 콘솔의 더미 백엔드도 같은 데이터를 쓴다. `client/demo`의 `SeedCatalog.kt`는 이 파일에서 만든 것이고, 둘이 어긋나면 `client`의 `SeedCatalogFileTest`가 실패한다. `catalog.json`을 고치면 `client/`에서 `./gradlew :demo:generateSeed`로 다시 만든다 (`client/README.md`).
@@ -30,7 +31,7 @@ categories[]            대분류
 ```
 
 - 규칙은 F001 §2 · §3이다: 분류 이름 1~30자, 상품 이름 1~100자, 설명 0~1,000자, 가격 `> 0`, `imageUrl`은 `ImageUrl`의 경로 꼴. `seed.sh`가 보내기 전에 확인하고 `client`의 `SeedCatalogTest`도 같은 것을 본다.
-- `imageUrl`은 콘솔이 서빙하는 경로다 (`client/web/src/jsMain/resources/images/products/<slug>.webp`).
+- `imageUrl`은 공개 주소의 경로다. 그림 파일의 정본은 `client/web/src/jsMain/resources/images/products/<slug>.webp`이고, 로컬 · 더미에서는 콘솔이 그 파일을 내고 운영에서는 `images.sh`가 저장소에 올린 사본(`products/<slug>.webp`)을 nginx가 낸다 (ADR-0013).
 - 실제 브랜드 · 모델명을 쓰지 않는다. 이름은 사양으로 짓는다 (`27인치 QHD 165Hz 모니터`). HDMI · USB-C · 썬더볼트 · DDR5처럼 규격을 가리키는 말은 쓴다.
 - 가격대는 4,900원~1,490,000원이고 무료 배송 기준 50,000원의 양쪽에 걸친다. 품절(`stock` 0) 셋, 공개 전 하나(`fan-hub`), 그림 없는 상품 하나(`dust-filter`)가 섞여 있다.
 - 넣는 순서: 분류는 파일 순서(대 → 중 → 소), 상품은 **소분류마다 첫 상품부터 한 바퀴씩** 돈다. 최신순 첫 화면에 한 분류만 몰리지 않게 하려는 것이다. 더미 백엔드도 같은 순서로 넣는다.

@@ -60,6 +60,7 @@ check "공통 설정 + 서비스 코드" "config-server user-service" "api-gatew
 check "토픽" "" "" yes no infra/kafka/topics.txt
 check "마이그레이션" "" "" no no infra/db/order/V2__x.sql
 check "compose" "" "" no yes deploy/docker-compose.yml
+check "이미지 저장소 · 시드 그림" "" "" no no infra/storage/init.sh infra/seed/images.sh client/web/src/jsMain/resources/images/products/a.webp
 check "배포 스크립트 · Jenkinsfile" "" "" no no deploy/deploy.sh Jenkinsfile deploy/nginx/sub.gijun.net.conf deploy/.env.example
 check "개발 환경" "" "" no no dev .env.dev.example infra/dev/compose.yml infra/dev/postgres-init.sh
 check "VERSION · 훅" "" "" no no VERSION .githooks/pre-commit
@@ -69,6 +70,8 @@ out="$(plan some/odd/file.txt)"
 if grep -q "some/odd/file.txt" "$TMP/err"; then ok; else ng "[모르는 파일] 경고가 없다"; fi
 out="$(plan infra/db/order/V2__x.sql)"
 if has "migrate.sh"; then ok; else ng "[마이그레이션] 알림이 없다"; fi
+out="$(plan infra/storage/init.sh client/web/src/jsMain/resources/images/banners/a.webp)"
+if has "infra/storage/init.sh --env-file" && has "infra/seed/images.sh --env-file"; then ok; else ng "[이미지 저장소 · 시드 그림] 알림이 없다"; fi
 
 out="$(bash "$DEPLOY" --dry-run "order-service,api-gateway" 2>/dev/null)"
 expect "쉼표 목록" "$out" build "api-gateway order-service"

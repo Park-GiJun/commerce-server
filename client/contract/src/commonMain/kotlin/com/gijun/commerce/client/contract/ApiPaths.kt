@@ -23,6 +23,8 @@ object ApiPaths {
 object AdminApiPaths {
     const val CATEGORIES = "/api/admin/categories"
     const val PRODUCTS = "/api/admin/products"
+    const val PRODUCT_IMAGES = "$PRODUCTS/images"
+    const val PRODUCT_IMAGE_PART = "file"
     private const val INVENTORY = "/api/admin/inventory"
     const val SHIPMENTS = "/api/admin/shipments"
 

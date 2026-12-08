@@ -1,8 +1,11 @@
 package com.gijun.commerce.client.demo
 
+import com.gijun.commerce.client.contract.ApiErrorCode
 import com.gijun.commerce.client.contract.BucketGranularity
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.DisplayRules
+import com.gijun.commerce.client.contract.ImageFileType
 import com.gijun.commerce.client.contract.RecommendationBasis
 import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.api.ApiException
@@ -20,6 +23,7 @@ import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.DisplayProduct
 import com.gijun.commerce.client.core.model.Exhibition
+import com.gijun.commerce.client.core.model.ImageFile
 import com.gijun.commerce.client.core.model.NewExhibition
 import com.gijun.commerce.client.core.model.NewPromotion
 import com.gijun.commerce.client.core.model.Order
@@ -40,8 +44,10 @@ import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Shortage
 import com.gijun.commerce.client.core.model.Stock
+import com.gijun.commerce.client.core.model.UploadedImage
 import com.gijun.commerce.client.core.platform.EpochClock
 import com.gijun.commerce.client.core.platform.KeyValueStore
+import com.gijun.commerce.client.core.rule.ImageFileRules
 
 class DemoCommerceApi internal constructor(
     storage: KeyValueStore,
@@ -61,9 +67,14 @@ class DemoCommerceApi internal constructor(
     private val store = DemoStore(storage)
     private var state: DemoState = store.load() ?: seed(clock.nowMillis()).also { store.save(it) }
 
+    private val uploads = DemoUploads(storage)
+
     fun reset() {
+        uploads.clear()
         keep(seed(clock.nowMillis()))
     }
+
+    fun uploadedImage(imageUrl: String): ImageFile? = uploads.get(imageUrl)
 
     override suspend fun categories(): List<Category> = read { it.categoryTree(includeInactive = false) }
 
@@ -170,6 +181,19 @@ class DemoCommerceApi internal constructor(
     override suspend fun deactivateCategory(categoryId: String): Category {
         admin()
         return write { current, now -> current.deactivateCategory(categoryId, now).mapValue { it.toModel() } }
+    }
+
+    override suspend fun uploadProductImage(file: ImageFile): UploadedImage {
+        admin()
+        ImageFileRules.problem(file.bytes)?.let { fail(it.errorCode) }
+        val type = ImageFileType.of(file.bytes) ?: fail(ApiErrorCode.IMAGE_TYPE_NOT_SUPPORTED)
+        val imageUrl =
+            write { current, _ ->
+                val (next, uuid) = current.nextUuid()
+                Change(next, CommerceRules.uploadedImageUrl(uuid, type))
+            }
+        uploads.put(imageUrl, file)
+        return UploadedImage(imageUrl, type.contentType, file.bytes.size.toLong())
     }
 
     override suspend fun createProduct(

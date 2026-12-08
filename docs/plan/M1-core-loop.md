@@ -72,6 +72,18 @@
 - 07 (shipping): `order.paid`를 받아 `shipment`와 `shipment_line`을 한 트랜잭션에 만든다. 같은 이벤트를 두 번 넣어도 줄 수가 그대로다. 출고가 `TrackingNo`(`domain/shipment/vo`)로 송장 번호를 검증한다. `GET /api/admin/shipments`가 행마다 `lines[]`를 주고, `status=READY`이면 `created_at` 오름차순, 그 밖에는 내림차순이다. 두 방향의 keyset 페이지를 진짜 PostgreSQL로 테스트한다.
 - gateway: inventory 라우트가 `GET /api/admin/inventory`(경로 끝에 ID가 없는 꼴)도 넘기는지 확인한다.
 
+**상품 이미지 올리기의 백엔드 할 일** (F001 §2 · §5.2 "상품 이미지 올리기" · §6, [ADR-0013](../adr/0013-product-image-upload-object-storage.md). 코드가 문서를 따라와야 하는 것. 저장소 · 스크립트 · nginx는 준비돼 있다: [infra/storage/README.md](../../infra/storage/README.md))
+
+- 버전 카탈로그: `gradle/libs.versions.toml`에 AWS SDK for Java 2.x의 `s3`(BOM으로 버전을 한 곳에서). `catalog-service`만 의존한다.
+- 03 (catalog, domain): 형식 판정 순수 함수(앞머리 서명 → JPEG · PNG · WebP, 아니면 없음)와 크기 규칙(1~2,097,152바이트), 키 만들기(`uploads/<UUID>.<확장자>`, UUID는 인자로 받는다). 값 타입은 `domain/product/vo`. 서명 · 경계값 테스트.
+- 03 (catalog, application): 인바운드 `UploadProductImageUseCase`(command), 아웃바운드 `ProductImageStorage`(`port/outbound/storage`, `suspend fun put(key, contentType, bytes)`). 핸들러는 트랜잭션을 열지 않는다 (DB를 쓰지 않는다).
+- 03 (catalog, infrastructure): `ProductAdminCommandWebAdapter`에 `POST /api/admin/products/images`(`FilePart`). 2MiB를 넘는 순간 읽기를 멈춘다. 어댑터 `outbound/storage`는 `S3AsyncClient`(경로 방식 주소, 리전 `garage`, timeout 명시)이고 실패는 503 `IMAGE_STORAGE_UNAVAILABLE`로 바꾼다.
+- 03 (catalog, 오류): `CatalogErrorCode`에 `IMAGE_TYPE_NOT_SUPPORTED` · `IMAGE_TOO_LARGE`(Unprocessable) · `IMAGE_STORAGE_UNAVAILABLE`(Unavailable).
+- 설정: `config-repo/catalog-service.yml`에 `commerce.image-storage`(`endpoint: ${IMAGE_STORAGE_ENDPOINT}` · `access-key: ${IMAGE_STORAGE_ACCESS_KEY}` · `secret-key: ${IMAGE_STORAGE_SECRET_KEY}`, 버킷 `commerce-images` · 리전 `garage`는 값 그대로)와 multipart 한도. 시크릿에 fallback을 두지 않는다. `deploy/docker-compose.yml`의 `catalog-service`에 env 셋을 더한다 (infra/storage/README.md).
+- gateway: `/api/admin/products/**` 라우트가 multipart `POST`를 그대로 넘기는지, 본문을 메모리에 올리지 않는지 확인한다.
+- 테스트: 판정 · 키는 단위 테스트. 저장소 어댑터는 로컬 dev의 Garage(`./dev up`, `http://localhost:19640`)에 올리고 웹 엔드포인트로 다시 읽는다. `CatalogArchitectureTest`에 `storage` 포트 · 어댑터의 자리를 더한다.
+- Garage가 AWS SDK의 기본 체크섬 설정을 받는지 처음 붙일 때 확인한다. 거절하면 `requestChecksumCalculation`을 `WHEN_REQUIRED`로 둔다.
+
 **전시(F002)가 M1의 계약에 얹는 것** (F001 §3 · §7. `display-service`는 M5지만, 그 전에 나간 레코드에도 분류가 있게 한다)
 
 - 01 (계약): `CategoryId`를 `libs/contracts/vo`에 둔다 (`^C[0-9]{4,9}$`). `ProductPublishedV1`에 `categoryId`(nullable)와 스냅샷. 필드가 없는 레코드를 `null`로 읽는 테스트.

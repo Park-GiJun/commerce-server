@@ -11,6 +11,7 @@ import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.CartRules
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.web.Backend
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.type
@@ -64,7 +65,7 @@ fun Thumb(
         if (imageUrl == null || failed) {
             Icon("image", "thumb-empty")
         } else {
-            Img(src = imageUrl, alt = "") {
+            Img(src = Backend.imageSrc(imageUrl), alt = "") {
                 attr("loading", "lazy")
                 attr("decoding", "async")
                 addEventListener("error") { failed = true }

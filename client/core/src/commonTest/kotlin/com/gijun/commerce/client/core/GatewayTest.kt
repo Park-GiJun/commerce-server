@@ -9,6 +9,7 @@ import com.gijun.commerce.client.core.gateway.HttpReply
 import com.gijun.commerce.client.core.gateway.HttpTransport
 import com.gijun.commerce.client.core.gateway.JsonFormatException
 import com.gijun.commerce.client.core.gateway.JsonReader
+import com.gijun.commerce.client.core.model.ImageFile
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.platform.InMemoryKeyValueStore
 import com.gijun.commerce.client.core.store.StorageKeys
@@ -195,6 +196,7 @@ class GatewayTest {
                     assertFailsWith<ApiException> { api.orders() },
                     assertFailsWith<ApiException> { api.adminCategories() },
                     assertFailsWith<ApiException> { api.adminProducts() },
+                    assertFailsWith<ApiException> { api.uploadProductImage(ImageFile("a.webp", ByteArray(1))) },
                     assertFailsWith<ApiException> { api.stock("P0001") },
                     assertFailsWith<ApiException> { api.adminShipments() },
                 )

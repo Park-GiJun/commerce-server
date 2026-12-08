@@ -10,6 +10,7 @@ import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.Category
+import com.gijun.commerce.client.core.model.ImageFile
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderPage
 import com.gijun.commerce.client.core.model.OrderQuery
@@ -22,6 +23,7 @@ import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
+import com.gijun.commerce.client.core.model.UploadedImage
 import com.gijun.commerce.client.core.text.GatewayText
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -66,6 +68,8 @@ class GatewayCommerceApi(
     override suspend fun payments(orderId: String): List<Payment> = notConnected()
 
     override suspend fun shipments(orderId: String): List<Shipment> = notConnected()
+
+    override suspend fun uploadProductImage(file: ImageFile): UploadedImage = notConnected()
 
     override suspend fun adminCategories(): List<Category> = notConnected()
 

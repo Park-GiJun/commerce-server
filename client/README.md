@@ -13,6 +13,8 @@
 ./gradlew :web:jsBrowserDistribution                  # web/build/dist/js/productionExecutable
 ```
 
+개발 서버는 `/api`를 gateway(`COMMERCE_GATEWAY_URL`, 기본 `http://localhost:19600`)로, `/images/uploads`를 로컬 이미지 저장소(`COMMERCE_IMAGES_URL`, 기본 `http://127.0.0.1:19641`)로 넘긴다.
+
 기본은 더미 백엔드다. gateway에 붙이려면 주소에 `?backend=gateway`를 붙여 연다 (<http://localhost:19630/?backend=gateway>). 고른 값은 `localStorage`의 `commerce-backend`에 남고 `?backend=demo`로 돌아간다. 개발 서버가 `/api`를 gateway(`http://localhost:19600`, env `COMMERCE_GATEWAY_URL`)로 넘긴다. 지금 gateway 모드에서 되는 것은 분류와 상품 조회뿐이고 나머지는 "아직 gateway에 연결되지 않은 기능입니다"로 답한다. 백엔드를 띄우는 순서는 [M4-06](../docs/plan/M4/06-gateway.md)에 있다.
 
 Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `kotlin-js-store/yarn.lock`을 다시 만들어 함께 커밋한다.
@@ -44,7 +46,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/orders` | 주문 내역 | 필요 | 최근 주문부터 20건씩 "더 보기", 상태 필터(`?status=`) |
 | `/orders/{orderId}` | 주문 상세 | 필요 | 진행 단계, 상태 안내, 결제 시한과 남은 시간, 카드 결제(거절 뒤 다시), 결제 전 취소, 배송 조회, 결제 내역. 거절된 주문의 모자란 상품, 취소 · 만료 뒤에 승인된 결제의 안내 |
 | `/admin` · `/admin/categories` | 관리자 · 분류 | 관리자 | 분류 나무의 표. 대 · 중 · 소분류 만들기, 이름 변경, 비활성화 |
-| `/admin/products` | 관리자 · 상품 | 관리자 | 공개 전을 포함한 상품 표(`?status=`, 20건씩 "더 보기"). 등록(대표 이미지 주소 포함), 공개 |
+| `/admin/products` | 관리자 · 상품 | 관리자 | 공개 전을 포함한 상품 표(`?status=`, 20건씩 "더 보기"). 등록(대표 이미지 파일 올리기 또는 주소), 공개 |
 | `/admin/inventory` | 관리자 · 재고 | 관리자 | 공개한 상품의 가용 · 예약 재고 표. 입고 |
 | `/admin/shipments` | 관리자 · 배송 | 관리자 | 모든 회원의 배송 표(`?status=`). 출고(송장 번호), 배송 완료 |
 | `/admin/promotions` | 관리자 · 이벤트 | 관리자 | 알림 띠 · 배너의 표(`?status=`). 초안으로 만들기, 공개, 종료(초안은 버리기). 고치는 기능은 없다 |
@@ -69,6 +71,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - 규칙 테스트는 가게 데이터가 아니라 테스트 전용 작은 카탈로그(`FixtureCatalog`)에서 돈다. 가게 데이터를 고쳐도 규칙 테스트가 깨지지 않는다. 가게 데이터는 `SeedCatalogTest`가 따로 본다.
 - **전시(F002)**: `DemoCommerceApi`는 전시 포트 `DisplayApi`(F002 §6의 공개 · 관리자 API)도 구현한다. 이벤트(문서 · 코드의 "행사" `promotion`) · 기획전은 `DRAFT → PUBLISHED → ENDED`로만 바뀌고, 공개 상태이면서 기간 안일 때만 보인다. 결제가 승인되면 그 주문의 줄이 분 · 시 버킷과 회원의 구매 이력에 들어가고, 실시간랭킹(분 버킷 60개) · 인기상품(시 버킷 168개) · 맞춤상품이 거기서 나온다. 전시 시드(`DemoDisplaySeed`)는 기획전 다섯 · 배너 셋 · 띠 둘 · 지난 7일의 판매다. 규칙과 테스트의 짝은 [M4-08](../docs/plan/M4/08-main-display.md)이다. gateway 모드에서는 전시가 아직 연결되지 않아 메인 · 기획전 상세 · 관리자의 이벤트 · 기획전이 안내를 놓고, 메인의 안내에서 전체 상품(`/products`)과 분류로 간다.
 - **관리자 호출은 `ADMIN`만 받는다.** 아니면 403이다. 관리자의 상품 · 배송 목록은 생성 내림차순이고 `status` · `size` · `cursor`를 받는다.
+- **상품 이미지 올리기(ADR-0013)**: `uploadProductImage`는 형식(JPEG · PNG · WebP, 앞 바이트로 판정)과 크기(2MiB까지)를 보고 `/images/uploads/<UUID>.<확장자>`를 돌려준다. 그림은 `localStorage`의 `commerce-demo-upload:<주소>`에 두고, `web`의 `Backend.imageSrc`가 object URL로 바꿔 보여 준다. 규칙과 가정은 [M4-10](../docs/plan/M4/10-product-image-upload.md)이다.
 - 저장본을 지우려면 `localStorage`의 `commerce-demo-state`를 지운다. 코드에서는 `Backend.resetDemo()`.
 
 ## 구조

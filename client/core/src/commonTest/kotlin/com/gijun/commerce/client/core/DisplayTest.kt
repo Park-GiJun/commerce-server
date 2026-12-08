@@ -143,7 +143,7 @@ class DisplayTest {
         assertEquals(setOf(DisplayField.IMAGE_URL), banner.problems)
         assertNull(banner.toRequest())
         assertEquals(emptySet(), banner.copy(placement = PromotionPlacement.STRIP).problems)
-        val filled = banner.copy(title = "  키보드 주간  ", imageUrl = "/images/banners/keyboard-week.svg", displayOrder = " 7 ")
+        val filled = banner.copy(title = "  키보드 주간  ", imageUrl = "/images/banners/keyboard-week.webp", displayOrder = " 7 ")
         val request = assertNotNull(filled.toRequest())
         assertEquals("키보드 주간", request.title)
         assertEquals(7, request.displayOrder)

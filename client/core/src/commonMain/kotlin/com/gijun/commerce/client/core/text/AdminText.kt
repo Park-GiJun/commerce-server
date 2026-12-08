@@ -4,6 +4,7 @@ import com.gijun.commerce.client.contract.CategoryStatus
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.core.format.Format
+import com.gijun.commerce.client.core.rule.ImageFileProblem
 import com.gijun.commerce.client.core.rule.ProductField
 
 object AdminText {
@@ -27,6 +28,19 @@ object AdminText {
 
     val imageUrlRule: String =
         "http:// · https://로 시작하는 주소나 /로 시작하는 경로를 공백 없이 ${Format.number(CommerceRules.IMAGE_URL_MAX_LENGTH.toLong())}자 안으로 입력해 주세요"
+
+    const val IMAGE_FILE_HINT = "JPEG · PNG · WebP, 2MB까지 올릴 수 있습니다. 올리면 아래 주소 칸이 채워집니다."
+    const val IMAGE_FILE_EMPTY = "빈 파일입니다. 그림 파일을 골라 주세요"
+    const val IMAGE_UPLOADING = "그림을 올리는 중입니다"
+    const val IMAGE_UPLOADED = "그림을 올렸습니다"
+
+    fun problem(problem: ImageFileProblem): String =
+        when (problem) {
+            ImageFileProblem.EMPTY -> IMAGE_FILE_EMPTY
+            ImageFileProblem.TYPE,
+            ImageFileProblem.TOO_LARGE,
+            -> ErrorText.of(problem.errorCode)
+        }
 
     fun depth(depth: Int): String =
         when (depth) {

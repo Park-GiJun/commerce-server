@@ -807,6 +807,9 @@ ds-grid.is-clickable tbody tr { cursor: pointer; }
 .admin-form .ds-input, .admin-form .ds-textarea, .admin-form .ds-select-native, .admin-form .ds-select-native > select { width: 100%; }
 .admin-form .field-list { padding-bottom: var(--ds-space-4); }
 .grid-action + .grid-action { margin-left: var(--ds-space-4); }
+.file-input { width: 100%; min-width: 0; color: var(--ds-color-text-secondary); font-size: var(--ds-font-size-label); }
+.image-preview { display: flex; align-items: center; gap: var(--ds-space-12); }
+.image-preview-thumb { flex: none; width: var(--ds-space-64); border-radius: var(--ds-radius-sm); }
 .grid-thumb { display: block; width: var(--ds-density-control-sm); height: var(--ds-density-control-sm); object-fit: cover; border-radius: var(--ds-radius-sm); }
 .tree-name[data-depth="2"] { padding-left: var(--ds-space-16); }
 .tree-name[data-depth="3"] { padding-left: var(--ds-space-32); }

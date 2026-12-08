@@ -5,6 +5,7 @@ import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.Category
+import com.gijun.commerce.client.core.model.ImageFile
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderPage
 import com.gijun.commerce.client.core.model.OrderQuery
@@ -17,6 +18,7 @@ import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
+import com.gijun.commerce.client.core.model.UploadedImage
 
 class ApiException(
     val code: String,
@@ -92,6 +94,8 @@ interface CommerceApi {
     ): Category
 
     suspend fun deactivateCategory(categoryId: String): Category
+
+    suspend fun uploadProductImage(file: ImageFile): UploadedImage
 
     suspend fun createProduct(
         categoryId: String,

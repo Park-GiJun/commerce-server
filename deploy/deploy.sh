@@ -9,22 +9,24 @@
 #     --files-from PATH  git diff 대신 이 파일의 경로 목록으로 대상을 고른다 (매핑 확인용, --dry-run 과 함께)
 #     --dry-run          계획과 실행할 명령만 출력한다
 #
-# 빌드 배포: 토픽 → 레지스트리 확인(같은 태그를 덮어쓰지 않는다) → jar(Gradle 한 번) → 이미지(하나씩) · push(VERSION · latest) → pull(VERSION) → up(플랫폼 먼저) → 설정만 바뀐 서비스 restart → DEPLOYED_COMMIT.
+#   env COMMERCE_BUILDER           이미지를 빌드할 buildx 빌더 이름. 비면 이 호스트의 기본 빌더로 빌드한다
+#   env COMMERCE_BUILDER_ENDPOINT  그 이름의 빌더가 없을 때 만들 docker 엔드포인트 (예: ssh://<빌드 서버>)
+#
+# 빌드 배포: 토픽 → 레지스트리 확인(같은 태그를 덮어쓰지 않는다) → 이미지(하나씩, Gradle 은 첫 이미지에서 한 번) · push(VERSION · latest) → pull(VERSION) → up(플랫폼 먼저) → 설정만 바뀐 서비스 restart → DEPLOYED_COMMIT.
+# 이미지는 docker buildx 로 빌드한다. jar 도 이미지 빌드 안에서 만든다 (루트 Dockerfile, ADR-0014). 빌더가 주어지면 빌드는 그 빌더(빌드 서버)에서 돌고 push 도 거기서 나간다.
 # 태그는 HEAD 의 루트 VERSION 이다 (.githooks/pre-commit 이 커밋마다 올린다).
 # 롤백(--tag): pull(그 태그) → up. 빌드 · 토픽 · DEPLOYED_COMMIT 은 건드리지 않는다.
 # 대상이 아닌 모듈은 지금 떠 있는 컨테이너의 태그를 그대로 쓴다. 레지스트리 로그인(docker login git.gijun.net)은 부르는 쪽이 해 둔다.
-# Jenkins 가 컨테이너 안에서 docker 를 부르므로 소스를 bind mount 하지 않는다. git archive 를 docker cp 로 넣고 jar 를 docker cp 로 꺼낸다.
+# 빌드 컨텍스트는 git archive HEAD 를 임시 폴더에 푼 것이다. 커밋한 것만 들어가고, buildx 가 빌더로 보내므로 bind mount 가 없다.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE_FILE="$ROOT/deploy/docker-compose.yml"
-JAR_DIR="$ROOT/deploy/jars"
 STATE_FILE="${DEPLOYED_COMMIT_FILE:-$ROOT/DEPLOYED_COMMIT}"
 REGISTRY_PREFIX="${REGISTRY_PREFIX:-git.gijun.net/gijunpark}"
-GRADLE_IMAGE="${GRADLE_IMAGE:-eclipse-temurin:25-jdk}"
-GRADLE_CACHE_VOLUME="${GRADLE_CACHE_VOLUME:-commerce-gradle-cache}"
 GRADLE_WORKERS="${GRADLE_WORKERS:-2}"
-GRADLE_MEMORY="${GRADLE_MEMORY:-6g}"
+BUILDER="${COMMERCE_BUILDER:-}"
+BUILDER_ENDPOINT="${COMMERCE_BUILDER_ENDPOINT:-}"
 CONFIG_REPO="platform/config-server/src/main/resources/config-repo/"
 
 BACKEND=(config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
@@ -38,7 +40,7 @@ VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
 
 die() { echo "deploy: $*" >&2; exit 1; }
 
-usage() { sed -n '4,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '4,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 ENV_FILE="${ENV_FILE:-}"
 BASE=""
@@ -228,6 +230,7 @@ yn() { if [[ "$1" -eq 1 ]]; then echo yes; else echo no; fi; }
 echo "plan.build=${BUILD_LIST[*]}"
 echo "plan.pull=${PULL_LIST[*]}"
 echo "plan.tag=$NEW_TAG"
+echo "plan.builder=$(if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then echo "${BUILDER:-default}"; fi)"
 echo "plan.restart=${RESTART_LIST[*]}"
 echo "plan.topics=$(yn "$TOPICS")"
 echo "plan.compose=$(yn "$COMPOSE_CHANGED")"
@@ -285,10 +288,16 @@ resolve_tags() {
 }
 
 IMAGES_ENV=""
+SRC_DIR=""
+cleanup() {
+    if [[ -n "$IMAGES_ENV" ]]; then rm -f "$IMAGES_ENV"; fi
+    if [[ -n "$SRC_DIR" ]]; then rm -rf "$SRC_DIR"; fi
+}
+trap cleanup EXIT
+
 write_images_env() {
     local s
     IMAGES_ENV="$(mktemp)"
-    trap 'rm -f "$IMAGES_ENV"' EXIT
     {
         echo "IMAGE_PREFIX=$REGISTRY_PREFIX"
         for s in "${MODULES[@]}"; do echo "$(tag_var "$s")=${TAGS[$s]}"; done
@@ -332,62 +341,63 @@ skip_pushed() {
     BUILD_LIST=("${keep[@]}")
 }
 
-build_jars() {
-    local tasks=() s cid
-    for s in "${JAR_LIST[@]}"; do tasks+=(":$(module_dir "$s" | tr '/' ':'):bootJar"); done
-    echo "== jar 빌드 (Gradle 한 번): ${JAR_LIST[*]}"
-    local cmd=(docker create --memory "$GRADLE_MEMORY" -w /src -v "$GRADLE_CACHE_VOLUME:/root/.gradle" "$GRADLE_IMAGE"
-        sh gradlew --no-daemon --console=plain "-Dorg.gradle.workers.max=$GRADLE_WORKERS" "${tasks[@]}")
+ensure_builder() {
     if [[ "$DRY_RUN" -eq 1 ]]; then
-        echo "+ docker volume create $GRADLE_CACHE_VOLUME"
-        echo "+ ${cmd[*]}"
-        echo "+ git archive --prefix=src/ HEAD | docker cp - <container>:/"
-        echo "+ docker start -a <container>"
-        for s in "${JAR_LIST[@]}"; do echo "+ docker cp <container>:/src/$(module_dir "$s")/build/libs/$s.jar deploy/jars/$s.jar"; done
-        echo "+ docker rm <container>"
+        if [[ -n "$BUILDER" ]]; then echo "+ docker buildx inspect --bootstrap $BUILDER"; fi
         return
     fi
-    docker volume create "$GRADLE_CACHE_VOLUME" >/dev/null
-    cid="$("${cmd[@]}")"
-    trap "docker rm -f $cid >/dev/null 2>&1 || true" EXIT
-    git -C "$ROOT" archive --prefix=src/ HEAD | docker cp - "$cid:/"
-    docker start -a "$cid"
-    mkdir -p "$JAR_DIR"
-    rm -f "$JAR_DIR"/*.jar
-    for s in "${JAR_LIST[@]}"; do
-        docker cp "$cid:/src/$(module_dir "$s")/build/libs/$s.jar" "$JAR_DIR/$s.jar"
-    done
-    docker rm "$cid" >/dev/null
-    trap - EXIT
+    docker buildx version >/dev/null 2>&1 || die "docker buildx 가 없다. 이미지는 BuildKit 으로만 빌드한다 (ADR-0014)."
+    if [[ -z "$BUILDER" ]]; then
+        echo "== 빌더: 이 호스트의 기본 빌더 (COMMERCE_BUILDER 가 비어 있다)"
+        return
+    fi
+    echo "== 빌더: $BUILDER"
+    if ! docker buildx inspect "$BUILDER" >/dev/null 2>&1; then
+        [[ -n "$BUILDER_ENDPOINT" ]] || die "빌더 '$BUILDER' 가 없다. 만들어 두거나 COMMERCE_BUILDER_ENDPOINT 를 준다. 이 호스트에서 빌드하려면 COMMERCE_BUILDER 를 비운다."
+        docker buildx create --name "$BUILDER" --driver docker-container "$BUILDER_ENDPOINT" >/dev/null
+    fi
+    docker buildx inspect --bootstrap "$BUILDER" >/dev/null \
+        || die "빌더 '$BUILDER' 에 닿지 못했다. 빌드 서버가 켜져 있는지 본다. 이 호스트에서 빌드하려면 COMMERCE_BUILDER 를 비우고 다시 배포한다."
 }
 
-build_console() {
-    local image="$1"
-    local cmd=(docker build --build-arg "BACKEND_DEFAULT=$CONSOLE_BACKEND_DEFAULT" --build-arg "APP_VERSION=$NEW_TAG"
-        --label "org.opencontainers.image.revision=$HEAD_SHA" --label "org.opencontainers.image.version=$NEW_TAG"
-        -t "$image:$NEW_TAG" -t "$image:latest" -)
+export_source() {
     if [[ "$DRY_RUN" -eq 1 ]]; then
-        echo "+ git archive HEAD:client | ${cmd[*]}"
+        SRC_DIR="<src>"
+        echo "+ git archive HEAD | tar -x -C <src>"
         return
     fi
-    git -C "$ROOT" archive HEAD:client | "${cmd[@]}"
+    SRC_DIR="$(mktemp -d)"
+    git -C "$ROOT" archive HEAD | tar -x -C "$SRC_DIR"
+}
+
+buildx_push() {
+    local cmd=(docker buildx build)
+    if [[ -n "$BUILDER" ]]; then cmd+=(--builder "$BUILDER"); fi
+    cmd+=(--provenance=false --push "$@")
+    if [[ "$DRY_RUN" -eq 1 ]]; then echo "+ ${STDIN_NOTE:-}${cmd[*]}"; else "${cmd[@]}"; fi
 }
 
 build_and_push() {
-    local s image
+    local s image tasks=() labels args
+    labels=(--label "org.opencontainers.image.revision=$HEAD_SHA" --label "org.opencontainers.image.version=$NEW_TAG")
+    for s in "${BUILD_LIST[@]}"; do
+        if is_backend "$s"; then tasks+=(":$(module_dir "$s" | tr '/' ':'):bootJar"); fi
+    done
+    if [[ ${#tasks[@]} -gt 0 ]]; then export_source; fi
     echo "== 이미지 빌드 · push (하나씩): $(image_of '<module>'):$NEW_TAG · latest"
     for s in "${BUILD_LIST[@]}"; do
         image="$(image_of "$s")"
         if [[ "$s" == "$CONSOLE" ]]; then
-            build_console "$image"
-            run docker push "$image:$NEW_TAG"
-            run docker push "$image:latest"
+            args=(--build-arg "BACKEND_DEFAULT=$CONSOLE_BACKEND_DEFAULT" --build-arg "APP_VERSION=$NEW_TAG" "${labels[@]}" -t "$image:$NEW_TAG" -t "$image:latest" -)
+            if [[ "$DRY_RUN" -eq 1 ]]; then
+                STDIN_NOTE="git archive HEAD:client | " buildx_push "${args[@]}"
+            else
+                git -C "$ROOT" archive HEAD:client | buildx_push "${args[@]}"
+            fi
             continue
         fi
-        run docker build --build-arg "APP=$s" --label "org.opencontainers.image.revision=$HEAD_SHA" --label "org.opencontainers.image.version=$NEW_TAG" \
-            -t "$image:$NEW_TAG" -t "$image:latest" -f "$ROOT/Dockerfile" "$ROOT"
-        run docker push "$image:$NEW_TAG"
-        run docker push "$image:latest"
+        buildx_push --build-arg "APP=$s" --build-arg "GRADLE_TASKS=${tasks[*]}" --build-arg "GRADLE_WORKERS=$GRADLE_WORKERS" \
+            "${labels[@]}" -t "$image:$NEW_TAG" -t "$image:latest" -f "$SRC_DIR/Dockerfile" "$SRC_DIR"
     done
 }
 
@@ -403,11 +413,7 @@ else
 
     if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then skip_pushed; fi
     if [[ ${#BUILD_LIST[@]} -gt 0 ]]; then
-        JAR_LIST=()
-        for s in "${BUILD_LIST[@]}"; do
-            if is_backend "$s"; then JAR_LIST+=("$s"); fi
-        done
-        if [[ ${#JAR_LIST[@]} -gt 0 ]]; then build_jars; fi
+        ensure_builder
         build_and_push
     fi
 

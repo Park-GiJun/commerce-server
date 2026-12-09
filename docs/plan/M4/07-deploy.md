@@ -27,7 +27,7 @@
 | 모드는 주소의 `?backend=` → 저장된 값 → 페이지의 기본값 순으로 정한다. 기본값은 저장하지 않는다 | `core` `BackendMode.resolve` | `GatewayTest.backendModeTakesThePageDefaultUntilTheQueryChoosesOne` · `backendModeDefaultsToDemoAndRemembersTheQuery` |
 | `mixed`는 분류 · 상품 목록 · 상품 상세만 gateway에서 읽고 나머지는 다른 구현에 맡긴다 | `core` `MixedCommerceApi` | `GatewayTest.mixedReadsCatalogFromGatewayAndLeavesTheRestToTheOther` |
 | `client/**`가 바뀌면 `console`만 빌드한다 (`*.md` 제외). 콘솔의 gradle 파일은 백엔드를 빌드하지 않는다 | `deploy.sh` `classify` | `deploy-test.sh` "콘솔 소스" · "콘솔의 gradle · Dockerfile …" · "콘솔 문서만" · "콘솔 + 서비스" |
-| 콘솔은 `git archive HEAD:client`로 빌드해 VERSION · latest로 push하고 pull해 띄운다. jar 빌드 · 플랫폼 기동이 없다 | `deploy.sh` `build_console` | `deploy-test.sh` "콘솔" · "콘솔만 고르기" · "콘솔 롤백" |
+| 콘솔은 `git archive HEAD:client`로 빌드해 VERSION · latest로 push하고 pull해 띄운다. jar 빌드 · 플랫폼 기동이 없다 | `deploy.sh` `build_and_push` | `deploy-test.sh` "콘솔" · "콘솔만 고르기" · "콘솔 롤백" |
 | `all`은 백엔드 10개와 콘솔이다. `--tag`의 `all`은 백엔드 10개다 | `deploy.sh` | `deploy-test.sh` "all" · "롤백 all" |
 
 ## 기록

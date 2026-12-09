@@ -1,6 +1,6 @@
 # 배포
 
-홈서버에 compose 프로젝트 `commerce`로 올린다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION`(예: `0.1.3`)과 `latest`로 push하고, 배포는 **VERSION 태그로 pull**해 띄운다. Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 왜 이렇게 하는지는 [ADR-0009](../docs/adr/0009-homeserver-deploy-registry-images.md).
+홈서버에 compose 프로젝트 `commerce`로 올린다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION`(예: `0.1.3`)과 `latest`로 push하고, 배포는 **VERSION 태그로 pull**해 띄운다. Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. jar와 이미지는 `docker buildx`로 빌드하고, 빌더가 주어지면 빌드 서버에서 빌드한다. 왜 이렇게 하는지는 [ADR-0009](../docs/adr/0009-homeserver-deploy-registry-images.md) · [ADR-0014](../docs/adr/0014-image-build-on-build-server.md).
 
 | 무엇 | 값 |
 |---|---|
@@ -12,6 +12,7 @@
 | 이미지 | `git.gijun.net/gijunpark/commerce-<module>:<VERSION>` (+ `:latest`). 라벨 `org.opencontainers.image.version` · `org.opencontainers.image.revision`(커밋) |
 | env | Jenkins Secret file `commerce-server-env` / 수동은 `~/deploy-src/commerce.env`. 키는 [.env.example](.env.example) |
 | 레지스트리 인증 | Jenkins credential `commerce-registry` (Username with password) / 수동은 홈서버 계정의 `docker login git.gijun.net` |
+| 빌드하는 곳 | env `COMMERCE_BUILDER`의 buildx 빌더(빌드 서버). 비면 `deploy.sh`를 돌리는 호스트 |
 
 ## 쓰는 법
 
@@ -39,18 +40,17 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 |---|---|---|
 | `REGISTRY_PREFIX` | `git.gijun.net/gijunpark` | 이미지 이름 앞부분 |
 | `DEPLOYED_COMMIT_FILE` | checkout 루트의 `DEPLOYED_COMMIT` | 지난 배포 커밋을 적는 파일 (미추적) |
-| `GRADLE_CACHE_VOLUME` | `commerce-gradle-cache` | Gradle 사용자 홈을 담는 named volume |
-| `GRADLE_WORKERS` | `2` | `org.gradle.workers.max` |
-| `GRADLE_MEMORY` | `6g` | Gradle 컨테이너 메모리 상한 |
+| `COMMERCE_BUILDER` | (없음) | 이미지를 빌드할 buildx 빌더 이름. 비면 이 호스트의 기본 빌더로 빌드한다 |
+| `COMMERCE_BUILDER_ENDPOINT` | (없음) | 그 이름의 빌더가 없을 때 만들 docker 엔드포인트 (예: `ssh://<빌드 서버 별칭>`). 빌더가 이미 있으면 쓰지 않는다 |
+| `GRADLE_WORKERS` | `2` | `org.gradle.workers.max` (build-arg) |
 | `CONSOLE_BACKEND_DEFAULT` | `mixed` | 콘솔 이미지의 기본 백엔드 모드 (`demo` · `gateway` · `mixed`, [client/README.md](../client/README.md)) |
-| `GRADLE_IMAGE` | `eclipse-temurin:25-jdk` | jar를 빌드하는 이미지 |
 
 ## 하는 일 (순서)
 
 1. **토픽**: 대상에 토픽이 있으면 `infra/kafka/create-topics.sh` (`infra-kafka` 컨테이너 안의 CLI).
 2. **레지스트리 확인**: 빌드 대상마다 `:<VERSION>`이 레지스트리에 있는지 본다. 없으면 빌드한다. 있고 revision 라벨이 HEAD면 그 모듈은 빌드하지 않고 있는 이미지를 쓴다(같은 커밋 재시도). 다른 커밋이면 덮어쓰지 않고 멈춘다. VERSION을 올린 커밋으로 다시 배포한다.
-3. **jar**: 빌드 대상의 `:bootJar`를 Gradle 한 번으로 빌드한다. `eclipse-temurin:25-jdk` 컨테이너에 `git archive HEAD`를 `docker cp`로 넣고, `/root/.gradle`은 `commerce-gradle-cache` 볼륨이다. jar는 `deploy/jars/<module>.jar`로 꺼낸다. 커밋하지 않은 변경은 들어가지 않는다.
-4. **이미지 · push**: 대상마다 하나씩 `docker build`(루트 `Dockerfile`, jar만 담는다)로 `:<VERSION>` · `:latest`를 붙이고 둘 다 push한다.
+3. **빌더**: `COMMERCE_BUILDER`가 있으면 그 빌더에 닿는지 본다(`docker buildx inspect --bootstrap`). 그 이름의 빌더가 없으면 `COMMERCE_BUILDER_ENDPOINT`로 만든다. 닿지 않으면 멈춘다. 비어 있으면 이 호스트의 기본 빌더를 쓴다.
+4. **이미지 · push**: `git archive HEAD`를 임시 폴더에 풀어 컨텍스트로 쓴다(커밋하지 않은 변경은 들어가지 않는다). 대상마다 하나씩 `docker buildx build --push`(루트 `Dockerfile`)로 `:<VERSION>` · `:latest`를 빌드해 올린다. Dockerfile의 `build` 단계가 빌드 대상의 `:bootJar`를 Gradle 한 번으로 만들고, 첫 이미지 뒤의 모듈은 그 레이어를 캐시로 쓴다. Gradle 사용자 홈은 빌더의 캐시 마운트(`commerce-gradle`)다.
 5. **태그 정하기**: 대상은 새 태그(빌드면 HEAD의 `VERSION`, 롤백이면 `--tag`), 대상이 아닌 모듈은 지금 떠 있는 컨테이너의 태그. 로그의 `deploy.tags <module>=<태그>` 줄이 이번 배포 뒤의 전체 상태다. 이 값과 `IMAGE_PREFIX`를 임시 env 파일로 compose에 넘긴다.
 6. **pull**: 대상만 `docker compose pull`.
 7. **기동**: `config-server` · `discovery-server`가 대상이거나 설정 재기동 · compose 변경이 있으면 먼저 `up -d --wait`. 그다음 나머지 대상을 `up -d --no-deps`. `deploy/docker-compose.yml`이 바뀌었으면 떠 있는 모듈 전부에 `up -d`를 걸어 compose가 정의가 바뀐 것만 다시 만들게 한다.
@@ -76,7 +76,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | `platform/config-server/src/main/resources/config-repo/<svc>.yml` | `config-server` 빌드 + `<svc>` 재기동 |
 | `.../config-repo/application.yml` | `config-server` 빌드 + gateway · 서비스 7개 재기동 |
 | `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 10개 전부 |
-| `client/**` (`*.md` 제외) | `console`. `git archive HEAD:client`를 컨텍스트로 `client/Dockerfile`을 빌드한다 (Gradle이 이미지 빌드 안에서 돈다) |
+| `client/**` (`*.md` 제외) | `console`. `git archive HEAD:client`를 컨텍스트로 `client/Dockerfile`을 같은 빌더에서 빌드한다 |
 | `infra/kafka/**` | 토픽 스크립트 |
 | `infra/storage/**` | 없음. `infra/storage/init.sh`를 다시 돌리라고 알린다 ([infra/storage/README.md](../infra/storage/README.md)) |
 | `infra/seed/images.sh`, `client/web/src/jsMain/resources/images/**` | `infra/seed/images.sh`로 시드 그림을 다시 올리라고 알린다. 그림은 콘솔 번들에도 들어 있어 `console`도 빌드한다 |
@@ -104,6 +104,8 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 - Secret file `commerce-server-env`: `deploy/.env.example`의 키를 모두 채운 파일.
 - Username with password `commerce-registry`: Gitea 사용자 `gijunpark` + `write:package` 권한 액세스 토큰. 빌드마다 작업 공간 안의 임시 `DOCKER_CONFIG`(`.docker-ci/`)에 로그인하고, 끝나면 logout · 삭제한다.
 - `DEPLOYED_COMMIT`은 잡 작업 공간에 남는다. 작업 공간을 지우면 다음 `changed`는 전부 배포한다.
+- 빌드 서버: Jenkins의 env(전역 속성 또는 잡)에 `COMMERCE_BUILDER`(빌더 이름) · `COMMERCE_BUILDER_ENDPOINT`(예: `ssh://<별칭>`)를 둔다. 빌드마다 임시 `DOCKER_CONFIG`로 시작하므로 `deploy.sh`가 그 이름의 빌더를 매번 만들고, 빌드 서버의 BuildKit 컨테이너와 캐시는 이름이 같으면 이어 쓴다. Jenkins 컨테이너에 buildx 플러그인과 빌드 서버로 가는 ssh 설정이 있어야 한다. `BUILDX_BUILDER`를 전역 env로 두지 않는다 (다른 잡의 `docker build`까지 빌드 서버로 간다).
+- 파라미터 `LOCAL_BUILD`를 켜면 그 빌드만 `COMMERCE_BUILDER`를 지우고 홈서버에서 빌드한다. 빌드 서버가 꺼져 있거나 닿지 않을 때 쓴다.
 
 ## 수동 배포 (홈서버)
 
@@ -113,8 +115,11 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 cd ~/deploy-src/commerce-server
 git fetch origin && git checkout --detach origin/master
 bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env --dry-run   # 대상 확인
-bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env
+COMMERCE_BUILDER=<빌더 이름> bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env   # 빌드 서버에서 빌드
+bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env                                # 홈서버에서 빌드
 ```
+
+빌더 이름은 `docker buildx ls`로 본다. 빌드 서버와 빌더의 구성은 homeserver-infra 저장소의 `build-server/README.md`다.
 
 ## 처음 한 번 (홈서버)
 
@@ -130,8 +135,10 @@ bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env
 
 ## 주의
 
-- 동시 빌드는 홈서버를 멈춘다 (trading 2026-11-28, load ~700 · swap 소진 · SSH 불통). 이미지는 하나씩 빌드한다.
+- 동시 빌드는 홈서버를 멈춘다 (trading 2026-11-28, load ~700 · swap 소진 · SSH 불통). 이미지는 하나씩 빌드한다. 홈서버에서 빌드할 때(`COMMERCE_BUILDER` 없음 · `LOCAL_BUILD`)는 Gradle이 홈서버에서 돌고 컨테이너 메모리 상한이 없다 (ADR-0014).
+- 빌드 서버는 빌드할 때만 켠다. 꺼져 있으면 빌드하는 배포는 빌더 확인에서 멈추고 아무것도 바꾸지 않는다. 롤백(`--tag`)은 빌드하지 않으므로 상관없다.
+- Dockerfile은 BuildKit 전용이다. buildx가 없는 Docker에서는 빌드하지 못한다.
 - compose에는 `build:`가 없다. `docker compose`를 직접 부르면 `IMAGE_PREFIX` · `TAG_*`가 없어 멈춘다. 늘 `deploy/deploy.sh`로 배포한다.
 - `latest`는 마지막으로 빌드한 이미지일 뿐 떠 있는 이미지가 아닐 수 있다 (롤백 뒤에는 다르다). 배포에 쓰지 않는다.
 - Gitea Packages에 버전 태그가 쌓인다. Gitea 패키지 정리 규칙으로 오래된 것을 지운다. 지운 태그로는 롤백할 수 없다.
-- 캐시 볼륨을 비우려면 `docker volume rm commerce-gradle-cache`. 다음 배포가 의존성부터 다시 받는다.
+- Gradle 캐시는 빌더의 캐시 마운트(`commerce-gradle` · `commerce-client-gradle`)에 있다. 비우려면 `docker buildx prune --builder <빌더 이름>`(홈서버의 기본 빌더는 `--builder` 없이). 다음 배포가 의존성부터 다시 받는다. 예전의 볼륨 `commerce-gradle-cache`는 쓰지 않으니 지워도 된다.

@@ -1,3 +1,14 @@
-# 루트 context 는 백엔드 런타임 이미지만 쓴다. deploy/deploy.sh 가 만든 jar 만 보낸다 (Dockerfile, ADR-0009).
+# 루트 context 는 백엔드 이미지만 쓴다. Gradle 빌드에 드는 것만 보낸다 (Dockerfile, ADR-0014).
+# 여기 없는 경로(docs · client · infra · deploy)가 바뀌어도 build 단계의 캐시는 깨지지 않는다.
 *
-!deploy/jars/*.jar
+!build-logic
+!gradle
+!libs
+!platform
+!services
+!gradlew
+!gradle.properties
+!settings.gradle.kts
+**/build
+**/.gradle
+**/.kotlin

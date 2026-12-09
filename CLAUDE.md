@@ -103,6 +103,8 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 
 ## 공유 모듈 세 개: `kernel` · `shared` · `contracts`를 섞지 않는다
 
+> ADR-0015가 네 번째 공유 모듈 `libs/api`(서버와 콘솔이 함께 쓰는 공개 API 계약의 소스)를 두기로 했다. 모듈은 아직 없다. 옮기는 순서와 진행은 `docs/plan/M4/11-shared-api-contract.md`이고, 모듈이 생기는 단계에서 이 절과 값 타입 · 에러코드 · DTO 매핑 규칙을 고친다. 그때까지는 아래 규칙대로다.
+
 | 모듈 | 담는 것 | 담지 않는 것 |
 |---|---|---|
 | `libs/kernel` | **순수 Kotlin**: sealed `DomainException` 카테고리와 `ErrorCode`. domain 패키지가 의존해도 되는 유일한 공유 모듈(contracts 제외) | 어떤 라이브러리 의존도 (Spring · Exposed · Kafka · Jackson 금지) |

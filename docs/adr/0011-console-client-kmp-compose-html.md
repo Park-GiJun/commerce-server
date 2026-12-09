@@ -1,7 +1,7 @@
 # ADR-0011. 콘솔은 `client/`의 Kotlin Multiplatform JS + Compose HTML로 만들고, 계약 · 공통 · 더미 · 웹 계층으로 나눈다
 
 - 상태: Accepted · 2026-12-07
-- 관련: [F001 §6 · §10](../design/F001-core-commerce-loop.md), [ADR-0001](0001-inherit-trading-server-skeleton.md), [ADR-0006](0006-api-version-by-header.md), [M4](../plan/M4-console.md), `CLAUDE.md` "모노레포 구조", trading-server ADR-0008 · ADR-0009
+- 관련: [F001 §6 · §10](../design/F001-core-commerce-loop.md), [ADR-0001](0001-inherit-trading-server-skeleton.md), [ADR-0006](0006-api-version-by-header.md), [ADR-0015](0015-shared-api-contract-source.md)(`contract` 모듈의 소스를 `libs/api`로 옮기고 "계약 값이 두 곳에 있다"는 결과를 바꾸는 결정), [M4](../plan/M4-console.md), `CLAUDE.md` "모노레포 구조", trading-server ADR-0008 · ADR-0009
 
 ## 맥락
 - 콘솔(프런트엔드)은 F001 §10의 M4다. 백엔드의 핵심 루프(M1)는 만드는 중이라 붙일 API가 아직 없다. 화면은 백엔드를 기다리지 않고 만들되, 나중에 같은 화면이 gateway에 붙어야 한다.
@@ -61,7 +61,7 @@
 - **Compose Multiplatform web (Kotlin/Wasm, 캔버스)**: 화면 코드를 데스크톱 · 모바일과 나눌 수 있다. 대신 브라우저에서 캔버스로 그려 디자인 시스템의 CSS와 웹 컴포넌트를 쓸 수 없고 토큰 값(`tokens.json`)만 가져올 수 있다. 캔버스라 공개 화면인 상품 목록 · 상세가 검색 엔진에 읽히지 않는다. 웹 타깃은 1.9.0에서 Beta가 됐고, Stable이 됐다는 자료와 한글 IME의 지금 상태를 확인하지 못했다.
 - **Kotlin/Wasm + DOM**: DOM을 쓰므로 디자인 시스템은 그대로 쓸 수 있다. 대신 `kotlinx-browser`가 experimental이고, Wasm의 JS interop은 넘길 수 있는 타입이 제한돼 `<ds-grid>`에 배열 · 객체(열 정의 · 행 · 렌더 함수)를 넘기기 번거롭다. 이 규모의 화면에서 Kotlin/JS보다 얻는 것이 없다.
 - **React + Vite**: 디자인 시스템을 npm으로 바로 받고 자료가 많다. 대신 화면 뒤의 로직을 TypeScript로 다시 쓰게 되어, 로직까지 Kotlin으로 쓰려는 목적과 맞지 않는다.
-- **백엔드 `libs/contracts`를 KMP로 바꿔 클라이언트와 공유한다**: 계약 값이 한 곳에 모인다. 대신 백엔드 모듈이 KMP 플러그인과 Jackson 분리를 떠안고, 루트 빌드와 독립 빌드를 잇는 복합 빌드가 필요하다. 클라이언트가 쓰는 계약은 HTTP 경로 · 에러코드 · enum 이름 정도라 다시 적는 비용이 작다.
+- **백엔드 `libs/contracts`를 KMP로 바꿔 클라이언트와 공유한다**: 계약 값이 한 곳에 모인다. 대신 백엔드 모듈이 KMP 플러그인과 Jackson 분리를 떠안고, 루트 빌드와 독립 빌드를 잇는 복합 빌드가 필요하다. 클라이언트가 쓰는 계약은 HTTP 경로 · 에러코드 · enum 이름 정도라 다시 적는 비용이 작다. 콘솔이 gateway에 붙으며 다시 적는 양이 늘어 [ADR-0015](0015-shared-api-contract-source.md)가 이 문제를 다시 보았고, KMP 모듈 · 복합 빌드 대신 소스 폴더 하나를 두 빌드가 각자 컴파일하는 길을 골랐다.
 - **거래소 화면의 배치(어두운 바탕 · compact 밀도 · 표 중심)**: 숫자가 많은 표를 한 화면에 많이 담는다. 대신 이 콘솔의 중심은 상품을 고르고 담는 화면이라 카드와 여백이 필요하다. 표는 관리자 화면의 평평한 목록에만 쓴다.
 - **Kotlin Multiplatform JS + Compose HTML (채택)**: DOM에 그려 디자인 시스템을 그대로 쓰고, 한글 입력 · 접근성 · 검색 노출이 브라우저 기본 동작이다. 대신 Compose HTML은 새 기능이 더해지지 않는 라이브러리이고, 화면 코드를 다른 플랫폼과 나눌 수 없다 (공유는 `core` · `demo`까지다).
 

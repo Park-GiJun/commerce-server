@@ -1,7 +1,7 @@
 # ADR-0015. 공개 API 계약은 `libs/api`의 순수 Kotlin 소스 한 벌이고, 서버 빌드와 클라이언트 빌드가 같은 소스를 각자 컴파일한다
 
-- 상태: Proposed · 2026-12-09
-- 관련: [F001 §3 · §6](../design/F001-core-commerce-loop.md), [ADR-0001](0001-inherit-trading-server-skeleton.md)(버전 정책), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0006](0006-api-version-by-header.md), [ADR-0011](0011-console-client-kmp-compose-html.md)(이 결정이 그 `contract` 모듈과 "계약 값이 두 곳에 있다"는 결과를 바꾼다), [ADR-0014](0014-image-build-on-build-server.md)(이미지 빌드 컨텍스트), `CLAUDE.md` "공유 모듈 세 개"
+- 상태: Accepted · 2026-12-09
+- 관련: [F001 §3 · §6](../design/F001-core-commerce-loop.md), [ADR-0001](0001-inherit-trading-server-skeleton.md)(버전 정책), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0006](0006-api-version-by-header.md), [ADR-0011](0011-console-client-kmp-compose-html.md)(이 결정이 그 `contract` 모듈과 "계약 값이 두 곳에 있다"는 결과를 바꾼다), [ADR-0014](0014-image-build-on-build-server.md)(이미지 빌드 컨텍스트), `CLAUDE.md` "공유 모듈 세 개", [M4-11](../plan/M4/11-shared-api-contract.md)(옮기는 순서의 진행)
 
 ## 맥락
 - 서버와 콘솔은 둘 다 Kotlin이고, 둘 사이를 오가는 것(경로 · 헤더 · 에러코드 · enum 이름 · 값의 형식 · 요청과 응답의 모양)은 뜻이 하나다. 그런데 코드는 두 벌이다.
@@ -43,6 +43,7 @@
 
 ### 모듈: `libs/api`
 - **이름은 `libs/api`(Gradle `:libs:api`), 패키지 루트는 `com.gijun.commerce.api`다.** 하위 패키지는 `path`(경로 · 쿼리 · 헤더) · `error` · `enums` · `vo` · `rule`(판매 규칙 값) · `dto/<aggregate>`.
+- **`api-gateway`와 다른 것이다.** `libs/api`는 계약의 소스이고 실행되지 않는다. `platform/api-gateway`(패키지 `apigateway`)는 진입점 앱이다. 문서와 대화에서 "api 모듈"은 `libs/api`를, "gateway"는 `api-gateway`를 가리킨다.
 - **소스는 `libs/api/src/commonMain/kotlin` 한 벌이고, 테스트는 `libs/api/src/commonTest/kotlin`(`kotlin.test`)이다.**
 - **의존이 없다.** Kotlin 표준 라이브러리의 공통 API만 쓴다. `java.*` · `kotlin.js.*` · `kotlinx.*` · Spring · Jackson · 직렬화 애너테이션을 쓰지 않는다. `@JvmInline`은 공통 표준 라이브러리에 있으므로 쓴다.
 - **넣지 않는 것**: 이벤트 계약, 도메인 모델, 화면 모델, 라벨 · 문구, I/O. `libs/kernel` · `libs/contracts` · `libs/shared`에 의존하지 않는다.
@@ -96,7 +97,7 @@
 - **읽는 쪽은 모르는 것을 견딘다.** 클라이언트는 모르는 필드를 버리고, 모르는 enum 이름 · 에러코드는 `null`로 받는다. 새 필수 필드를 읽는 콘솔이 옛 서버를 만나면 그 응답은 `GATEWAY_BROKEN_REPLY`다. 그래서 필드를 더하는 배포는 서버가 먼저다.
 
 ### 옮기는 순서
-단계마다 두 빌드가 모두 초록이어야 다음으로 간다. 확인 명령은 루트 `./gradlew build`와 `client/`의 `./gradlew allTests`다.
+단계마다 두 빌드가 모두 초록이어야 다음으로 간다. 확인 명령은 루트 `./gradlew build`와 `client/`의 `./gradlew allTests`다. 단계별 할 일과 진행은 [M4-11](../plan/M4/11-shared-api-contract.md)에 둔다.
 
 | 단계 | 옮기는 것 | 확인 |
 |---|---|---|
@@ -106,12 +107,22 @@
 | 3. 모양 | 구현된 API부터 DTO를 옮긴다. 처음은 `catalog`의 상품 목록 · 상세 · 분류 나무. 그 뒤로는 API를 구현하는 단계가 DTO를 `libs/api`에 만든다 | `ProductQueryWebAdapterTest`가 내는 JSON을 `GatewayCommerceApi`의 읽기가 받는 테스트(서버 테스트가 만든 본문을 `libs/api`의 테스트 자원으로 두고 클라이언트가 읽는다) |
 | 4. 문서 | ADR-0011, `client/README.md`, `CLAUDE.md`, F001 §2 · §3, `deploy/README.md`, M4 계획 | 아래 "결과"의 목록 |
 
+- **단계 0은 이 결정의 전제를 확인하는 단계다.** 아래 셋은 문서와 코드를 읽어 판단한 것이고 돌려서 확인한 것이 아니다. 단계 0이 `ApiHeaders` 하나로 확인한다.
+  - 같은 소스 파일이 서버의 Kotlin 2.4(jvm)와 클라이언트의 Kotlin 2.5(jvm · js)에서 고치지 않고 컴파일되고, 같은 `commonTest`가 세 곳에서 통과한다.
+  - `kotlin.multiplatform`의 `commonMain` · `commonTest`가 프로젝트 폴더 밖(`../../libs/api/src/...`)의 소스 폴더를 받고, IDE가 두 빌드 어느 쪽으로 열어도 그 소스를 읽고 고친다.
+  - 콘솔 이미지의 빌드 컨텍스트에 `client`와 `libs/api`를 저장소 구조 그대로 담아 빌드된다 (홈서버 로컬 빌드와 빌드 서버의 buildx 빌더 양쪽, ADR-0014).
+- **셋 중 하나라도 안 되면 단계 1로 가지 않고 이 ADR을 다시 본다** ("되돌리는 조건").
+- **문서는 그 내용이 사실이 되는 단계에서 고친다.** 없는 모듈을 있는 것처럼 적지 않는다. 단계 4는 남은 문서를 맞추고 "결과"의 목록을 끝까지 확인하는 단계다.
+
 ## 대안
 - **지금처럼 두 벌로 두고 대조 테스트를 더한다**: 빌드를 건드리지 않는다. 클라이언트의 jvm 테스트가 서버 소스나 산출물에서 이름을 읽어 견주면 철자 어긋남은 잡는다. 대신 견주려면 어차피 한 빌드가 다른 쪽의 파일을 읽어야 하고(소스를 공유하는 것과 같은 결합이다), 규칙(정규식 · 길이 · 넘침 산술)과 응답의 모양은 이름을 견주는 것으로 잡히지 않는다. 고칠 때 두 곳을 고치는 일도 그대로다.
 - **OpenAPI 같은 스키마를 정본으로 두고 양쪽 코드를 생성한다**: 언어가 달라도 되고 문서가 함께 나온다. 대신 양쪽이 이미 같은 언어라 생성기가 풀어 주는 문제가 없고, 생성기 · 템플릿 · 생성물 관리가 더해진다. 값의 규칙(정규식은 되지만 trim · 넘침 · 조합 규칙은 안 된다)과 판정 함수는 스키마에 담기지 않아 다시 두 벌이 된다. Kotlin Multiplatform용 생성물이 지금의 Kotlin 버전 · 자체 `JsonReader`와 맞는지는 확인하지 못했다.
 - **`libs/contracts`를 KMP 모듈로 바꾸고 복합 빌드로 잇는다** (ADR-0011이 버린 대안): 한 번 컴파일한 산출물을 양쪽이 쓴다. 대신 서버 빌드 트리에 KMP 플러그인과 두 번째 Kotlin 버전이 들어온다. 공유 모듈을 어느 Kotlin으로 컴파일하든 다른 쪽이 그 산출물을 읽어야 하는데, Kotlin 2.4 컴파일러가 2.5로 만든 JVM 산출물을 읽는지, Boot BOM이 2.4로 고정한 표준 라이브러리 위에서 그 산출물이 도는지, 한 빌드 트리에서 서로 다른 버전의 Kotlin Gradle 플러그인이 함께 도는지는 확인하지 못했다. 이미지 빌드 컨텍스트는 양쪽 다 바뀐다.
 - **공유 모듈을 Gitea Maven 레지스트리에 발행하고 양쪽이 버전으로 받는다**: 빌드가 서로를 전혀 모른다. 대신 계약을 고치는 일이 "발행 → 양쪽 버전 올리기" 세 커밋이 되고, 한 커밋에서 계약과 양쪽 사용처를 함께 고칠 수 없다. 저장소가 하나인 이점을 버린다.
 - **소스를 `client/contract`에 두고 서버가 그 폴더를 읽는다**: 클라이언트 빌드와 콘솔 이미지 컨텍스트가 하나도 바뀌지 않고, 서버 쪽은 `.dockerignore`에 한 줄만 더한다. 대신 서버의 domain이 쓰는 값 타입과 에러코드가 `client/` 아래에 놓여 방향이 거꾸로 읽히고, `libs/`의 모듈 규칙(무엇을 어디에 두는가)이 `client/`까지 뻗는다.
+- **에러코드 enum은 서비스에 두고 `libs/api`에는 code 문자열 목록만 둔다 (또는 클라이언트가 감싼다)**: 서비스의 `shared/domain/exception/<Svc>ErrorCode`가 자리를 지킨다. 대신 같은 code가 서비스의 enum과 공유 목록 두 곳에 적혀 다시 두 벌이 되고, 둘을 맞추는 테스트가 필요해진다.
+- **와이어 enum을 `libs/api`에 두고 서버 도메인은 자기 enum을 따로 가진 채 경계에서 옮긴다**: 도메인이 API의 모양과 떨어진다. 대신 지금은 두 enum의 값이 하나도 다르지 않아 옮기는 코드와 "둘이 같다"는 테스트만 늘어난다. 도메인에만 있는 상태가 생기는 enum에 한해 그때 나눈다.
+- **값 타입의 자리 기준을 그대로 둔다 ("여러 서비스가 쓰는가")**: F001 §3과 `domain/<agg>/vo`가 바뀌지 않는다. 대신 한 서비스만 쓰지만 화면이 폼 검증에 쓰는 값(`ProductName` · `PageSize` · `TrackingNo`)의 규칙이 서비스 안에 남아 클라이언트가 다시 적는다. 이 결정이 풀려는 중복이 그대로 남는다.
 - **DTO에 `@Serializable`을 달고 클라이언트가 `kotlinx.serialization`으로 읽는다**: 클라이언트가 필드 이름을 문자열 키로 적지 않아도 된다. 대신 `libs/api`가 직렬화 라이브러리에 의존하게 되어 서버 빌드에도 그 의존(와 버전)이 들어오고, 한 타입을 Jackson(쓰기)과 `kotlinx.serialization`(읽기)이 각자 해석한다. 서버에 직렬화 플러그인이 함께 들어오면 Spring WebFlux가 그 타입에 Jackson 대신 `kotlinx.serialization` 코덱을 고를 수 있는데 Boot 4.2에서의 동작은 확인하지 못했다. 필드 이름 어긋남은 단계 3의 테스트가 잡는다.
 - **전부 공유한다 (도메인 모델 · 계산 함수까지)**: 금액 · 배송비 계산을 한 번만 쓴다. 대신 서버의 도메인 모델이 화면의 사정(표시용 필드, 부분 로딩)과, 화면 모델이 서버의 사정(불변식, 영속성 매핑)과 묶인다. 서비스가 자기 모델을 고칠 때마다 콘솔이 다시 빌드된다. 더미 백엔드는 F001의 규칙을 서버와 따로 구현해 화면을 먼저 만들려는 것이라(ADR-0011) 같은 코드를 쓰면 목적이 사라진다.
 - **`libs/api`의 소스 한 벌을 두 빌드가 각자 컴파일한다 (채택)**: 서버에 KMP 플러그인이 들어오지 않고, 두 빌드가 Kotlin 버전을 맞출 필요가 없고, 계약과 양쪽 사용처를 한 커밋에서 고친다. 대신 소스가 두 컴파일러의 공통 부분에 묶이고, 서버 빌드만 돌려서는 js에서 깨지는 코드를 알 수 없다.
@@ -126,7 +137,7 @@
 - 포맷은 루트 빌드의 Spotless(ktlint)가 본다. 클라이언트 빌드에는 ktlint가 없다. 소스에 주석을 쓰지 않는 규칙은 양쪽이 같다.
 - 더미 백엔드와 서버가 같은 규칙을 두 번 구현하는 것(ADR-0011 결과)은 값의 규칙과 판매 규칙 값에서만 풀린다. 계산과 흐름은 여전히 두 번이다.
 - gateway의 라우트(`config-repo/api-gateway.yml`)와 nginx의 경로는 yml · conf라 이 모듈을 쓰지 못한다. 경로가 바뀌면 거기는 손으로 고친다.
-- 이 결정이 Accepted가 되면 고칠 문서와 설정이다.
+- 이 결정에 따라 고칠 문서와 설정이다. 고치는 때는 "옮기는 순서"를 따른다.
   - `docs/adr/0011`: `contract` 모듈의 행("서버와의 약속을 옮긴 상수" → `libs/api`의 소스를 컴파일하는 모듈), "독립 빌드" 대목에 소스 폴더 하나를 읽는다는 것, 대안 "`libs/contracts`를 KMP로 바꿔 공유한다"에 이 ADR 참조, 결과의 "계약 값이 … 두 곳에 있다" · "응답 본문의 모양" 두 줄.
   - `client/README.md`: 구조 표의 `contract` 행, "`java.*`를 쓰면 빌드가 깨진다" 대목, 규칙의 "서버 계약 값은 `contract`에만 적는다".
   - `CLAUDE.md`: "공유 모듈 세 개" 절(넷, 질문 문장), "예외" 절의 에러코드 enum 자리, "도메인 값 규칙"의 값 타입 자리 · `Math.multiplyExact`, "서비스 내부 구조"의 domain 의존(`stdlib · kernel · contracts만`) · DTO 매핑(`from()` / `toCommand()`), "모노레포 구조"의 `libs/` · `client/` 줄, 리뷰 체크리스트 5 · 6 · 7.
@@ -134,6 +145,7 @@
   - `deploy/README.md` · `deploy/deploy.sh` · `client/Dockerfile` · `.dockerignore`의 설명 주석, `docs/plan/M4-console.md`의 "단계 06 전에" 대목.
 
 ## 되돌리는 조건
+- 단계 0의 확인 셋 중 하나가 안 될 때: 두 컴파일러가 같은 소스를 받지 못하거나, KMP 플러그인 · IDE가 프로젝트 폴더 밖의 소스 폴더를 받지 못하거나, 콘솔 이미지를 두 경로의 컨텍스트로 빌드할 수 없을 때 (소스를 `client/contract`에 두고 서버가 읽는 대안, 복합 빌드, 두 벌 + 대조 테스트를 다시 본다)
 - 두 컴파일러의 공통 부분이 좁아져 `libs/api`를 양쪽에서 컴파일할 수 없게 될 때 (Kotlin 버전을 맞추거나 복합 빌드를 다시 본다)
 - Kotlin이 아닌 클라이언트가 같은 API를 쓰게 될 때 (스키마를 정본으로 두고 생성하는 길을 다시 본다)
 - 콘솔을 다른 저장소로 떼어 낼 때 (발행한 산출물을 버전으로 받는 길을 다시 본다)

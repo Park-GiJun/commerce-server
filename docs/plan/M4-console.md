@@ -1,6 +1,6 @@
 # M4. 콘솔: 더미 백엔드로 화면을 먼저 만들고 gateway에 붙인다
 
-> 상태: 진행 중 (00 · 01 · 02 · 03 · 04 · 05 · 08 · 09) · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
+> 상태: 진행 중 (00 · 01 · 02 · 03 · 04 · 05 · 08 · 09) · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
 
 ## 목표
 
@@ -35,6 +35,7 @@
 | 08 | [M4/08-main-display.md](M4/08-main-display.md) | 메인 화면: 전체 상품 목록 대신 전시의 다섯 영역(행사 띠 · 배너, 기획전과 기획전 상세, 인기상품, 실시간랭킹, 맞춤상품)을 더미로 먼저 만든다. `DemoCommerceApi`가 F002 §2 · §5의 규칙(노출 판정, 결제된 판매 수량의 분 · 시 버킷, 동률 규칙, `recommend`)을 순수 로직으로 지킨다. 전체 상품 목록은 분류 · 검색 화면으로 남는다. 관리자가 행사 · 기획전을 만들고 공개 · 종료하는 화면(F002 §6의 관리자 API) | 04, [F002](../design/F002-display-main.md). 06 · 07을 기다리지 않는다. gateway에 잇는 것은 [M5](M5-display.md) |
 | 09 | [M4/09-pcshop-seed.md](M4/09-pcshop-seed.md) | 가게 컨셉(컴퓨터 주변기기 · 부품 전문점): 처음 데이터 `infra/seed/catalog.json`과 넣는 스크립트, 더미 시드 · 화면 문구 · 상품 그림 | 05 |
 | 10 | [M4/10-product-image-upload.md](M4/10-product-image-upload.md) | 상품 이미지 올리기(ADR-0013): 등록 폼의 파일 올리기를 더미로, 올리는 API의 계약과 포트, 로컬 이미지 저장소 · 시드 그림 올리기 · 운영 설정, 메인 배너 그림 | 05 · 08 · 09 |
+| 11 | [M4/11-shared-api-contract.md](M4/11-shared-api-contract.md) | 공개 API 계약을 `libs/api`의 소스 한 벌로 옮긴다(ADR-0015): 골격 → 이름(경로 · 에러코드 · 와이어 enum) → 값 타입 → DTO → 문서. 서버의 `libs` · `catalog`와 `client/contract` · `core`를 함께 고친다 | 06의 조회(단계 1~4). 06의 남은 단계(5~8)는 이 단계의 3 뒤에 DTO를 `libs/api`에 만들며 간다 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 
@@ -52,7 +53,7 @@
 
 ## 먼저 정할 설계 (코드보다 문서)
 
-- **단계 06 전에**: 응답 본문의 모양. F001 §6은 응답의 요지만 적었다. `core`의 화면 모델은 그때까지 클라이언트의 가정이다 (ADR-0011 결과). 토큰을 싣는 요청 헤더도 `contract`에 아직 없다.
+- **단계 06 전에**: 응답 본문의 모양. F001 §6은 응답의 요지만 적었다. `core`의 화면 모델은 그때까지 클라이언트의 가정이다 (ADR-0011 결과). 토큰을 싣는 요청 헤더도 `contract`에 아직 없다. 모양을 두는 곳(`libs/api`의 공유 DTO)과 서버 · 콘솔이 그것을 맞추는 방법은 [ADR-0015](../adr/0015-shared-api-contract-source.md)가 정했고, 옮기는 일은 단계 11이다.
 - **단계 07 전에**: 콘솔의 배포 구조. 콘솔 컨테이너를 따로 둘지, 공개 주소 `sub.gijun.net`을 콘솔이 받고 `/api/`만 gateway로 넘길지를 정해 ADR-0009를 고치거나 새 ADR로 적는다.
 
 ## M4에서 하지 않는 것

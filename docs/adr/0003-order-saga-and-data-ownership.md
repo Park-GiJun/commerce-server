@@ -1,7 +1,7 @@
 # ADR-0003. 재고는 inventory, 주문 상태는 order, 결제 결과는 payment가 갖고 주문은 사가로 흐른다
 
 - 상태: Accepted · 2026-12-07
-- 관련: [F001 §4 · §7 · §8 · §9](../design/F001-core-commerce-loop.md), [ADR-0002](0002-discovery-and-config-server.md), [ADR-0005](0005-outbox-relay.md), [ADR-0010](0010-read-replica-for-query-api.md), `CLAUDE.md` "가장 중요한 규칙 1 · 2"
+- 관련: [F001 §4 · §7 · §8 · §9](../design/F001-core-commerce-loop.md), [ADR-0002](0002-discovery-and-config-server.md), [ADR-0005](0005-outbox-relay.md), [ADR-0010](0010-read-replica-for-query-api.md), [ADR-0015](0015-shared-api-contract-source.md)(공개 API의 타입을 서버와 콘솔이 같은 소스로 쓴다. 값의 소유는 바꾸지 않는다), `CLAUDE.md` "가장 중요한 규칙 1 · 2"
 
 ## 맥락
 - 주문 하나에 `order` · `inventory` · `payment` · `shipping` 넷이 걸린다. 상태 변경은 Kafka로만 하므로(규칙 1) 한 트랜잭션으로 묶을 수 없다.

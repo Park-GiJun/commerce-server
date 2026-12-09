@@ -2,6 +2,9 @@ package com.gijun.commerce.client.web.ui
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.text.ErrorText
+import com.gijun.commerce.client.web.feature.admin.promotion.badge
+import com.gijun.commerce.client.web.feature.order.badgeClass
+import com.gijun.commerce.client.web.main
 import com.gijun.commerce.client.web.platform.awaitNextFrame
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.browser.document

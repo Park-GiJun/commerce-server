@@ -76,7 +76,6 @@ private fun DemoMainPage() {
     H1({ classes("sr-only") }) { Text(ShopText.NAME) }
     DisplayArea(
         title = DisplayText.PROMOTION,
-        icon = "bell",
         load = promotions,
         loadingLabel = DisplayText.LOADING_PROMOTIONS,
         isEmpty = { it.strip == null && it.banners.isEmpty() },
@@ -85,7 +84,6 @@ private fun DemoMainPage() {
     Shortcuts()
     DisplayArea(
         title = DisplayText.EXHIBITIONS,
-        icon = "gift",
         load = exhibitions,
         loadingLabel = DisplayText.LOADING_EXHIBITIONS,
         isEmpty = { it.isEmpty() },
@@ -93,7 +91,6 @@ private fun DemoMainPage() {
     ) { loaded -> loaded.forEach { ExhibitionRow(it) } }
     DisplayArea(
         title = DisplayText.REALTIME,
-        icon = "zap",
         load = realtime,
         loadingLabel = DisplayText.LOADING_REALTIME,
         isEmpty = { it.isEmpty() },
@@ -102,7 +99,6 @@ private fun DemoMainPage() {
     ) { loaded -> RealtimeList(loaded) }
     DisplayArea(
         title = DisplayText.POPULAR,
-        icon = "flame",
         load = popular,
         loadingLabel = DisplayText.LOADING_POPULAR,
         isEmpty = { it.isEmpty() },
@@ -114,7 +110,6 @@ private fun DemoMainPage() {
     } else {
         DisplayArea(
             title = DisplayText.RECOMMENDATIONS,
-            icon = "sparkles",
             load = recommendations,
             loadingLabel = DisplayText.LOADING_RECOMMENDATIONS,
             isEmpty = { it == null || it.items.isEmpty() },
@@ -212,7 +207,6 @@ private fun SignInForRecommendations() {
         classes("display-area", "recommend-signin")
         attr("aria-label", DisplayText.RECOMMENDATIONS)
     }) {
-        Icon("sparkles")
         Div({ classes("recommend-signin-text") }) {
             P({ classes("display-area-title") }) { Text(DisplayText.RECOMMENDATIONS) }
             P({ classes("display-area-sub") }) { Text(DisplayText.RECOMMENDATIONS_SIGN_IN) }

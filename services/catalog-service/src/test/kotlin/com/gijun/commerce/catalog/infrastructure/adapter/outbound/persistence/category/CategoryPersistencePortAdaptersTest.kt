@@ -1,6 +1,7 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category
 
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
+import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_AT
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
@@ -8,8 +9,10 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.active
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
+import com.gijun.commerce.catalog.shared.domain.exception.CategoryNameDuplicatedException
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.testing.TestDatabase
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -21,6 +24,7 @@ import org.jetbrains.exposed.v1.r2dbc.update
 class CategoryPersistencePortAdaptersTest :
     FunSpec({
         val adapter = CategoryQueryPersistenceAdapter()
+        val commandAdapter = CategoryCommandPersistenceAdapter()
 
         suspend fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
@@ -82,6 +86,60 @@ class CategoryPersistencePortAdaptersTest :
         test("분류가 없으면 빈 목록이다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.transactions.query { adapter.findAllActive() }.shouldBeEmpty()
+            }
+        }
+
+        test("분류 번호는 시퀀스에서 받아 C 와 네 자리 이상 숫자로 매긴다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.transactions.write { listOf(commandAdapter.nextCategoryId(), commandAdapter.nextCategoryId()) } shouldContainExactly
+                    listOf(CategoryId("C0001"), CategoryId("C0002"))
+            }
+        }
+
+        test("잠그며 읽을 때는 비활성 분류도 읽고, 없는 분류는 null 이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.deactivate(LEAF)
+
+                val leaf = db.transactions.write { commandAdapter.findByIdForShare(CategoryId(LEAF)) }
+
+                leaf?.status shouldBe CategoryStatus.INACTIVE
+                leaf?.deactivatedAt shouldBe CREATED_AT.plusSeconds(10)
+                db.transactions.write { commandAdapter.findByIdForShare(CategoryId(MIDDLE)) }?.parentId shouldBe CategoryId(TOP)
+                db.transactions.write { commandAdapter.findByIdForShare(CategoryId("C9999")) } shouldBe null
+            }
+        }
+
+        test("넣은 분류를 읽으면 모델이 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val middle = db.transactions.read { adapter.findActiveById(CategoryId(MIDDLE)) }
+                val plate = CategoryModel.create(CategoryId("C0004"), middle, CategoryName("접시"), CREATED_AT)
+
+                db.transactions.write { commandAdapter.insert(plate) }
+
+                db.transactions.read { adapter.findActiveById(CategoryId("C0004")) } shouldBe plate
+            }
+        }
+
+        test("같은 상위 분류 아래나 대분류끼리 이름이 겹치면 CategoryNameDuplicatedException 이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val top = db.transactions.read { adapter.findActiveById(CategoryId(TOP)) }
+                val sibling = CategoryModel.create(CategoryId("C0004"), top, CategoryName("식기"), CREATED_AT)
+                val root = CategoryModel.create(CategoryId("C0005"), null, CategoryName("주방"), CREATED_AT)
+
+                shouldThrow<CategoryNameDuplicatedException> { db.transactions.write { commandAdapter.insert(sibling) } }
+                shouldThrow<CategoryNameDuplicatedException> { db.transactions.write { commandAdapter.insert(root) } }
+            }
+        }
+
+        test("이름 밖의 제약 위반은 그대로 올린다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val sameId = CategoryModel.create(CategoryId(TOP), null, CategoryName("가전"), CREATED_AT)
+
+                db.violationOf { commandAdapter.insert(sameId) } shouldBe "pk_category"
             }
         }
     })

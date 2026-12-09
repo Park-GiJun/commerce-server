@@ -11,6 +11,9 @@
 - [x] 4. catalog 공개 조회: `GET /api/categories`(`CategoryQueryWebAdapter`), `GET /api/products` · `GET /api/products/{productId}`(`ProductQueryWebAdapter`). `query { }`로 읽는다
 - [x] 5. gateway: `GET /api/categories`를 토큰 없이 통과시키고 catalog 라우트에 `/api/categories/**`를 더한다
 - [ ] 6. catalog 명령: 분류 생성 · 이름 변경 · 비활성화, 상품 등록 · 공개, `product.published` outbox (`CategoryAdminCommandWebAdapter` · `ProductAdminCommandWebAdapter`)
+  - [x] 분류 생성 `POST /api/admin/categories` (`CreateCategoryUseCase` · `CategoryCommandHandler` · `CategoryCommandPersistencePort`). 나머지 명령이 따라 쓸 본보기다
+  - [ ] 분류 이름 변경 · 비활성화
+  - [ ] 상품 등록 · 공개, `product.published` outbox
 - [ ] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`
 - [ ] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
 - [ ] 9. inventory: 재고 행 만들기(`product.published` 소비), 입고, 재고 조회

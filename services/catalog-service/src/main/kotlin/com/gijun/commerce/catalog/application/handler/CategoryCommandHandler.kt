@@ -1,0 +1,33 @@
+package com.gijun.commerce.catalog.application.handler
+
+import com.gijun.commerce.catalog.application.dto.command.CreateCategoryCommand
+import com.gijun.commerce.catalog.application.dto.result.CreateCategoryResult
+import com.gijun.commerce.catalog.application.port.inbound.CreateCategoryUseCase
+import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryCommandPersistencePort
+import com.gijun.commerce.catalog.domain.category.model.CategoryModel
+import com.gijun.commerce.catalog.shared.domain.exception.CategoryNotFoundException
+import com.gijun.commerce.shared.application.port.outbound.TransactionPort
+import java.time.Clock
+import org.springframework.stereotype.Service
+
+@Service
+class CategoryCommandHandler(
+    private val transactions: TransactionPort,
+    private val categories: CategoryCommandPersistencePort,
+    private val clock: Clock,
+) : CreateCategoryUseCase {
+    override suspend fun createCategory(command: CreateCategoryCommand): CreateCategoryResult =
+        transactions.write {
+            val parent =
+                command.parentId?.let { categories.findByIdForShare(it) ?: throw CategoryNotFoundException(it.value) }
+            val category =
+                CategoryModel.create(
+                    categoryId = categories.nextCategoryId(),
+                    parent = parent,
+                    name = command.name,
+                    createdAt = clock.instant(),
+                )
+            categories.insert(category)
+            CreateCategoryResult.from(category)
+        }
+}

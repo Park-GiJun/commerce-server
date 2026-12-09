@@ -2,6 +2,8 @@ package com.gijun.commerce.catalog.domain.category.model
 
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
+import com.gijun.commerce.catalog.shared.domain.exception.CategoryDepthExceededException
+import com.gijun.commerce.catalog.shared.domain.exception.CategoryInactiveException
 import com.gijun.commerce.contracts.vo.CategoryId
 import java.time.Instant
 
@@ -27,5 +29,26 @@ data class CategoryModel(
     companion object {
         const val ROOT_DEPTH = 1
         const val LEAF_DEPTH = 3
+
+        fun create(
+            categoryId: CategoryId,
+            parent: CategoryModel?,
+            name: CategoryName,
+            createdAt: Instant,
+        ): CategoryModel {
+            if (parent != null) {
+                if (!parent.isActive) throw CategoryInactiveException(parent.categoryId.value)
+                if (parent.isLeaf) throw CategoryDepthExceededException(parent.categoryId.value)
+            }
+            return CategoryModel(
+                categoryId = categoryId,
+                parentId = parent?.categoryId,
+                depth = parent?.depth?.plus(1) ?: ROOT_DEPTH,
+                name = name,
+                status = CategoryStatus.ACTIVE,
+                createdAt = createdAt,
+                deactivatedAt = null,
+            )
+        }
     }
 }

@@ -6,6 +6,9 @@ enum class CatalogErrorCode : ErrorCode {
     INVALID_REQUEST,
     PRODUCT_NOT_FOUND,
     CATEGORY_NOT_FOUND,
+    CATEGORY_INACTIVE,
+    CATEGORY_DEPTH_EXCEEDED,
+    CATEGORY_NAME_DUPLICATED,
     ;
 
     override val code: String get() = name

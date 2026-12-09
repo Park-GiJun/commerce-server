@@ -7,6 +7,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.infrastructure.persistence.instant
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 
 object CategoryTable : Table("category") {
     val categoryId = varchar("category_id", 10)
@@ -20,6 +21,9 @@ object CategoryTable : Table("category") {
 
     override val primaryKey = PrimaryKey(categoryId)
 
+    const val UQ_SIBLING_NAME = "uq_category_sibling_name"
+    const val UQ_ROOT_NAME = "uq_category_root_name"
+
     fun toModel(row: ResultRow): CategoryModel =
         CategoryModel(
             categoryId = CategoryId(row[categoryId]),
@@ -30,4 +34,18 @@ object CategoryTable : Table("category") {
             createdAt = row[createdAt],
             deactivatedAt = row[deactivatedAt],
         )
+
+    fun assign(
+        statement: UpdateBuilder<*>,
+        model: CategoryModel,
+    ) {
+        statement[categoryId] = model.categoryId.value
+        statement[parentId] = model.parentId?.value
+        statement[parentDepth] = model.parentId?.let { (model.depth - 1).toShort() }
+        statement[depth] = model.depth.toShort()
+        statement[name] = model.name.value
+        statement[status] = model.status
+        statement[createdAt] = model.createdAt
+        statement[deactivatedAt] = model.deactivatedAt
+    }
 }

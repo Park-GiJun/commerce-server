@@ -9,7 +9,7 @@
 
 ```
 ./gradlew :web:jsBrowserDevelopmentRun --continuous   # http://localhost:19630
-./gradlew allTests                                    # contract · core · demo 의 jvmTest + jsNodeTest
+./gradlew allTests                                    # contract · core · demo 의 jvmTest + jsNodeTest, web 의 checkStructure
 ./gradlew :web:jsBrowserDistribution                  # web/build/dist/js/productionExecutable
 ```
 
@@ -28,7 +28,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText`), `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText`), `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
 | `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`feature`), 셸(`shell`), 디자인 시스템 부품(`ui`), 공통 상태의 껍데기(`app`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원. 아래 "구조" |
 
@@ -85,7 +85,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `Main.kt` | 진입점. 테마 · 라우터를 시작하고, 라우트를 화면에 잇는다 (로그인 · 관리자 확인, 없는 화면) | 전부 |
 | `platform/` | 브라우저 어댑터: `BrowserStorage` · `BrowserClock` · `FetchTransport` · `ImageFiles`, 시각 포맷, `StateFlow` → Compose 상태 | 없음 |
 | `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`)만 부른다 | `platform` |
-| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsElements`(`confirm` · `toast`) · `GridHtml` · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
+| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
 | `shell/` | 셸: `Shell`(상단 바) · `SearchBox` · `CategoryBar` | `platform`, `app`, `ui` |
 | `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `QuantityStepper` · `Breadcrumb` · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
@@ -98,7 +98,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
 | `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderCard` · `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` · `OrderStatusBadge` |
 | `feature/auth` | `LoginPage` | - |
-| `feature/admin` | `AdminPage` | `AdminLayout` · `PanelHint`. 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열 · 확인 창 · 입력 칸이다 |
+| `feature/admin` | `AdminPage` | `AdminLayout` · `PanelHint`. 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
 
 정적 자원은 `web/src/jsMain/resources`에 있다.
 
@@ -137,7 +137,7 @@ tar xzf gijunpark-design-system-<버전>.tgz
 - **파일 하나에 공개 컴포저블 하나**이고 파일 이름이 그 이름이다. 그 컴포저블만 쓰는 작은 조각은 같은 파일에 `private`으로 둔다. `ui`에서 한 부품의 변형(`Button` · `IconButton`, `FormField` · `FormError`)은 한 파일에 둔다.
 - **`<Name>Page` · `Admin<Name>Section`은 불러오기 · 상태 · 조립만 한다.** 긴 마크업과 폼은 조각으로 내린다. 다시 조회 · 시계 · 여러 동작이 얽힌 상태는 `<Name>State`로 뺀다 (`OrderDetailState`).
 - **파일은 200줄 안팎까지다.** 넘으면 조각을 내린다. 쪼개면 한 흐름이 여러 파일로 흩어져 읽기 어려워지는 경우에만 넘긴다.
-- **순수 계산 · 판정은 `core`의 `rule` · `format`에 두고 테스트를 단다.** `web`에는 Compose · DOM · 브라우저가 있어야 하는 코드만 남긴다. CSS 클래스 · 아이콘 이름을 고르는 일은 `web`의 것이다.
+- **순수 계산 · 판정은 `core`의 `rule` · `format`에 두고 테스트를 단다** (`MainDisplay` · `EmailRules`가 그렇게 내려온 것이다). `web`에는 Compose · DOM · 브라우저가 있어야 하는 코드만 남긴다. CSS 클래스 · 아이콘 이름을 고르는 일은 `web`의 것이다.
 
 ### 공통
 

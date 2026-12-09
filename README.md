@@ -91,7 +91,7 @@ JWT 키 두 개는 PEM에서 `BEGIN` · `END` 줄을 뺀 base64 본문 한 줄�
 | [docs/design/F001](docs/design/F001-core-commerce-loop.md) | 판매 규칙, 용어, 서비스 경계, 데이터, API, 이벤트 계약, 흐름, 불변식 |
 | [docs/adr](docs/adr/README.md) | 되돌리기 어려운 결정 |
 | docs/plan: [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md) · [M4](docs/plan/M4-console.md) | 마일스톤과 단계. 진행 상황은 단계 파일에 있다 |
-| [deploy/README.md](deploy/README.md) | 홈서버 배포 · 롤백 (ADR-0009) |
+| [deploy/README.md](deploy/README.md) | 홈서버 배포 · 롤백 (ADR-0009), 빌드 서버에서 이미지 빌드 (ADR-0014) |
 | [client/README.md](client/README.md) | 콘솔(프런트엔드). 독립 Gradle 빌드, 개발 서버 `19630` ([ADR-0011](docs/adr/0011-console-client-kmp-compose-html.md), 계획 [M4](docs/plan/M4-console.md)) |
 | [infra/db/README.md](infra/db/README.md) | 마이그레이션 (ADR-0007) |
 | [infra/seed/README.md](infra/seed/README.md) | 가게의 처음 데이터(분류 · 상품 · 재고)와 넣는 스크립트 |

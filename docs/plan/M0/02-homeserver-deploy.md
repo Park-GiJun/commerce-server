@@ -29,5 +29,6 @@
 
 - 단계 3 뒤에 이미지 태그를 커밋 해시에서 루트 `VERSION`으로 바꿨다 (PR #4, ADR-0009). 그 전에 push한 이미지만 해시 태그다.
 - 단계에 없던 일: 조회 API를 읽기 replica로 보냈다 (ADR-0010, PR #14 · #15 · #16). compose와 `deploy/.env.example`에 `<SVC>_DB_READ` 일곱이 생겼다. 비워 두면 primary를 읽는다. 홈서버 env 파일에 넣었는지는 확인하지 못했다 (단계 12).
+- 단계에 없던 일: jar를 이미지 빌드 안에서 만들고 buildx 빌더(env `COMMERCE_BUILDER`)가 있으면 빌드 서버에서 빌드하게 바꿨다 (ADR-0014). 단계 6의 "jar(Gradle 3분)"은 그 전의 방식이다. 홈서버에서 빌더로 시험 빌드만 했고(시험용 이미지 이름 `commerce-build-test`), Jenkins 잡으로 끝까지 도는 것은 단계 6a · 10에서 같이 확인한다.
 - 단계 6의 "이미지 9개"는 그때 적은 수다. compose의 Spring 앱은 10개(플랫폼 3 + 서비스 7)다.
 - 단계 6의 확인으로 M0 DoD 2 · 3을 닫았다. 로컬 `./dev up` 확인은 [M0/01](01-skeleton.md) 단계 8 · 9에 남아 있다.

@@ -127,7 +127,7 @@ commerce-server/
 ├─ libs/                      kernel · shared · contracts
 ├─ infra/                     init-databases.sql · db/<svc>/V*.sql · db/migrate.sh(Flyway, ADR-0007) · kafka/create-topics.sh · kafka/topics.txt(생성) · storage/init.sh(상품 이미지 저장소의 버킷 · 키, ADR-0013) · seed/catalog.json · seed/seed.sh(가게의 처음 데이터) · seed/images.sh(시드 그림 올리기) · dev/compose.yml(로컬)
 ├─ client/                    콘솔(프런트엔드). 루트 빌드와 따로 도는 독립 Gradle 빌드: contract · core · demo · web (KMP JS + Compose HTML, ADR-0011, `client/README.md`)
-├─ deploy/                    홈서버 배포: deploy.sh(빌드 · push · pull · up) · docker-compose.yml · nginx/ (ADR-0009). 루트 Dockerfile · Jenkinsfile
+├─ deploy/                    홈서버 배포: deploy.sh(빌드 · push · pull · up) · docker-compose.yml · nginx/ (ADR-0009 · ADR-0014). 루트 Dockerfile(다단계, jar도 여기서 빌드) · Jenkinsfile
 ├─ dev                        로컬 개발 인프라 진입점 (`./dev up` · `down` · `reset`). env 예시는 `.env.dev.example`
 └─ docs/                      설계 정본
 ```
@@ -203,7 +203,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - **기동 순서**: `config-server` · `discovery-server` → gateway · 서비스.
 - `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다. WebFlux · 코루틴 규칙은 gateway와 `services/`에 적용한다.
 - 시크릿은 `config-repo/`에 두지 않는다. 값은 `${ENV}` 자리표시자로 적는다.
-- **배포는 홈서버 compose 프로젝트 `commerce`다** (ADR-0009, `deploy/README.md`). Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION` · `latest`로 push하고 **VERSION 태그로 pull해 띄운다**. 같은 태그는 덮어쓰지 않는다. 롤백은 `--tag <VERSION>`. 공개 주소는 `sub.gijun.net` → 콘솔 컨테이너(`commerce-console`, `127.0.0.1:19601`)이고, 콘솔의 nginx가 `/api/**`를 gateway로, `/images/**`를 이미지 저장소로 넘긴다.
+- **배포는 홈서버 compose 프로젝트 `commerce`다** (ADR-0009, `deploy/README.md`). Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. 이미지는 `git.gijun.net/gijunpark/commerce-<module>`에 루트 `VERSION` · `latest`로 push하고 **VERSION 태그로 pull해 띄운다**. 같은 태그는 덮어쓰지 않는다. 롤백은 `--tag <VERSION>`. **jar와 이미지는 `docker buildx`로 빌드한다** (ADR-0014): env `COMMERCE_BUILDER`에 빌더 이름이 있으면 빌드 서버에서, 비면 홈서버에서 빌드한다. 빌더 이름 · 주소를 저장소에 적지 않는다. Dockerfile은 BuildKit 전용이다. 공개 주소는 `sub.gijun.net` → 콘솔 컨테이너(`commerce-console`, `127.0.0.1:19601`)이고, 콘솔의 nginx가 `/api/**`를 gateway로, `/images/**`를 이미지 저장소로 넘긴다.
 - **루트 `VERSION`이 정본이다.** `.githooks/pre-commit`이 커밋마다 끝자리를 1 올린다. 직접 고치지 않는다. 큰 자리는 `VERSION_BUMP=minor|major git commit ...`. 새로 클론하면 `git config core.hooksPath .githooks`.
 
 ## 리뷰 체크리스트 (Claude가 리뷰할 때)

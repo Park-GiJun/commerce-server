@@ -15,6 +15,7 @@
 | [0011](0011-console-client-kmp-compose-html.md) | 콘솔은 `client/`의 Kotlin Multiplatform JS + Compose HTML로 만들고, 계약 · 공통 · 더미 · 웹 계층으로 나눈다 | 프런트엔드 | Accepted |
 | [0012](0012-display-service.md) | 전시는 여덟 번째 서비스 display가 갖고, 순위는 결제된 주문 이벤트를 PostgreSQL 버킷 표에 집계해 만든다 | 경계 · 전시 | Accepted |
 | [0013](0013-product-image-upload-object-storage.md) | 상품 이미지는 catalog가 multipart로 받아 S3 호환 오브젝트 저장소(Garage)에 넣고, 공개 주소 `/images/**`로 내보낸다 | 저장소 · 업로드 | Accepted |
+| [0014](0014-image-build-on-build-server.md) | jar는 이미지 빌드 안에서 만들고, 이미지는 buildx 빌더가 주어지면 빌드 서버에서 빌드한다 | 배포 · 빌드 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
 

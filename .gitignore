@@ -28,7 +28,6 @@ Thumbs.db
 .env.dev
 
 # 배포 (deploy/deploy.sh, ADR-0009)
-deploy/jars/
 /DEPLOYED_COMMIT
 /.docker-ci/
 

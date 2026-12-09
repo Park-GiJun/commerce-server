@@ -18,6 +18,11 @@ object CategoryTree {
 
     fun flatten(tree: List<Category>): List<Category> = tree.flatMap { listOf(it) + flatten(it.children) }
 
+    fun countBelow(
+        category: Category,
+        depth: Int,
+    ): Int = flatten(category.children).count { it.depth == depth }
+
     fun activeLeaves(tree: List<Category>): List<Category> =
         flatten(tree).filter { it.depth == CommerceRules.CATEGORY_MAX_DEPTH && it.status == CategoryStatus.ACTIVE }
 

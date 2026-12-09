@@ -88,6 +88,19 @@ class AdminTest {
     }
 
     @Test
+    fun categoryTreeCountsWhatIsBelowIncludingInactive() {
+        val root = tree.first()
+        assertEquals(1, CategoryTree.countBelow(root, 2))
+        assertEquals(2, CategoryTree.countBelow(root, 3))
+        assertEquals(2, CategoryTree.countBelow(middle, 3))
+        assertEquals(0, CategoryTree.countBelow(leaf, 3))
+        assertEquals("중분류 1 · 소분류 2", AdminText.childCounts(1, 2))
+        assertEquals("소분류가 없습니다", AdminText.noChildren(2))
+        assertEquals("\"과일\"에 소분류 만들기", AdminText.addChildTo("과일", 2))
+        assertEquals("\"과일\" 이름 변경", AdminText.actionOn("과일", AdminText.CATEGORY_RENAME))
+    }
+
+    @Test
     fun productFormNeedsLeafNamePositivePriceAndValidImageUrl() {
         val good = ProductForm("C0003", " 홍옥 사과 ", "", "12000", "")
         assertTrue(ProductRules.problems(good).isEmpty())

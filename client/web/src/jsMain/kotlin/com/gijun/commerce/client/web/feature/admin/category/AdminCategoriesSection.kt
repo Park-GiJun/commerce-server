@@ -14,7 +14,6 @@ import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
-import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
@@ -38,8 +37,6 @@ fun AdminCategoriesSection() {
 
     LoadView(tree, "분류를 불러오는 중") { loaded ->
         val flat = remember(loaded) { CategoryTree.flatten(loaded) }
-        val rows = remember(loaded) { categoryRows(loaded, flat) }
-        val columns = remember { categoryColumns() }
         val target = renaming?.let { old -> flat.firstOrNull { it.categoryId == old.categoryId } }
         AdminLayout(
             panelTitle = if (target != null) "분류 이름 변경" else "분류 만들기",
@@ -54,38 +51,41 @@ fun AdminCategoriesSection() {
                 }
             },
         ) {
-            DsGrid(columns, rows, "categoryId", "분류가 없습니다", label = "분류 목록") { action, categoryId ->
-                val category = flat.firstOrNull { it.categoryId == categoryId } ?: return@DsGrid
-                when (action) {
-                    ACTION_CHILD -> {
-                        renaming = null
-                        parentId = categoryId
-                        scope.focusSoon(NAME_ID)
-                    }
-                    ACTION_RENAME -> {
-                        renaming = category
-                        scope.focusSoon(RENAME_ID)
-                    }
-                    ACTION_DEACTIVATE ->
-                        scope.attempt {
-                            val agreed =
-                                confirm(
-                                    title = "분류 비활성화",
-                                    message = "\"${category.name}\"을(를) 비활성화할까요? ${AdminText.CATEGORY_DEACTIVATE_WARNING}",
-                                    confirmText = "비활성화",
-                                    cancelText = "돌아가기",
-                                    tone = Tone.Danger,
-                                )
-                            if (agreed) {
-                                val changed = Backend.api.deactivateCategory(categoryId)
-                                if (renaming?.categoryId == categoryId) renaming = null
-                                if (parentId == categoryId) parentId = ""
-                                reload()
-                                toast(AdminText.deactivated(changed.name), Tone.Success)
+            CategoryTreeList(
+                loaded,
+                pickedId = target?.categoryId ?: parentId.takeIf { it.isNotEmpty() },
+                actions =
+                    CategoryActions(
+                        onChild = { category ->
+                            renaming = null
+                            parentId = category.categoryId
+                            scope.focusSoon(NAME_ID)
+                        },
+                        onRename = { category ->
+                            renaming = category
+                            scope.focusSoon(RENAME_ID)
+                        },
+                        onDeactivate = { category ->
+                            scope.attempt {
+                                val agreed =
+                                    confirm(
+                                        title = "분류 비활성화",
+                                        message = "\"${category.name}\"을(를) 비활성화할까요? ${AdminText.CATEGORY_DEACTIVATE_WARNING}",
+                                        confirmText = "비활성화",
+                                        cancelText = "돌아가기",
+                                        tone = Tone.Danger,
+                                    )
+                                if (agreed) {
+                                    val changed = Backend.api.deactivateCategory(category.categoryId)
+                                    if (renaming?.categoryId == category.categoryId) renaming = null
+                                    if (parentId == category.categoryId) parentId = ""
+                                    reload()
+                                    toast(AdminText.deactivated(changed.name), Tone.Success)
+                                }
                             }
-                        }
-                }
-            }
+                        },
+                    ),
+            )
         }
     }
 }

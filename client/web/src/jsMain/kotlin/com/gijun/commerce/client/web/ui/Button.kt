@@ -27,6 +27,7 @@ fun Button(
     enabled: Boolean = true,
     submit: Boolean = false,
     extraClass: String? = null,
+    ariaLabel: String? = null,
     onClick: () -> Unit = {},
 ) {
     HtmlButton({
@@ -36,6 +37,7 @@ fun Button(
         if (extraClass != null) classes(extraClass)
         type(if (submit) ButtonType.Submit else ButtonType.Button)
         if (!enabled) disabled()
+        if (ariaLabel != null) attr("aria-label", ariaLabel)
         if (!submit) onClick { onClick() }
     }) {
         if (icon != null) Icon(icon)
@@ -50,6 +52,7 @@ fun IconButton(
     extraClass: String? = null,
     expanded: Boolean? = null,
     controls: String? = null,
+    tooltip: String? = null,
     onClick: () -> Unit,
 ) {
     HtmlButton({
@@ -57,6 +60,10 @@ fun IconButton(
         if (extraClass != null) classes(extraClass)
         type(ButtonType.Button)
         attr("aria-label", label)
+        if (tooltip != null) {
+            classes("ds-tooltip")
+            attr("data-tooltip", tooltip)
+        }
         if (expanded != null) attr("aria-expanded", expanded.toString())
         if (controls != null) attr("aria-controls", controls)
         onClick { onClick() }

@@ -7,20 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import kotlin.js.Promise
-import kotlinx.coroutines.await
 import org.jetbrains.compose.web.dom.TagElement
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
-
-enum class Tone(
-    val key: String,
-) {
-    Info("info"),
-    Success("success"),
-    Warning("warning"),
-    Danger("danger"),
-}
 
 const val PINNED_RIGHT = "right"
 
@@ -94,46 +83,4 @@ fun DsGrid(
         if (mounted != null) mounted.asDynamic().rows = rows.toTypedArray()
         onDispose { }
     }
-}
-
-fun dsObject(vararg pairs: Pair<String, Any?>): Any {
-    val target: dynamic = js("({})")
-    pairs.forEach { (key, value) -> if (value != null) target[key] = value }
-    return target.unsafeCast<Any>()
-}
-
-fun escapeHtml(value: String): String =
-    value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-
-suspend fun confirm(
-    title: String,
-    message: String,
-    confirmText: String,
-    cancelText: String,
-    tone: Tone = Tone.Info,
-): Boolean {
-    val elements: dynamic = js("globalThis.DsElements")
-    val asked =
-        elements.confirm(
-            dsObject(
-                "title" to title,
-                "message" to message,
-                "confirmText" to confirmText,
-                "cancelText" to cancelText,
-                "tone" to tone.key,
-            ),
-        )
-    return asked.unsafeCast<Promise<Boolean>>().await()
-}
-
-fun toast(
-    message: String,
-    tone: Tone = Tone.Info,
-) {
-    val elements: dynamic = js("globalThis.DsElements")
-    elements.toast(message, dsObject("tone" to tone.key))
 }

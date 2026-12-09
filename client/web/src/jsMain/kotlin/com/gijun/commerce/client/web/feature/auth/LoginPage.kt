@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.rule.EmailRules
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.demo.DemoAccounts
 import com.gijun.commerce.client.web.app.Router
@@ -29,7 +30,6 @@ import org.w3c.dom.HTMLElement
 
 private const val EMAIL_ID = "login-email"
 private const val EMAIL_ERROR_ID = "login-email-error"
-private val EMAIL = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
 
 @Composable
 fun LoginPage() {
@@ -82,4 +82,4 @@ fun LoginPage() {
     }
 }
 
-private fun emailError(email: String): String? = if (EMAIL.matches(email.trim())) null else "이메일 형식으로 입력해 주세요"
+private fun emailError(email: String): String? = if (EmailRules.isEmail(email)) null else "이메일 형식으로 입력해 주세요"

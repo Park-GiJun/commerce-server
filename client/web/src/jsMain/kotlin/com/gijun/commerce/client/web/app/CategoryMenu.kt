@@ -19,28 +19,3 @@ object CategoryMenu {
         }
     }
 }
-
-object CartBadge {
-    var lineCount by mutableStateOf(0)
-        private set
-
-    fun show(count: Int) {
-        lineCount = count
-    }
-
-    suspend fun refresh() {
-        if (!Session.isSignedIn) {
-            lineCount = 0
-            return
-        }
-        try {
-            lineCount =
-                Backend.api
-                    .cart()
-                    .lines.size
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        }
-    }
-}

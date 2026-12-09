@@ -9,6 +9,7 @@ import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.Breadcrumb
+import com.gijun.commerce.client.web.feature.common.DisplayUnconnected
 import com.gijun.commerce.client.web.platform.formatPeriod
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant

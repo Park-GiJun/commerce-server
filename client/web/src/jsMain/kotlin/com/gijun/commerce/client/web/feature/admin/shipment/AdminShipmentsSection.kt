@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Shipment
@@ -19,46 +18,20 @@ import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ShipmentText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
-import com.gijun.commerce.client.web.feature.order.Field
-import com.gijun.commerce.client.web.feature.order.badgeClass
-import com.gijun.commerce.client.web.platform.formatDateTime
-import com.gijun.commerce.client.web.ui.AdminLayout
+import com.gijun.commerce.client.web.feature.admin.AdminLayout
+import com.gijun.commerce.client.web.feature.admin.PanelHint
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.ChipLink
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
-import com.gijun.commerce.client.web.ui.FormError
-import com.gijun.commerce.client.web.ui.FormField
-import com.gijun.commerce.client.web.ui.GridColumn
 import com.gijun.commerce.client.web.ui.LoadView
-import com.gijun.commerce.client.web.ui.PINNED_RIGHT
-import com.gijun.commerce.client.web.ui.PanelHint
 import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.actionButtonHtml
 import com.gijun.commerce.client.web.ui.attempt
-import com.gijun.commerce.client.web.ui.badgeHtml
 import com.gijun.commerce.client.web.ui.confirm
-import com.gijun.commerce.client.web.ui.dsObject
-import com.gijun.commerce.client.web.ui.focusById
 import com.gijun.commerce.client.web.ui.focusSoon
 import com.gijun.commerce.client.web.ui.toast
-import org.jetbrains.compose.web.attributes.InputType
-import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.dom.Div
-import org.jetbrains.compose.web.dom.Form
-import org.jetbrains.compose.web.dom.Input
-
-private const val ACTION_SHIP = "ship"
-private const val ACTION_DELIVER = "deliver"
-private const val TRACKING_ID = "shipment-tracking"
-private const val WIDTH_TIME = 132
-private const val WIDTH_ORDER = 290
-private const val WIDTH_NAME = 100
-private const val WIDTH_PHONE = 120
-private const val WIDTH_STATUS = 100
-private const val WIDTH_TRACKING = 130
-private const val WIDTH_ACTION = 96
 
 @Composable
 fun AdminShipmentsSection() {
@@ -82,44 +55,8 @@ fun AdminShipmentsSection() {
             ShipmentStatus.entries.map { ChipLink(ShipmentText.status(it), AdminShipmentParams(it).toUrl(), params.status == it) },
     )
     LoadView(page, "배송을 불러오는 중") { loaded ->
-        val rows =
-            remember(loaded) {
-                loaded.items.map { shipment ->
-                    dsObject(
-                        "shipmentId" to shipment.shipmentId,
-                        "createdAt" to formatDateTime(shipment.createdAtMillis),
-                        "orderId" to shipment.orderId,
-                        "recipientName" to shipment.shippingAddress.recipientName,
-                        "recipientPhone" to shipment.shippingAddress.recipientPhone,
-                        "address" to shipment.shippingAddress.address,
-                        "status" to shipment.status.name,
-                        "trackingNo" to (shipment.trackingNo ?: AdminText.NO_VALUE),
-                    )
-                }
-            }
-        val columns =
-            remember {
-                listOf(
-                    GridColumn("createdAt", "배송 생성", width = WIDTH_TIME),
-                    GridColumn("orderId", "주문 번호", width = WIDTH_ORDER),
-                    GridColumn("recipientName", "받는 사람", width = WIDTH_NAME),
-                    GridColumn("recipientPhone", "연락처", width = WIDTH_PHONE),
-                    GridColumn("address", "주소"),
-                    GridColumn("status", "상태", width = WIDTH_STATUS, render = { value, _ ->
-                        val status = ShipmentStatus.of(value.toString()) ?: ShipmentStatus.READY
-                        badgeHtml(ShipmentText.status(status), status.badgeClass)
-                    }),
-                    GridColumn("trackingNo", "송장 번호", width = WIDTH_TRACKING),
-                    GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
-                        val status = ShipmentStatus.of(row.status.toString()) ?: ShipmentStatus.DELIVERED
-                        when {
-                            ShipmentRules.canShip(status) -> actionButtonHtml(ACTION_SHIP, row.shipmentId.toString(), "출고")
-                            ShipmentRules.canDeliver(status) -> actionButtonHtml(ACTION_DELIVER, row.shipmentId.toString(), "배송 완료")
-                            else -> ""
-                        }
-                    }),
-                )
-            }
+        val rows = remember(loaded) { shipmentRows(loaded.items) }
+        val columns = remember { shipmentColumns() }
         val selected = loaded.items.firstOrNull { it.shipmentId == selectedId && ShipmentRules.canShip(it.status) }
         AdminLayout(
             panelTitle = "출고",
@@ -183,66 +120,5 @@ fun AdminShipmentsSection() {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ShipForm(
-    shipment: Shipment,
-    onShipped: (Shipment) -> Unit,
-) {
-    var text by remember(shipment.shipmentId) { mutableStateOf("") }
-    var submitted by remember(shipment.shipmentId) { mutableStateOf(false) }
-    var busy by remember(shipment.shipmentId) { mutableStateOf(false) }
-    var failure by remember(shipment.shipmentId) { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val trackingNo = ShipmentRules.trackingNo(text)
-    val error = AdminText.trackingNoRule.takeIf { submitted && trackingNo == null }
-
-    Form(attrs = {
-        classes("admin-form")
-        attr("novalidate", "")
-        onSubmit { event ->
-            event.preventDefault()
-            submitted = true
-            if (trackingNo == null) {
-                focusById(TRACKING_ID)
-                return@onSubmit
-            }
-            if (busy) return@onSubmit
-            busy = true
-            failure = null
-            scope.attempt(onFailure = {
-                failure = it
-                busy = false
-            }) {
-                val shipped = Backend.api.shipShipment(shipment.shipmentId, trackingNo)
-                busy = false
-                toast(AdminText.shipped(shipped.trackingNo ?: trackingNo), Tone.Success)
-                onShipped(shipped)
-            }
-        }
-    }) {
-        Div({ classes("field-list") }) {
-            Field("주문 번호", shipment.orderId, mono = true)
-            Field("받는 사람", shipment.shippingAddress.recipientName)
-            Field("연락처", shipment.shippingAddress.recipientPhone)
-            Field("주소", shipment.shippingAddress.address)
-        }
-        FormField(TRACKING_ID, "송장 번호", error = error) { describedBy ->
-            Input(InputType.Text) {
-                id(TRACKING_ID)
-                classes("ds-input")
-                attr("maxlength", CommerceRules.TRACKING_NO_MAX_LENGTH.toString())
-                attr("autocomplete", "off")
-                attr("aria-required", "true")
-                if (error != null) attr("aria-invalid", "true")
-                if (describedBy != null) attr("aria-describedby", describedBy)
-                value(text)
-                onInput { text = it.value }
-            }
-        }
-        FormError(failure)
-        Button("출고", ButtonVariant.Primary, icon = "truck", block = true, enabled = !busy, submit = true)
     }
 }

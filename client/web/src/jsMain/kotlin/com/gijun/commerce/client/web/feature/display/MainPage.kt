@@ -5,37 +5,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.core.model.Exhibition
 import com.gijun.commerce.client.core.model.Promotions
-import com.gijun.commerce.client.core.model.RankedProduct
 import com.gijun.commerce.client.core.model.Recommendations
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.rule.MainDisplay
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
-import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.Session
-import com.gijun.commerce.client.web.feature.common.Price
-import com.gijun.commerce.client.web.feature.common.Thumb
-import com.gijun.commerce.client.web.platform.formatPeriod
-import com.gijun.commerce.client.web.ui.AppLink
+import com.gijun.commerce.client.web.feature.common.DisplayUnconnected
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
-import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.rememberLoad
-import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
-import org.jetbrains.compose.web.dom.H3
-import org.jetbrains.compose.web.dom.Li
-import org.jetbrains.compose.web.dom.Nav
-import org.jetbrains.compose.web.dom.Ol
-import org.jetbrains.compose.web.dom.P
-import org.jetbrains.compose.web.dom.Section
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 private const val RANKING_SIZE = 10
@@ -111,7 +97,7 @@ private fun DemoMainPage() {
             sub = (recommendations as? Load.Ready<Recommendations?>)?.value?.let { DisplayText.basis(it.basis) },
         ) { loaded -> if (loaded != null) ProductShelf(loaded.items) }
     }
-    if (nothingToShow(promotions, exhibitions, realtime, popular, recommendations)) {
+    if (MainDisplay.nothingToShow(promotions, exhibitions, realtime, popular, recommendations)) {
         Card {
             StateBlock("store", DisplayText.MAIN_EMPTY_TITLE, DisplayText.MAIN_EMPTY_BODY) {
                 Button(ShopText.ALL_PRODUCTS, ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
@@ -120,91 +106,8 @@ private fun DemoMainPage() {
     }
 }
 
-private fun nothingToShow(
-    promotions: Load<Promotions>,
-    exhibitions: Load<List<Exhibition>>,
-    realtime: Load<List<RankedProduct>>,
-    popular: Load<List<RankedProduct>>,
-    recommendations: Load<Recommendations?>,
-): Boolean {
-    val shown = (promotions as? Load.Ready)?.value ?: return false
-    val picked = (recommendations as? Load.Ready)?.value
-    return shown.strip == null &&
-        shown.banners.isEmpty() &&
-        (exhibitions as? Load.Ready)?.value?.isEmpty() == true &&
-        (realtime as? Load.Ready)?.value?.isEmpty() == true &&
-        (popular as? Load.Ready)?.value?.isEmpty() == true &&
-        recommendations is Load.Ready &&
-        picked?.items.isNullOrEmpty()
-}
-
 @Composable
 private fun PromotionArea(promotions: Promotions) {
     promotions.strip?.let { StripNotice(it) }
     if (promotions.banners.isNotEmpty()) BannerCarousel(promotions.banners)
-}
-
-@Composable
-private fun Shortcuts() {
-    val middles = CategoryMenu.tree.flatMap { it.children }
-    Nav({
-        classes("shortcuts")
-        attr("aria-label", DisplayText.SHORTCUTS)
-    }) {
-        AppLink(Route.PRODUCTS_URL, "shortcut", "is-all") {
-            Icon("package")
-            Span { Text(ShopText.ALL_PRODUCTS) }
-        }
-        middles.forEach { middle -> AppLink(Route.categoryUrl(middle.categoryId), "shortcut") { Span { Text(middle.name) } } }
-    }
-}
-
-@Composable
-private fun ExhibitionRow(exhibition: Exhibition) {
-    val url = Route.exhibitionUrl(exhibition.exhibitionId)
-    Section({ classes("exhibition-row") }) {
-        Div({ classes("exhibition-head") }) {
-            Div({ classes("exhibition-head-text") }) {
-                H3({ classes("exhibition-title") }) { AppLink(url) { Text(exhibition.title) } }
-                if (exhibition.description.isNotEmpty()) P({ classes("exhibition-description") }) { Text(exhibition.description) }
-                P({ classes("exhibition-period") }) { Text(formatPeriod(exhibition.startsAtMillis, exhibition.endsAtMillis)) }
-            }
-            AppLink(url, "ds-button", "ds-button-secondary", "ds-button-sm", "exhibition-more") {
-                Span { Text(DisplayText.EXHIBITION_MORE) }
-                Span({ classes("sr-only") }) { Text(": " + exhibition.title) }
-                Icon("chevron-right")
-            }
-        }
-        ProductShelf(exhibition.products)
-    }
-}
-
-@Composable
-private fun RealtimeList(ranked: List<RankedProduct>) {
-    Ol({ classes("rank-list") }) {
-        ranked.forEach { row ->
-            Li {
-                AppLink(Route.productUrl(row.product.productId), "rank-row") {
-                    RankMark(row.rank)
-                    Thumb(row.product.imageUrl, "rank-thumb")
-                    Span({ classes("rank-name") }) { Text(row.product.name) }
-                    Price(row.product.price, "rank-price")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SignInForRecommendations() {
-    Section({
-        classes("display-area", "recommend-signin")
-        attr("aria-label", DisplayText.RECOMMENDATIONS)
-    }) {
-        Div({ classes("recommend-signin-text") }) {
-            P({ classes("display-area-title") }) { Text(DisplayText.RECOMMENDATIONS) }
-            P({ classes("display-area-sub") }) { Text(DisplayText.RECOMMENDATIONS_SIGN_IN) }
-        }
-        Button("로그인", ButtonVariant.Primary, icon = "log-in") { Router.goLogin() }
-    }
 }

@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderPage
 import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.core.nav.OrderListParams
@@ -19,16 +18,12 @@ import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
-import com.gijun.commerce.client.web.feature.common.Price
-import com.gijun.commerce.client.web.feature.common.Thumb
 import com.gijun.commerce.client.web.platform.BrowserClock
 import com.gijun.commerce.client.web.platform.awaitNextFrame
-import com.gijun.commerce.client.web.platform.formatDateTime
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
-import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
@@ -38,18 +33,14 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.browser.document
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.web.dom.Article
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Li
 import org.jetbrains.compose.web.dom.Nav
 import org.jetbrains.compose.web.dom.P
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 import org.w3c.dom.HTMLElement
 
-private const val ORDER_LINK_ID_PREFIX = "order-"
-private const val THUMB_LIMIT = 3
 private const val PENDING_POLL_MILLIS = 900L
 
 @Composable
@@ -119,7 +110,7 @@ fun OrdersPage() {
                             val firstNew = next.items.firstOrNull()?.orderId
                             if (firstNew != null) {
                                 awaitNextFrame()
-                                document.getElementById(ORDER_LINK_ID_PREFIX + firstNew).unsafeCast<HTMLElement?>()?.focus()
+                                document.getElementById(orderLinkId(firstNew)).unsafeCast<HTMLElement?>()?.focus()
                             }
                         } catch (e: CancellationException) {
                             throw e
@@ -133,58 +124,6 @@ fun OrdersPage() {
             }
         } else {
             P({ classes("more-end") }) { Text("주문 ${loaded.items.size}건을 모두 봤습니다") }
-        }
-    }
-}
-
-@Composable
-private fun OrderCard(
-    order: Order,
-    now: Long,
-) {
-    val url = Route.orderUrl(order.orderId)
-    val payable = OrderRules.canPay(order, now)
-    val deadline = order.paymentDeadlineMillis
-    val hidden = order.lines.size - THUMB_LIMIT
-    Article({ classes("card", "order-card") }) {
-        Div({ classes("order-card-head") }) {
-            Span({ classes("order-card-date") }) { Text("${formatDateTime(order.placedAtMillis)} 주문") }
-            OrderStatusBadge(order.status)
-        }
-        Div({ classes("order-card-body") }) {
-            Div({ classes("order-card-thumbs") }) {
-                order.lines.take(THUMB_LIMIT).forEach { line -> Thumb(line.imageUrl, "order-card-thumb") }
-                if (hidden > 0) {
-                    Span({ classes("order-card-more") }) {
-                        Span({ attr("aria-hidden", "true") }) { Text("+$hidden") }
-                    }
-                }
-            }
-            Div({ classes("order-card-info") }) {
-                AppLink(url, "order-card-name", id = ORDER_LINK_ID_PREFIX + order.orderId) { Text(OrderText.linesSummary(order)) }
-                Span({ classes("order-card-note") }) {
-                    Text(
-                        if (payable && deadline != null) {
-                            "${formatDateTime(deadline)}까지 결제해 주세요"
-                        } else {
-                            OrderText.note(order, now).headline
-                        },
-                    )
-                }
-            }
-            Price(order.totalAmount, "order-card-amount")
-        }
-        Div({ classes("order-card-foot") }) {
-            if (payable) {
-                AppLink(url, "ds-button", "ds-button-sm") {
-                    Icon("credit-card")
-                    Span { Text("결제하기") }
-                }
-            }
-            AppLink(url, "ds-button", "ds-button-secondary", "ds-button-sm") {
-                Span { Text("주문 상세") }
-                Icon("chevron-right")
-            }
         }
     }
 }

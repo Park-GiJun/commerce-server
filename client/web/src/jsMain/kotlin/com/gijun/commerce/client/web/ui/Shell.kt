@@ -266,7 +266,7 @@ private fun CategoryPanel(tree: List<Category>) {
 private fun Account() {
     val email = Session.email
     if (email == null) {
-        Button("로그인", ButtonVariant.Primary, icon = "log-in", small = true) { Router.goLogin() }
+        Button("로그인", ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
         return
     }
     Span({

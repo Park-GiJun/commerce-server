@@ -45,7 +45,6 @@ fun DisplayUnconnected(
 @Composable
 fun <T> DisplayArea(
     title: String,
-    icon: String,
     load: Load<T>,
     loadingLabel: String,
     isEmpty: (T) -> Boolean,
@@ -59,10 +58,7 @@ fun <T> DisplayArea(
         attr("aria-label", title)
     }) {
         Div({ classes("display-area-head") }) {
-            H2({ classes("display-area-title") }) {
-                Icon(icon)
-                Span { Text(title) }
-            }
+            H2({ classes("display-area-title") }) { Text(title) }
             val shownSub = if (load is Load.Ready) sub else null
             if (shownSub != null) P({ classes("display-area-sub") }) { Text(shownSub) }
         }
@@ -107,7 +103,6 @@ fun StripNotice(strip: Promotion) {
         attr("aria-label", DisplayText.STRIP_LABEL)
     }) {
         DisplayLink(strip.linkUrl, "strip-inner") {
-            Icon("bell")
             Span({ classes("strip-text") }) { Text(strip.title) }
             if (strip.linkUrl != null) Icon("chevron-right")
         }
@@ -126,7 +121,6 @@ fun BannerCarousel(banners: List<Promotion>) {
         DisplayLink(current.linkUrl, "banner-slide") {
             BannerImage(current.imageUrl)
             Div({ classes("banner-text") }) {
-                Span({ classes("ds-badge", "ds-badge-brand") }) { Text(DisplayText.PROMOTION) }
                 P({ classes("banner-title") }) { Text(current.title) }
                 P({ classes("banner-period") }) { Text(formatPeriod(current.startsAtMillis, current.endsAtMillis)) }
                 if (current.linkUrl != null) {

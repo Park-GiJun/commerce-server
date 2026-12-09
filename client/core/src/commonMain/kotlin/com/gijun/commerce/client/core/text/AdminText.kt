@@ -21,6 +21,30 @@ object AdminText {
     const val PICK_SHIPMENT = "표에서 배송 준비 중인 배송의 \"출고\"를 눌러 주세요."
     const val NO_LEAF = "활성 소분류가 없습니다. 분류 화면에서 소분류를 먼저 만들어 주세요."
 
+    const val CATEGORY_LIST = "분류 목록"
+    const val CATEGORY_EMPTY_TITLE = "분류가 없습니다"
+    const val CATEGORY_EMPTY_BODY = "오른쪽 폼에서 대분류를 먼저 만들어 주세요."
+    const val CATEGORY_RENAME = "이름 변경"
+    const val CATEGORY_DEACTIVATE = "비활성화"
+    const val CATEGORY_PICK_HINT = "목록의 \"+ 중분류\" · \"+ 소분류\"를 누르면 그 분류가 상위 분류로 잡힙니다."
+
+    fun noChildren(parentDepth: Int): String = "${childDepth(parentDepth)}가 없습니다"
+
+    fun childCounts(
+        middle: Int,
+        leaf: Int,
+    ): String = "${depth(2)} ${Format.number(middle.toLong())} · ${depth(3)} ${Format.number(leaf.toLong())}"
+
+    fun addChildTo(
+        name: String,
+        parentDepth: Int,
+    ): String = "\"$name\"에 ${childDepth(parentDepth)} 만들기"
+
+    fun actionOn(
+        name: String,
+        action: String,
+    ): String = "\"$name\" $action"
+
     val categoryNameRule: String = "분류 이름을 1~${CommerceRules.CATEGORY_NAME_MAX_LENGTH}자로 입력해 주세요"
 
     val trackingNoRule: String =

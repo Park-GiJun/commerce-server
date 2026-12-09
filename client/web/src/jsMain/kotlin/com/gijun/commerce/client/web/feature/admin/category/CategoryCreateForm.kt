@@ -107,6 +107,6 @@ fun CategoryCreateForm(
         }
         FormError(failure)
         Button("${AdminText.childDepth(parent?.depth)} 만들기", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
-        PanelHint("표의 \"중분류 만들기\" · \"소분류 만들기\"를 누르면 그 분류가 상위 분류로 잡힙니다.")
+        PanelHint(AdminText.CATEGORY_PICK_HINT)
     }
 }

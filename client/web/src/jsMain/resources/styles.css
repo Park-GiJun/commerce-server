@@ -145,7 +145,24 @@ a { color: inherit; text-decoration: none; }
   font-weight: var(--ds-font-weight-semibold);
 }
 
-ds-grid.is-clickable tbody tr { cursor: pointer; }
+ds-grid[data-density] {
+  --ds-grid-radius: var(--ds-card-radius);
+  --ds-grid-border: var(--ds-card-border);
+  --ds-grid-bg: var(--ds-card-bg);
+  --ds-grid-row-height: var(--ds-density-control-lg);
+  --ds-grid-header-height: var(--ds-density-control-lg);
+  --ds-grid-header-bg: var(--ds-card-bg);
+  --ds-grid-header-text: var(--ds-color-text-secondary);
+  --ds-grid-header-weight: var(--ds-font-weight-medium);
+  --ds-grid-font-size: var(--ds-font-size-label);
+  --ds-grid-line-height: var(--ds-font-line-height-label);
+  --ds-grid-cell-padding-x: var(--ds-space-12);
+  --ds-grid-sticky-shadow: none;
+}
+ds-grid .ds-grid-hcell, ds-grid .ds-grid-cell, ds-grid .ds-grid-row > .ds-grid-check { border-right: 0; }
+ds-grid .ds-grid-hcell { font-size: var(--ds-font-size-caption); }
+ds-grid .ds-grid-body .ds-grid-row:last-child > :is(.ds-grid-cell, .ds-grid-check) { border-bottom-color: transparent; }
+ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
 
 .state {
   display: flex;
@@ -809,14 +826,59 @@ ds-grid.is-clickable tbody tr { cursor: pointer; }
 .file-input { width: 100%; min-width: 0; color: var(--ds-color-text-secondary); font-size: var(--ds-font-size-label); }
 .image-preview { display: flex; align-items: center; gap: var(--ds-space-12); }
 .image-preview-thumb { flex: none; width: var(--ds-space-64); border-radius: var(--ds-radius-sm); }
-.grid-thumb { display: block; width: var(--ds-density-control-sm); height: var(--ds-density-control-sm); object-fit: cover; border-radius: var(--ds-radius-sm); }
-.tree-name[data-depth="2"] { padding-left: var(--ds-space-16); }
-.tree-name[data-depth="3"] { padding-left: var(--ds-space-32); }
-.tree-name[data-depth="1"] { font-weight: var(--ds-font-weight-semibold); }
+.grid-thumb { display: inline-block; vertical-align: middle; width: var(--ds-density-control-sm); height: var(--ds-density-control-sm); object-fit: cover; border-radius: var(--ds-radius-sm); }
+.tree-list { display: flex; flex-direction: column; gap: var(--ds-space-12); min-width: 0; }
+.tree-group { gap: var(--ds-space-4); padding: var(--ds-space-8); }
+.tree-branch { display: flex; flex-direction: column; min-width: 0; }
+.tree-group > .tree-branch { padding-top: var(--ds-space-4); border-top: var(--ds-border-width) solid var(--ds-color-border-subtle); }
+.tree-branch .tree-branch {
+  margin-left: var(--ds-space-20);
+  padding-left: var(--ds-space-8);
+  border-left: var(--ds-border-width) solid var(--ds-color-border-subtle);
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-8);
+  min-width: 0;
+  min-height: var(--ds-density-control-lg);
+  padding: 0 var(--ds-space-4) 0 var(--ds-space-12);
+  border-radius: var(--ds-radius-control);
+}
+.tree-row:hover, .tree-row:focus-within { background: var(--ds-color-bg-hover); }
+.tree-row.is-picked { background: var(--ds-color-bg-selected); }
+.tree-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--ds-font-size-label);
+  line-height: var(--ds-font-line-height-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-row[data-depth="1"] .tree-name {
+  font-size: var(--ds-font-size-body-lg);
+  line-height: var(--ds-font-line-height-body-lg);
+  font-weight: var(--ds-font-weight-semibold);
+}
+.tree-row[data-depth="2"] .tree-name { font-weight: var(--ds-font-weight-medium); }
+.tree-row.is-inactive .tree-name { color: var(--ds-color-text-tertiary); }
+.tree-id, .tree-count {
+  flex: none;
+  color: var(--ds-color-text-tertiary);
+  font-size: var(--ds-font-size-caption);
+  line-height: var(--ds-font-line-height-caption);
+}
+.tree-id { font-family: var(--ds-font-family-mono); }
+.tree-actions { display: flex; flex: none; align-items: center; gap: var(--ds-space-2); margin-left: auto; }
+.tree-none { padding: var(--ds-space-8) var(--ds-space-12); color: var(--ds-color-text-secondary); }
 
 @media (max-width: 1024px) {
   .admin-layout { grid-template-columns: minmax(0, 1fr); }
   .admin-panel { position: static; order: -1; }
+}
+@media (max-width: 768px) {
+  .tree-count { display: none; }
+  .tree-branch .tree-branch { margin-left: var(--ds-space-12); padding-left: var(--ds-space-4); }
 }
 
 .display-area { display: flex; flex-direction: column; gap: var(--ds-space-12); min-width: 0; }

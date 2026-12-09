@@ -47,7 +47,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/checkout` | 주문서 | 필요 | 배송지(받는 사람 1~50자 · 연락처 숫자와 하이픈 9~13자 · 주소 1~200자), 주문 상품, 결제 금액. 내면 주문 상세로 간다 |
 | `/orders` | 주문 내역 | 필요 | 최근 주문부터 20건씩 "더 보기", 상태 필터(`?status=`) |
 | `/orders/{orderId}` | 주문 상세 | 필요 | 진행 단계, 상태 안내, 결제 시한과 남은 시간, 카드 결제(거절 뒤 다시), 결제 전 취소, 배송 조회, 결제 내역. 거절된 주문의 모자란 상품, 취소 · 만료 뒤에 승인된 결제의 안내 |
-| `/admin` · `/admin/categories` | 관리자 · 분류 | 관리자 | 분류 나무의 표. 대 · 중 · 소분류 만들기, 이름 변경, 비활성화 |
+| `/admin` · `/admin/categories` | 관리자 · 분류 | 관리자 | 분류의 나무 목록(대분류마다 묶음 하나, 그 안에 중 · 소분류). 대 · 중 · 소분류 만들기, 이름 변경, 비활성화. 비활성 분류도 보인다 |
 | `/admin/products` | 관리자 · 상품 | 관리자 | 공개 전을 포함한 상품 표(`?status=`, 20건씩 "더 보기"). 등록(대표 이미지 파일 올리기 또는 주소), 공개 |
 | `/admin/inventory` | 관리자 · 재고 | 관리자 | 공개한 상품의 가용 · 예약 재고 표. 입고 |
 | `/admin/shipments` | 관리자 · 배송 | 관리자 | 모든 회원의 배송 표(`?status=`). 출고(송장 번호), 배송 완료 |
@@ -98,7 +98,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
 | `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderCard` · `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` · `OrderStatusBadge` |
 | `feature/auth` | `LoginPage` | - |
-| `feature/admin` | `AdminPage` | `AdminLayout` · `PanelHint`. 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
+| `feature/admin` | `AdminPage` | `AdminLayout` · `PanelHint`. 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `category`만 표 대신 나무 목록(`CategoryTreeList` · `CategoryRow`, 행의 동작을 묶은 `CategoryActions`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
 
 정적 자원은 `web/src/jsMain/resources`에 있다.
 
@@ -111,7 +111,9 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 ## 디자인
 
 - 구매자 화면의 구성은 지마켓을 참고했다: 상단 바의 검색창, 그 아래 분류 줄과 "전체 분류" 패널, 옆 메뉴로 좁히는 카드 목록, 상세의 구매 상자, 장바구니의 금액 요약, 장바구니 → 주문서 → 주문 상세(결제) → 주문 내역으로 이어지는 순서. 로고 · 브랜드 색 · 이미지 · 문구는 가져오지 않고 색 · 글꼴 · 부품은 디자인 시스템 것을 쓴다 (ADR-0011).
-- 관리자 화면은 표(`<ds-grid>`) 중심이다. 왼쪽이 표, 오른쪽이 폼 패널이고 표의 "할 일" 열의 버튼으로 행을 고른다. 되돌릴 수 없는 일은 확인 창을 거친다 ([M4-05](../docs/plan/M4/05-admin.md)).
+- 관리자 화면은 왼쪽이 목록, 오른쪽이 폼 패널이다. 목록의 버튼으로 행을 고르고, 되돌릴 수 없는 일은 확인 창을 거친다 ([M4-05](../docs/plan/M4/05-admin.md)). 목록은 표(`<ds-grid>`)이고, 위계가 있는 분류만 나무 목록이다 (ADR-0011).
+  - **표**는 옆의 카드와 같은 표면이다. `styles.css`가 `<ds-grid>`의 컴포넌트 토큰을 다른 토큰으로 가리킨다: 반경 · 테두리 · 바탕은 카드 것(`--ds-card-*`), 행 · 머리줄 높이는 `--ds-density-control-lg`(compact에서 36px), 글자는 `--ds-font-size-label`, 머리줄은 띠 없이 `--ds-color-text-secondary`의 작은 글자, 칸 좌우 여백은 `--ds-space-12`. 세로선과 머리줄 글자 크기는 토큰이 없어 `.ds-grid-hcell` · `.ds-grid-cell` · `.ds-grid-check`를 덮어쓴다. 무엇을 덮었는지는 [디자인 시스템 피드백 기록](../docs/design-system-feedback.md)의 G-1에 있다.
+  - **분류의 나무 목록**은 대분류마다 카드 하나이고 그 안에 중분류, 그 아래에 소분류를 세로선과 함께 들여 놓는다. 행은 이름 · 분류 ID(mono, 옅은 글자) · 행의 동작이다. 대분류 행은 아래 분류의 수를 적는다. 상태는 비활성일 때만 배지로 표시하고 비활성 분류에는 동작이 없다. 동작은 조용한(ghost) 버튼이다: "+ 중분류" · "+ 소분류", 이름 변경(연필), 비활성화(금지 표시). 아이콘 버튼은 `aria-label`에 분류 이름을 넣고 hover · 초점에서 툴팁(`.ds-tooltip`)으로 동작 이름을 보인다. 위험을 뜻하는 색은 비활성화 확인 창에만 있다. 폼이 가리키는 행(만들 분류의 상위 분류, 이름을 바꾸는 분류)은 바탕색으로 표시한다.
 - 기본 테마는 light다. 시스템 설정을 따르지 않는다. 상단 바의 버튼으로 바꾸면 그 선택을 남긴다. `index.html`의 스크립트가 첫 그리기 전에 남긴 테마를 맞춘다.
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`shell/Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.
 - 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이다. 768px 이하에서는 메뉴를 접고 상단 바의 버튼으로 펴며, 검색창은 상단 바의 둘째 줄로 내려간다.

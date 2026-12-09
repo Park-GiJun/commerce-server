@@ -16,6 +16,7 @@
 | [0012](0012-display-service.md) | 전시는 여덟 번째 서비스 display가 갖고, 순위는 결제된 주문 이벤트를 PostgreSQL 버킷 표에 집계해 만든다 | 경계 · 전시 | Accepted |
 | [0013](0013-product-image-upload-object-storage.md) | 상품 이미지는 catalog가 multipart로 받아 S3 호환 오브젝트 저장소(Garage)에 넣고, 공개 주소 `/images/**`로 내보낸다 | 저장소 · 업로드 | Accepted |
 | [0014](0014-image-build-on-build-server.md) | jar는 이미지 빌드 안에서 만들고, 이미지는 buildx 빌더가 주어지면 빌드 서버에서 빌드한다 | 배포 · 빌드 | Accepted |
+| [0015](0015-shared-api-contract-source.md) | 공개 API 계약은 `libs/api`의 순수 Kotlin 소스 한 벌이고, 서버 빌드와 클라이언트 빌드가 같은 소스를 각자 컴파일한다 | 계약 · 빌드 | Proposed |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
 

@@ -1,7 +1,7 @@
 package com.gijun.commerce.client.core.text
 
 object ShopText {
-    const val NAME = "모의 PC 상점"
+    const val NAME = "Takt"
     const val TAGLINE = "컴퓨터 주변기기와 PC 부품을 한곳에서 고릅니다"
     const val ALL_PRODUCTS = "전체 상품"
     const val SEARCH_LABEL = "상품명 검색"
@@ -16,7 +16,7 @@ object ShopText {
     const val EMPTY_CHECKOUT_BODY = "장바구니에 주변기기나 부품을 담은 뒤 주문해 주세요."
     const val EMPTY_ORDERS_TITLE = "주문 내역이 없습니다"
     const val EMPTY_ORDERS_BODY = "주변기기나 부품을 골라 장바구니에 담고 주문해 보세요."
-    const val DEMO_NOTE = "컴퓨터 주변기기 · 부품을 파는 모의 가게입니다. 더미 백엔드로 동작하고 데이터는 이 브라우저에만 남습니다."
+    const val FOOT_NOTE = "Takt는 포트폴리오로 만든 가게입니다. 실제 결제와 배송은 이루어지지 않습니다."
 
     fun pageTitle(page: String): String = "$page · $NAME"
 

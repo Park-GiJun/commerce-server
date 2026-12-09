@@ -1,6 +1,6 @@
 # commerce-client
 
-모의 커머스 콘솔. 가게는 컴퓨터 주변기기 · 부품 전문점 "모의 PC 상점"이다. Kotlin Multiplatform이고 루트 Gradle 빌드와 따로 도는 독립 빌드다 ([ADR-0011](../docs/adr/0011-console-client-kmp-compose-html.md)). 계획과 진행 상황은 [M4](../docs/plan/M4-console.md)다.
+모의 커머스 콘솔. 가게는 컴퓨터 주변기기 · 부품 전문점 "Takt"(탁트)다. Kotlin Multiplatform이고 루트 Gradle 빌드와 따로 도는 독립 빌드다 ([ADR-0011](../docs/adr/0011-console-client-kmp-compose-html.md)). 계획과 진행 상황은 [M4](../docs/plan/M4-console.md)다.
 앱은 웹 콘솔(`web`) 하나이고 기본은 백엔드에 붙지 않는다 (gateway 모드는 아래 "실행"). 더미 백엔드(`DemoCommerceApi`)가 시드 데이터 위에서 F001 §2의 판매 규칙을 지키며 돈다. 구매자 화면(분류 · 상품 목록 · 상세 · 장바구니 · 주문서 · 결제 · 주문 내역 · 배송 조회)이 더미 위에서 한 바퀴 돈다 ([M4-03](../docs/plan/M4/03-buyer-catalog-cart.md) · [M4-04](../docs/plan/M4/04-order-flow.md)).
 
 ## 실행

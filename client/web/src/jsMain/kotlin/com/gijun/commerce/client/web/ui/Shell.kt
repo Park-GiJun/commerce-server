@@ -14,7 +14,6 @@ import com.gijun.commerce.client.core.nav.ListParams
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.ShopText
-import com.gijun.commerce.client.web.Backend
 import com.gijun.commerce.client.web.CartBadge
 import com.gijun.commerce.client.web.CategoryMenu
 import com.gijun.commerce.client.web.Router
@@ -160,11 +159,9 @@ fun Shell(
         }) {
             Div({ classes("page") }) { content() }
         }
-        if (Backend.DEMO_MODE) {
-            Footer({ classes("shell-foot") }) {
-                P({ classes("shell-note") }) {
-                    Text(ShopText.DEMO_NOTE)
-                }
+        Footer({ classes("shell-foot") }) {
+            P({ classes("shell-note") }) {
+                Text(ShopText.FOOT_NOTE)
             }
         }
     }

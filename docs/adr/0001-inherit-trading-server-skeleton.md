@@ -8,8 +8,9 @@
 - 골격과 배선을 처음부터 다시 만드는 구간이 가장 길고 배우는 것이 적다. 이 저장소에서 배우려는 것은 커머스 도메인의 사가 · 재고 정합성이다.
 
 ## 결정
-- **스택은 trading-server와 같다**: Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud 2025.1(Gateway · Eureka · Config Server) · Exposed DSL(R2DBC) · PostgreSQL · `spring-kafka` · Micrometer Tracing(OTel). OpenFeign · Reactor Kafka · JDBC는 쓰지 않는다.
-- **골격을 그대로 가져와 이름만 바꾼다**: `build-logic`(convention plugins `commerce.*`), `gradle/libs.versions.toml`(버전 같음), `libs/{kernel,shared,contracts}`, `platform/{api-gateway,config-server,discovery-server}`, `infra/` 스크립트, `./dev`.
+- **스택의 구성은 trading-server와 같다**: Kotlin · JDK 25 · Spring Boot(WebFlux + 코루틴) · Spring Cloud(Gateway · Eureka · Config Server) · Exposed DSL(R2DBC) · PostgreSQL · `spring-kafka` · Micrometer Tracing(OTel). OpenFeign · Reactor Kafka · JDBC는 쓰지 않는다.
+- **버전은 이 저장소가 따로 올린다**: Kotlin 2.4 · Spring Boot 4.2 · Spring Cloud 2026.0. 승계하는 것은 골격과 컨벤션이고, 버전을 trading-server와 맞춰 두지 않는다. 값의 정본은 `gradle/libs.versions.toml`이다. Kotlin · 코루틴 · Jackson은 Spring Boot BOM이 관리하는 값을 따르고, Spring Cloud는 start.spring.io 호환표에서 그 Boot와 맞는 트레인을 쓴다.
+- **골격을 그대로 가져와 이름만 바꾼다**: `build-logic`(convention plugins `commerce.*`), `gradle/libs.versions.toml`, `libs/{kernel,shared,contracts}`, `platform/{api-gateway,config-server,discovery-server}`, `infra/` 스크립트, `./dev`.
 - **이름**: 패키지 루트 `com.gijun.commerce`, 포트 대역 196xx, DB `commerce_*`, 앱 롤 `commerce_app`, 설정 접두사 `commerce.*`, 로컬 dev Postgres `25432` · Kafka `29092`(trading-server의 로컬 인프라와 함께 띄울 수 있게).
 - **도메인은 가져오지 않는다**: 거래 도메인의 페이로드 · 값 타입 · `EventIds`는 뺐다. `CommerceTopics`에는 F001 §7의 토픽만 둔다.
 - **가져오지 않은 것**: 배포(`deploy/` · `Dockerfile` · `Jenkinsfile`), 클라이언트(`client/`). 배포는 ADR-0009로 다시 정했고, 콘솔은 M4에서 정한다.
@@ -21,3 +22,4 @@
 ## 결과
 - 골격 구간이 짧고, 두 저장소의 규칙이 같아 리뷰 기준을 그대로 쓴다.
 - `libs/shared`를 두 저장소가 따로 가진다. 한쪽에서 고친 공통 코드는 다른 쪽에 손으로 옮긴다.
+- 두 저장소의 버전이 다를 수 있다. trading-server의 공통 코드를 옮길 때는 이 저장소의 버전에서 컴파일 · 테스트로 확인한다.

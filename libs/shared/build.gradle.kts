@@ -7,7 +7,6 @@ plugins {
 
 dependencies {
     api(platform(libs.spring.boot.dependencies))
-    api(platform(libs.kotlinx.coroutines.bom))
 
     api(project(":libs:kernel"))
     implementation(project(":libs:contracts"))
@@ -37,7 +36,6 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers")
 
     testFixturesApi(platform(libs.spring.boot.dependencies))
-    testFixturesApi(platform(libs.kotlinx.coroutines.bom))
     testFixturesApi(libs.embedded.postgres)
     testFixturesApi(libs.exposed.r2dbc)
     testFixturesApi(libs.kotest.runner.junit5)

@@ -33,7 +33,7 @@
 
 ## 스택
 
-Kotlin 2.3 · JDK 25 · Spring Boot 4.1(WebFlux + 코루틴) · Spring Cloud(Gateway · Eureka · Config Server) · Exposed DSL(R2DBC) · PostgreSQL · Kafka(`spring-kafka`) · Micrometer Tracing(OTel)
+Kotlin 2.4 · JDK 25 · Spring Boot 4.2(WebFlux + 코루틴) · Spring Cloud(Gateway · Eureka · Config Server) · Exposed DSL(R2DBC) · PostgreSQL · Kafka(`spring-kafka`) · Micrometer Tracing(OTel)
 
 골격은 `trading-server`에서 승계했다 ([ADR-0001](docs/adr/0001-inherit-trading-server-skeleton.md)).
 

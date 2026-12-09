@@ -22,7 +22,7 @@
 **골격 · 컨벤션은 저장소 `trading-server`(로컬 `C:\Users\ParkGijun\IdeaProjects\trading-server`)를 승계했다** (ADR-0001, 같은 스택, 같은 헥사고날 구조의 MSA).
 이 파일에 없는 코드 규칙은 trading-server의 CLAUDE.md와 코드를 따르되, **도메인 지식(주식 거래)은 가져오지 않는다.** 되돌리기 어려운 결정은 이 저장소 `docs/adr/`에 다시 적는다.
 
-- Kotlin 2.3 / JDK 25 / Spring Boot 4.1 / Spring Cloud 2025.1 (Gateway · Eureka · Config Server, ADR-0002)
+- Kotlin 2.4 / JDK 25 / Spring Boot 4.2 / Spring Cloud 2026.0 (Gateway · Eureka · Config Server, ADR-0002). 버전은 trading-server와 따로 올린다 (ADR-0001)
 - 웹 계층: **Spring WebFlux**. 코드는 Reactor 체인 대신 **코루틴(`suspend`)** 으로 쓴다
 - 영속성: **Exposed DSL(R2DBC)** + PostgreSQL (DB-per-service)
 - 메시징: **`spring-kafka`** (Reactor Kafka 미사용) · 관측: **Micrometer Tracing(OTel)**
@@ -85,7 +85,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
   - `query { }`: **QueryHandler의 조회 API만** 쓴다. 읽기 replica로 가고 수 ms~ 늦을 수 있다. CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다.
 - Exposed 트랜잭션 재시도는 **1회로 고정**한다.
 - 기동 시 DB 메타데이터를 미리 읽는다. DB가 없으면 부팅이 실패하는 것이 정상이다.
-- Exposed가 요구하는 코루틴 버전이 Boot BOM보다 높다. `build-logic`의 `commerce.spring-service` 플러그인에서 `kotlin-coroutines.version`을 덮어쓴다.
+- 코루틴 버전은 Boot BOM이 관리하는 값을 그대로 쓴다. Exposed가 요구하는 버전(1.11)과 같아 덮어쓰지 않는다. Boot나 Exposed를 올릴 때 둘이 어긋나는지 확인한다.
 - **서비스는 스키마를 올리지 않는다.** 마이그레이션은 `infra/db/<service>/V*.sql`이고 앱 바깥의 Flyway 컨테이너가 `infra/db/migrate.sh`로 `commerce_app` 롤로 적용한다 (ADR-0007). 로컬은 `./dev up`. JDBC 드라이버 · 마이그레이션 라이브러리를 서비스에 넣지 않는다 (`r2dbc-postgresql`만).
 - 표 정의 · 쿼리는 **진짜 PostgreSQL로 테스트한다** (embedded-postgres). 표를 만들면 왕복 테스트 `<Agg>TableTest`를 쓴다.
 - 제약 위반은 메시지를 파싱하지 않고 `ConstraintViolations.nameOf(e)`로 제약 이름을 꺼내 판별한다.

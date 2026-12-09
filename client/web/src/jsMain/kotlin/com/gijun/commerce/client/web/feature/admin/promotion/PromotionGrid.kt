@@ -1,0 +1,32 @@
+package com.gijun.commerce.client.web.feature.admin.promotion
+
+import com.gijun.commerce.client.core.model.AdminPromotion
+import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.web.feature.admin.display.displayPeriod
+import com.gijun.commerce.client.web.feature.admin.display.displayStatusColumns
+import com.gijun.commerce.client.web.ui.GridColumn
+import com.gijun.commerce.client.web.ui.dsObject
+
+private const val WIDTH_PLACEMENT = 84
+
+fun promotionRows(promotions: List<AdminPromotion>): List<Any> =
+    promotions.map { row ->
+        dsObject(
+            "id" to row.promotionId,
+            "placement" to DisplayText.placement(row.placement),
+            "title" to row.title,
+            "linkUrl" to (row.linkUrl ?: AdminText.NO_VALUE),
+            "period" to displayPeriod(row.startsAtMillis, row.endsAtMillis),
+            "displayOrder" to row.displayOrder,
+            "status" to row.status.name,
+            "visible" to row.visible.toString(),
+        )
+    }
+
+fun promotionColumns(): List<GridColumn> =
+    listOf(
+        GridColumn("placement", "자리", width = WIDTH_PLACEMENT),
+        GridColumn("title", "제목"),
+        GridColumn("linkUrl", "연결 주소", sortable = false),
+    ) + displayStatusColumns()

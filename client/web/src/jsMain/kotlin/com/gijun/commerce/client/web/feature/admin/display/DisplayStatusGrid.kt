@@ -1,0 +1,68 @@
+package com.gijun.commerce.client.web.feature.admin.display
+
+import com.gijun.commerce.client.contract.DisplayStatus
+import com.gijun.commerce.client.core.nav.AdminDisplayParams
+import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.core.rule.DisplayVisibility
+import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.web.platform.formatDateTime
+import com.gijun.commerce.client.web.ui.ChipLink
+import com.gijun.commerce.client.web.ui.GridColumn
+import com.gijun.commerce.client.web.ui.PINNED_RIGHT
+import com.gijun.commerce.client.web.ui.actionButtonHtml
+import com.gijun.commerce.client.web.ui.badgeHtml
+
+const val DISPLAY_ACTION_PUBLISH = "publish"
+const val DISPLAY_ACTION_END = "end"
+const val DISPLAY_WIDTH_PERIOD = 250
+const val DISPLAY_WIDTH_ORDER = 64
+const val DISPLAY_WIDTH_STATUS = 72
+const val DISPLAY_WIDTH_VISIBLE = 84
+const val DISPLAY_WIDTH_ACTION = 140
+const val DISPLAY_ORDER_DIGITS = 3
+
+private val DisplayStatus.badge: String
+    get() =
+        when (this) {
+            DisplayStatus.DRAFT -> "ds-badge-warning"
+            DisplayStatus.PUBLISHED -> "ds-badge-success"
+            DisplayStatus.ENDED -> "ds-badge-info"
+        }
+
+fun displayPeriod(
+    startsAtMillis: Long,
+    endsAtMillis: Long,
+): String = formatDateTime(startsAtMillis) + " ~ " + formatDateTime(endsAtMillis)
+
+fun displayActionsHtml(
+    id: String,
+    status: DisplayStatus,
+): String =
+    listOfNotNull(
+        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, "공개").takeIf { DisplayVisibility.canPublish(status) },
+        actionButtonHtml(DISPLAY_ACTION_END, id, DisplayText.endAction(status), danger = true).takeIf { DisplayVisibility.canEnd(status) },
+    ).joinToString("")
+
+fun displayStatusChips(
+    section: AdminSection,
+    current: DisplayStatus?,
+): List<ChipLink> =
+    listOf(ChipLink(AdminText.ALL, AdminDisplayParams().toUrl(section), current == null)) +
+        DisplayStatus.entries.map { ChipLink(DisplayText.status(it), AdminDisplayParams(it).toUrl(section), current == it) }
+
+fun displayStatusColumns(): List<GridColumn> =
+    listOf(
+        GridColumn("period", "기간", width = DISPLAY_WIDTH_PERIOD, sortable = false),
+        GridColumn("displayOrder", "순서", width = DISPLAY_WIDTH_ORDER, numeric = true),
+        GridColumn("status", "상태", width = DISPLAY_WIDTH_STATUS, render = { value, _ ->
+            val status = DisplayStatus.of(value.toString()) ?: DisplayStatus.DRAFT
+            badgeHtml(DisplayText.status(status), status.badge)
+        }),
+        GridColumn("visible", "메인 노출", width = DISPLAY_WIDTH_VISIBLE, sortable = false, render = { value, _ ->
+            if (value.toString() == true.toString()) badgeHtml(DisplayText.VISIBLE, "ds-badge-brand") else DisplayText.HIDDEN
+        }),
+        GridColumn("action", "할 일", width = DISPLAY_WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
+            displayActionsHtml(row.id.toString(), DisplayStatus.of(row.status.toString()) ?: DisplayStatus.ENDED)
+        }),
+    )

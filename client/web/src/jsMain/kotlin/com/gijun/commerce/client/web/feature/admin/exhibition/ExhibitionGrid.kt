@@ -1,0 +1,34 @@
+package com.gijun.commerce.client.web.feature.admin.exhibition
+
+import com.gijun.commerce.client.core.model.AdminExhibition
+import com.gijun.commerce.client.web.feature.admin.display.displayPeriod
+import com.gijun.commerce.client.web.feature.admin.display.displayStatusColumns
+import com.gijun.commerce.client.web.ui.GridColumn
+import com.gijun.commerce.client.web.ui.actionButtonHtml
+import com.gijun.commerce.client.web.ui.dsObject
+
+const val ACTION_SHOW = "show"
+private const val WIDTH_COUNT = 76
+private const val WIDTH_SHOW = 76
+
+fun exhibitionRows(exhibitions: List<AdminExhibition>): List<Any> =
+    exhibitions.map { row ->
+        dsObject(
+            "id" to row.exhibitionId,
+            "title" to row.title,
+            "productCount" to row.productCount,
+            "period" to displayPeriod(row.startsAtMillis, row.endsAtMillis),
+            "displayOrder" to row.displayOrder,
+            "status" to row.status.name,
+            "visible" to row.visible.toString(),
+        )
+    }
+
+fun exhibitionColumns(): List<GridColumn> =
+    listOf(
+        GridColumn("title", "제목"),
+        GridColumn("productCount", "상품 수", width = WIDTH_COUNT, numeric = true),
+        GridColumn("show", "상품", width = WIDTH_SHOW, sortable = false, render = { _, row ->
+            actionButtonHtml(ACTION_SHOW, row.id.toString(), "보기")
+        }),
+    ) + displayStatusColumns()

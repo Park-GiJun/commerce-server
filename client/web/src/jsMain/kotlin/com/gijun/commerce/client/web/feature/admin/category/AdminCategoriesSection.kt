@@ -1,0 +1,91 @@
+package com.gijun.commerce.client.web.feature.admin.category
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.model.Category
+import com.gijun.commerce.client.core.model.CategoryTree
+import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.web.app.Backend
+import com.gijun.commerce.client.web.app.CategoryMenu
+import com.gijun.commerce.client.web.feature.admin.AdminLayout
+import com.gijun.commerce.client.web.ui.DsGrid
+import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.Tone
+import com.gijun.commerce.client.web.ui.attempt
+import com.gijun.commerce.client.web.ui.confirm
+import com.gijun.commerce.client.web.ui.focusSoon
+import com.gijun.commerce.client.web.ui.toast
+
+@Composable
+fun AdminCategoriesSection() {
+    var tree by remember { mutableStateOf<Load<List<Category>>>(Load.Loading) }
+    var parentId by remember { mutableStateOf("") }
+    var renaming by remember { mutableStateOf<Category?>(null) }
+    val scope = rememberCoroutineScope()
+
+    suspend fun reload() {
+        val loaded = Load.of { Backend.api.adminCategories() }
+        if (loaded is Load.Ready || tree !is Load.Ready) tree = loaded
+        CategoryMenu.refresh()
+    }
+    LaunchedEffect(Unit) { reload() }
+
+    LoadView(tree, "분류를 불러오는 중") { loaded ->
+        val flat = remember(loaded) { CategoryTree.flatten(loaded) }
+        val rows = remember(loaded) { categoryRows(loaded, flat) }
+        val columns = remember { categoryColumns() }
+        val target = renaming?.let { old -> flat.firstOrNull { it.categoryId == old.categoryId } }
+        AdminLayout(
+            panelTitle = if (target != null) "분류 이름 변경" else "분류 만들기",
+            panel = {
+                if (target != null) {
+                    CategoryRenameForm(target, onDone = {
+                        renaming = null
+                        scope.attempt { reload() }
+                    })
+                } else {
+                    CategoryCreateForm(flat, parentId, { parentId = it }) { scope.attempt { reload() } }
+                }
+            },
+        ) {
+            DsGrid(columns, rows, "categoryId", "분류가 없습니다", label = "분류 목록") { action, categoryId ->
+                val category = flat.firstOrNull { it.categoryId == categoryId } ?: return@DsGrid
+                when (action) {
+                    ACTION_CHILD -> {
+                        renaming = null
+                        parentId = categoryId
+                        scope.focusSoon(NAME_ID)
+                    }
+                    ACTION_RENAME -> {
+                        renaming = category
+                        scope.focusSoon(RENAME_ID)
+                    }
+                    ACTION_DEACTIVATE ->
+                        scope.attempt {
+                            val agreed =
+                                confirm(
+                                    title = "분류 비활성화",
+                                    message = "\"${category.name}\"을(를) 비활성화할까요? ${AdminText.CATEGORY_DEACTIVATE_WARNING}",
+                                    confirmText = "비활성화",
+                                    cancelText = "돌아가기",
+                                    tone = Tone.Danger,
+                                )
+                            if (agreed) {
+                                val changed = Backend.api.deactivateCategory(categoryId)
+                                if (renaming?.categoryId == categoryId) renaming = null
+                                if (parentId == categoryId) parentId = ""
+                                reload()
+                                toast(AdminText.deactivated(changed.name), Tone.Success)
+                            }
+                        }
+                }
+            }
+        }
+    }
+}

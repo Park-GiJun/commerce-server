@@ -1,0 +1,60 @@
+package com.gijun.commerce.client.web.feature.admin.shipment
+
+import com.gijun.commerce.client.contract.ShipmentStatus
+import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.rule.ShipmentRules
+import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShipmentText
+import com.gijun.commerce.client.web.feature.common.badgeClass
+import com.gijun.commerce.client.web.platform.formatDateTime
+import com.gijun.commerce.client.web.ui.GridColumn
+import com.gijun.commerce.client.web.ui.PINNED_RIGHT
+import com.gijun.commerce.client.web.ui.actionButtonHtml
+import com.gijun.commerce.client.web.ui.badgeHtml
+import com.gijun.commerce.client.web.ui.dsObject
+
+const val ACTION_SHIP = "ship"
+const val ACTION_DELIVER = "deliver"
+private const val WIDTH_TIME = 132
+private const val WIDTH_ORDER = 290
+private const val WIDTH_NAME = 100
+private const val WIDTH_PHONE = 120
+private const val WIDTH_STATUS = 100
+private const val WIDTH_TRACKING = 130
+private const val WIDTH_ACTION = 96
+
+fun shipmentRows(shipments: List<Shipment>): List<Any> =
+    shipments.map { shipment ->
+        dsObject(
+            "shipmentId" to shipment.shipmentId,
+            "createdAt" to formatDateTime(shipment.createdAtMillis),
+            "orderId" to shipment.orderId,
+            "recipientName" to shipment.shippingAddress.recipientName,
+            "recipientPhone" to shipment.shippingAddress.recipientPhone,
+            "address" to shipment.shippingAddress.address,
+            "status" to shipment.status.name,
+            "trackingNo" to (shipment.trackingNo ?: AdminText.NO_VALUE),
+        )
+    }
+
+fun shipmentColumns(): List<GridColumn> =
+    listOf(
+        GridColumn("createdAt", "배송 생성", width = WIDTH_TIME),
+        GridColumn("orderId", "주문 번호", width = WIDTH_ORDER),
+        GridColumn("recipientName", "받는 사람", width = WIDTH_NAME),
+        GridColumn("recipientPhone", "연락처", width = WIDTH_PHONE),
+        GridColumn("address", "주소"),
+        GridColumn("status", "상태", width = WIDTH_STATUS, render = { value, _ ->
+            val status = ShipmentStatus.of(value.toString()) ?: ShipmentStatus.READY
+            badgeHtml(ShipmentText.status(status), status.badgeClass)
+        }),
+        GridColumn("trackingNo", "송장 번호", width = WIDTH_TRACKING),
+        GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
+            val status = ShipmentStatus.of(row.status.toString()) ?: ShipmentStatus.DELIVERED
+            when {
+                ShipmentRules.canShip(status) -> actionButtonHtml(ACTION_SHIP, row.shipmentId.toString(), "출고")
+                ShipmentRules.canDeliver(status) -> actionButtonHtml(ACTION_DELIVER, row.shipmentId.toString(), "배송 완료")
+                else -> ""
+            }
+        }),
+    )

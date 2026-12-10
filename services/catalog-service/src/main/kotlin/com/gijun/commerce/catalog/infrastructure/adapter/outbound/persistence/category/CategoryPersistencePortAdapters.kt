@@ -3,8 +3,8 @@ package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.c
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryCommandPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicatedException
 import com.gijun.commerce.catalog.domain.category.model.CategoryModel
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryNameDuplicatedException
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.infrastructure.persistence.ConstraintViolations
 import kotlinx.coroutines.flow.map
@@ -22,6 +22,7 @@ import org.jetbrains.exposed.v1.r2dbc.ExposedR2dbcException
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.r2dbc.update
 import org.springframework.stereotype.Component
 
 @Component
@@ -58,9 +59,42 @@ class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
             .map(CategoryTable::toModel)
             .singleOrNull()
 
+    override suspend fun findByIdForUpdate(categoryId: CategoryId): CategoryModel? =
+        CategoryTable
+            .selectAll()
+            .where { CategoryTable.categoryId eq categoryId.value }
+            .forUpdate()
+            .map(CategoryTable::toModel)
+            .singleOrNull()
+
+    override suspend fun existsActiveChild(categoryId: CategoryId): Boolean =
+        CategoryTable
+            .select(CategoryTable.categoryId)
+            .where { (CategoryTable.parentId eq categoryId.value) and (CategoryTable.status eq CategoryStatus.ACTIVE) }
+            .limit(1)
+            .toList()
+            .isNotEmpty()
+
     override suspend fun insert(category: CategoryModel) {
+        rejectingDuplicatedName(category) { CategoryTable.insert { assign(it, category) } }
+    }
+
+    override suspend fun update(category: CategoryModel) {
+        rejectingDuplicatedName(category) {
+            CategoryTable.update({ CategoryTable.categoryId eq category.categoryId.value }) {
+                it[name] = category.name.value
+                it[status] = category.status
+                it[deactivatedAt] = category.deactivatedAt
+            }
+        }
+    }
+
+    private suspend fun rejectingDuplicatedName(
+        category: CategoryModel,
+        block: suspend () -> Unit,
+    ) {
         try {
-            CategoryTable.insert { assign(it, category) }
+            block()
         } catch (e: ExposedR2dbcException) {
             if (ConstraintViolations.nameOf(e) in nameConstraints) throw CategoryNameDuplicatedException(category.name.value, e)
             throw e

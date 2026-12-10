@@ -9,6 +9,7 @@ enum class CatalogErrorCode : ErrorCode {
     CATEGORY_INACTIVE,
     CATEGORY_DEPTH_EXCEEDED,
     CATEGORY_NAME_DUPLICATED,
+    CATEGORY_HAS_ACTIVE_CHILDREN,
     ;
 
     override val code: String get() = name

@@ -6,15 +6,15 @@ import com.gijun.commerce.catalog.application.dto.result.ProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductResult
 import com.gijun.commerce.catalog.application.port.inbound.GetProductUseCase
 import com.gijun.commerce.catalog.application.port.inbound.SearchProductsUseCase
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
+import com.gijun.commerce.catalog.domain.product.exception.ProductNotFoundException
 import com.gijun.commerce.catalog.domain.product.service.ProductCursorCodec
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryNotFoundException
-import com.gijun.commerce.catalog.shared.domain.exception.ProductNotFoundException
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money

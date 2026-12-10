@@ -8,5 +8,11 @@ interface CategoryCommandPersistencePort {
 
     suspend fun findByIdForShare(categoryId: CategoryId): CategoryModel?
 
+    suspend fun findByIdForUpdate(categoryId: CategoryId): CategoryModel?
+
+    suspend fun existsActiveChild(categoryId: CategoryId): Boolean
+
     suspend fun insert(category: CategoryModel)
+
+    suspend fun update(category: CategoryModel)
 }

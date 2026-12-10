@@ -1,6 +1,7 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category
 
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicatedException
 import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_AT
@@ -9,7 +10,6 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.active
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryNameDuplicatedException
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
@@ -140,6 +140,56 @@ class CategoryPersistencePortAdaptersTest :
                 val sameId = CategoryModel.create(CategoryId(TOP), null, CategoryName("가전"), CREATED_AT)
 
                 db.violationOf { commandAdapter.insert(sameId) } shouldBe "pk_category"
+            }
+        }
+
+        test("고치려고 잠그며 읽을 때도 비활성 분류를 읽고, 없는 분류는 null 이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.deactivate(LEAF)
+
+                db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(LEAF)) }?.status shouldBe CategoryStatus.INACTIVE
+                db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(MIDDLE)) }?.name shouldBe CategoryName("식기")
+                db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId("C9999")) } shouldBe null
+            }
+        }
+
+        test("아래에 활성 분류가 있는지는 바로 아래의 활성 분류만 본다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.transactions.read { commandAdapter.existsActiveChild(CategoryId(MIDDLE)) } shouldBe true
+                db.transactions.read { commandAdapter.existsActiveChild(CategoryId(LEAF)) } shouldBe false
+
+                db.deactivate(LEAF)
+
+                db.transactions.read { commandAdapter.existsActiveChild(CategoryId(MIDDLE)) } shouldBe false
+                db.transactions.read { commandAdapter.existsActiveChild(CategoryId(TOP)) } shouldBe true
+            }
+        }
+
+        test("고친 분류를 읽으면 이름 · 상태 · 비활성 시각이 모델대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val leaf = db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(LEAF)) }!!
+                val changed = leaf.rename(CategoryName("찻잔")).deactivate(false, CREATED_AT.plusSeconds(30))
+
+                db.transactions.write { commandAdapter.update(changed) }
+
+                db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(LEAF)) } shouldBe changed
+            }
+        }
+
+        test("고친 이름이 같은 상위 분류 아래의 다른 분류와 겹치면 CategoryNameDuplicatedException 이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val middle = db.transactions.read { adapter.findActiveById(CategoryId(MIDDLE)) }
+                val plate = CategoryModel.create(CategoryId("C0004"), middle, CategoryName("접시"), CREATED_AT)
+                db.transactions.write { commandAdapter.insert(plate) }
+
+                shouldThrow<CategoryNameDuplicatedException> {
+                    db.transactions.write { commandAdapter.update(plate.rename(CategoryName("머그컵"))) }
+                }
             }
         }
     })

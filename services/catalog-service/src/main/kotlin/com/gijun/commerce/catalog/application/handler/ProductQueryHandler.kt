@@ -9,8 +9,8 @@ import com.gijun.commerce.catalog.application.port.inbound.SearchProductsUseCase
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryNotFoundException
-import com.gijun.commerce.catalog.shared.domain.exception.ProductNotFoundException
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
+import com.gijun.commerce.catalog.domain.product.exception.ProductNotFoundException
 import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import org.springframework.stereotype.Service
 

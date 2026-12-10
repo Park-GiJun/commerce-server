@@ -7,3 +7,12 @@ data class CreateCategoryCommand(
     val parentId: CategoryId?,
     val name: CategoryName,
 )
+
+data class RenameCategoryCommand(
+    val categoryId: CategoryId,
+    val newName: CategoryName,
+)
+
+data class DeactivateCategoryCommand(
+    val categoryId: CategoryId,
+)

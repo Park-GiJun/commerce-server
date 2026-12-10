@@ -1,7 +1,14 @@
 package com.gijun.commerce.catalog.application.handler
 
 import com.gijun.commerce.catalog.application.dto.command.CreateCategoryCommand
+import com.gijun.commerce.catalog.application.dto.command.DeactivateCategoryCommand
+import com.gijun.commerce.catalog.application.dto.command.RenameCategoryCommand
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
+import com.gijun.commerce.catalog.domain.category.exception.CategoryDepthExceededException
+import com.gijun.commerce.catalog.domain.category.exception.CategoryHasActiveChildrenException
+import com.gijun.commerce.catalog.domain.category.exception.CategoryInactiveException
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicatedException
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryCommandPersistenceAdapter
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_AT
@@ -10,10 +17,6 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryTable
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryDepthExceededException
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryInactiveException
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryNameDuplicatedException
-import com.gijun.commerce.catalog.shared.domain.exception.CategoryNotFoundException
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
@@ -38,6 +41,11 @@ class CategoryCommandHandlerTest :
             parentId: String?,
             name: String,
         ) = CreateCategoryCommand(parentId?.let(::CategoryId), CategoryName(name))
+
+        fun rename(
+            categoryId: String,
+            name: String,
+        ) = RenameCategoryCommand(CategoryId(categoryId), CategoryName(name))
 
         suspend fun TestDatabase.find(categoryId: CategoryId): ResultRow =
             transactions.read { CategoryTable.selectAll().where { CategoryTable.categoryId eq categoryId.value }.single() }
@@ -152,6 +160,123 @@ class CategoryCommandHandlerTest :
 
                 db.find(created)[CategoryTable.parentId] shouldBe other.value
                 db.count() shouldBe 5
+            }
+        }
+
+        test("이름을 바꾸면 이름만 바뀌고 나머지 칸은 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.handler().renameCategory(rename(LEAF, "찻잔")).categoryId shouldBe CategoryId(LEAF)
+
+                val row = db.find(CategoryId(LEAF))
+                row[CategoryTable.name] shouldBe "찻잔"
+                row[CategoryTable.parentId] shouldBe MIDDLE
+                row[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
+                row[CategoryTable.createdAt] shouldBe CREATED_AT
+                row[CategoryTable.deactivatedAt] shouldBe null
+            }
+        }
+
+        test("없는 분류의 이름을 바꾸려 하면 CategoryNotFoundException 이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                shouldThrow<CategoryNotFoundException> { db.handler().renameCategory(rename("C9999", "찻잔")) }
+            }
+        }
+
+        test("비활성 분류의 이름을 바꾸려 하면 CategoryInactiveException 이고 이름은 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.deactivate(LEAF)
+
+                shouldThrow<CategoryInactiveException> { db.handler().renameCategory(rename(LEAF, "찻잔")) }
+
+                db.find(CategoryId(LEAF))[CategoryTable.name] shouldBe "머그컵"
+            }
+        }
+
+        test("같은 상위 분류 아래의 다른 분류와 이름이 겹치게 바꾸면 CategoryNameDuplicatedException 이고 이름은 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTreeAndSequence()
+                val handler = db.handler()
+                val plate = handler.createCategory(command(MIDDLE, "접시")).categoryId
+
+                shouldThrow<CategoryNameDuplicatedException> { handler.renameCategory(rename(plate.value, "머그컵")) }
+
+                db.find(plate)[CategoryTable.name] shouldBe "접시"
+            }
+        }
+
+        test("지금 이름과 같은 이름으로 바꾸는 것은 된다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.handler().renameCategory(rename(LEAF, "머그컵"))
+
+                db.find(CategoryId(LEAF))[CategoryTable.name] shouldBe "머그컵"
+            }
+        }
+
+        test("아래에 활성 분류가 없으면 비활성화되고 비활성 시각이 남는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                val result = db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF)))
+
+                result.status shouldBe CategoryStatus.INACTIVE
+                val row = db.find(CategoryId(LEAF))
+                row[CategoryTable.status] shouldBe CategoryStatus.INACTIVE
+                row[CategoryTable.deactivatedAt] shouldBe now
+                row[CategoryTable.name] shouldBe "머그컵"
+            }
+        }
+
+        test("아래에 활성 분류가 남아 있으면 CategoryHasActiveChildrenException 이고 상태는 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                shouldThrow<CategoryHasActiveChildrenException> {
+                    db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(MIDDLE)))
+                }
+
+                db.find(CategoryId(MIDDLE))[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
+            }
+        }
+
+        test("아래에서 위로 차례로 비활성화할 수 있다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val handler = db.handler()
+
+                listOf(LEAF, MIDDLE, TOP).forEach { handler.deactivateCategory(DeactivateCategoryCommand(CategoryId(it))) }
+
+                listOf(LEAF, MIDDLE, TOP).forEach { db.find(CategoryId(it))[CategoryTable.status] shouldBe CategoryStatus.INACTIVE }
+            }
+        }
+
+        test("이미 비활성인 분류를 다시 비활성화하면 오류 없이 INACTIVE 이고 비활성 시각은 처음 것 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val first = CREATED_AT.plusSeconds(5)
+                CategoryCommandHandler(db.transactions, CategoryCommandPersistenceAdapter(), Clock.fixed(first, ZoneOffset.UTC))
+                    .deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF)))
+
+                val result = db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF)))
+
+                result.status shouldBe CategoryStatus.INACTIVE
+                db.find(CategoryId(LEAF))[CategoryTable.deactivatedAt] shouldBe first
+            }
+        }
+
+        test("없는 분류를 비활성화하려 하면 CategoryNotFoundException 이다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                shouldThrow<CategoryNotFoundException> {
+                    db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId("C9999")))
+                }
             }
         }
     })

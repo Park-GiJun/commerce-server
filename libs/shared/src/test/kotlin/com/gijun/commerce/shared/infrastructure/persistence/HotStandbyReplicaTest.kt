@@ -4,6 +4,7 @@ import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import com.gijun.commerce.shared.infrastructure.config.CommercePersistenceAutoConfiguration
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.r2dbc.postgresql.api.PostgresqlException
@@ -69,6 +70,7 @@ private fun sqlStateOf(failure: Throwable): String? =
         ?.errorDetails
         ?.code
 
+@DisplayName("hot standby replica")
 class HotStandbyReplicaTest :
     FunSpec({
         val dockerAvailable = runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false)

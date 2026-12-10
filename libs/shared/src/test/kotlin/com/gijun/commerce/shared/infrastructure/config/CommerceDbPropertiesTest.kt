@@ -1,10 +1,12 @@
 package com.gijun.commerce.shared.infrastructure.config
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Duration
 
+@DisplayName("DB 설정")
 class CommerceDbPropertiesTest :
     FunSpec({
         val primary = "r2dbc:postgresql://postgres-primary:5432/commerce_catalog"

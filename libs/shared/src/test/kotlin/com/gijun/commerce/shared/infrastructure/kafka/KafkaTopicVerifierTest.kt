@@ -1,9 +1,11 @@
 package com.gijun.commerce.shared.infrastructure.kafka
 
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 
+@DisplayName("Kafka 토픽 검증")
 class KafkaTopicVerifierTest :
     FunSpec({
         test("파티션 수가 모두 맞으면 문제가 없다") {

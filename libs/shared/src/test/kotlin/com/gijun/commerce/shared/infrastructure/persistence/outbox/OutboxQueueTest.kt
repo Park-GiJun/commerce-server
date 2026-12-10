@@ -2,12 +2,14 @@ package com.gijun.commerce.shared.infrastructure.persistence.outbox
 
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 
+@DisplayName("outbox 큐")
 class OutboxQueueTest :
     FunSpec({
         val outbox = OutboxAppender()

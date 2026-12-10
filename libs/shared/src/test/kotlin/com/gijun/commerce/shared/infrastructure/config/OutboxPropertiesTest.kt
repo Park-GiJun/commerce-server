@@ -1,10 +1,12 @@
 package com.gijun.commerce.shared.infrastructure.config
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Duration
 
+@DisplayName("outbox 설정")
 class OutboxPropertiesTest :
     FunSpec({
         test("ADR-0005 의 값은 받는다") {

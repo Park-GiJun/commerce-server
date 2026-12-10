@@ -5,10 +5,12 @@ import com.gijun.commerce.catalog.application.port.inbound.GetCategoryTreeUseCas
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.web.GlobalExceptionHandler
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.springframework.test.web.reactive.server.WebTestClient
 
+@DisplayName("분류 조회 웹 어댑터")
 class CategoryQueryWebAdapterTest :
     FunSpec({
         var tree = emptyList<CategoryNodeResult>()

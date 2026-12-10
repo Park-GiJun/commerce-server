@@ -1,6 +1,7 @@
 package com.gijun.commerce.shared.infrastructure.config
 
 import com.gijun.commerce.shared.infrastructure.kafka.ContractViolationException
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -20,6 +21,7 @@ import org.springframework.kafka.listener.CommonErrorHandler
 import org.springframework.kafka.listener.ContainerProperties
 import org.springframework.kafka.mock.MockProducerFactory
 
+@DisplayName("Kafka 자동 설정")
 class CommerceKafkaAutoConfigurationTest :
     FunSpec({
         val runner =

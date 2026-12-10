@@ -3,6 +3,7 @@ package com.gijun.commerce.shared.infrastructure.persistence.outbox
 import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Clock
@@ -33,6 +34,7 @@ private class FailingWrites(
     override suspend fun <T> query(block: suspend () -> T): T = delegate.query(block)
 }
 
+@DisplayName("outbox relay")
 class OutboxRelayTest :
     FunSpec({
         val outbox = OutboxAppender()

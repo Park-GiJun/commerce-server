@@ -5,6 +5,7 @@ import com.gijun.commerce.shared.infrastructure.config.CommercePersistenceAutoCo
 import com.gijun.commerce.shared.infrastructure.metrics.ConnectionPoolMeterBinder
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -65,6 +66,7 @@ private suspend fun mark(origin: String) {
     MarkerTable.insert { it[MarkerTable.origin] = origin }
 }
 
+@DisplayName("replica 라우팅")
 class ReplicaRoutingTest :
     FunSpec({
         fun runner(

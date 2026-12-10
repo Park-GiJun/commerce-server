@@ -22,6 +22,7 @@ import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.testing.TestDatabase
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -31,6 +32,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.update
 
+@DisplayName("상품 영속성 어댑터")
 class ProductPersistencePortAdaptersTest :
     FunSpec({
         val adapter = ProductQueryPersistenceAdapter()

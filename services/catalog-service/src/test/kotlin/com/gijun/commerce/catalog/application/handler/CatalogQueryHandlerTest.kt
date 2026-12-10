@@ -23,6 +23,7 @@ import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -67,6 +68,7 @@ private fun product(
     publishedAt = publishedAt,
 )
 
+@DisplayName("카탈로그 조회 핸들러")
 class CatalogQueryHandlerTest :
     FunSpec({
         val transactions = RecordingTransactions()

@@ -1,5 +1,6 @@
 package com.gijun.commerce.shared.infrastructure.kafka
 
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.r2dbc.spi.R2dbcBadGrammarException
@@ -16,6 +17,7 @@ private class SelfCaused : RuntimeException("자기참조") {
     override val cause: Throwable get() = this
 }
 
+@DisplayName("Kafka 레코드 실패 처리")
 class KafkaRecordFailuresTest :
     FunSpec({
         test("DLT 는 원래 토픽 이름 + .DLT 의 같은 파티션이다") {

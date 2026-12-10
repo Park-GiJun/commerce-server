@@ -185,6 +185,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - application에서 Spring 어노테이션은 **핸들러의 `@Service` 하나만** 허용한다.
 - 도메인 모델은 **`<Name>Model`** 접미사. 계약 페이로드는 `<Event>V<N>`.
 - 포매팅은 ktlint(`ktlint_official`). `./gradlew spotlessApply`.
+- **테스트 이름은 한국어다.** 스펙(Kotest `FunSpec`) 클래스에 `@DisplayName("…")`으로 그 스펙이 보는 것의 짧은 명사구를 붙이고(용어는 F001, 예: `CategoryCommandHandlerTest` → "분류 명령 핸들러"), 테스트는 `test("~면 ~다")` 꼴의 문장으로 쓴다. 테스트 출력(테스트별 결과, 실패의 원인 · 스택 · 표준 출력, 모듈별 요약)은 `commerce.testing`이 정한다.
 - **소스(`*.kt`, `*.kts`)에 주석을 쓰지 않는다.** KDoc · `TODO` 포함. 근거는 `docs/`에 적는다.
 
 ## 인증 (gateway)

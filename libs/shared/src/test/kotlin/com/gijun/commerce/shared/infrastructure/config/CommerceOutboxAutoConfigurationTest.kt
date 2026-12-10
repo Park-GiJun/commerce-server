@@ -6,6 +6,7 @@ import com.gijun.commerce.shared.infrastructure.metrics.MeteredOutboxPublisher
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxPublisher
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxRelay
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxRelayRunner
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -30,6 +31,7 @@ private object NoTransactions : TransactionPort {
     override suspend fun <T> query(block: suspend () -> T): T = block()
 }
 
+@DisplayName("outbox 자동 설정")
 class CommerceOutboxAutoConfigurationTest :
     FunSpec({
         val runner =

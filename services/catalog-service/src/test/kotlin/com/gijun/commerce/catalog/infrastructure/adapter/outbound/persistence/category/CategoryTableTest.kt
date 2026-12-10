@@ -8,6 +8,7 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.active
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
 import com.gijun.commerce.shared.testing.TestDatabase
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.single
@@ -23,6 +24,7 @@ private object RawCategoryTable : Table("category") {
     val status = varchar("status", 16)
 }
 
+@DisplayName("분류 표")
 class CategoryTableTest :
     FunSpec({
         val deactivatedAt = CREATED_AT.plusSeconds(3_600)

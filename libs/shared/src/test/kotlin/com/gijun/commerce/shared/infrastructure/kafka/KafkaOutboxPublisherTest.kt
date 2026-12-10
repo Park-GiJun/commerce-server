@@ -4,6 +4,7 @@ import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxId
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxRow
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.throwables.shouldThrowAny
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -16,6 +17,7 @@ import org.apache.kafka.common.serialization.StringSerializer
 import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.mock.MockProducerFactory
 
+@DisplayName("Kafka outbox 발행기")
 class KafkaOutboxPublisherTest :
     FunSpec({
         val row =

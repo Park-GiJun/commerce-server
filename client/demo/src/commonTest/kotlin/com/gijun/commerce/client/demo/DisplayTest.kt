@@ -12,15 +12,11 @@ import com.gijun.commerce.client.demo.DemoFixture.Companion.APPLE
 import com.gijun.commerce.client.demo.DemoFixture.Companion.DRAFT
 import com.gijun.commerce.client.demo.DemoFixture.Companion.MINUTE
 import com.gijun.commerce.client.demo.DemoFixture.Companion.PEAR
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
+import io.kotest.core.spec.IsolationMode
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
-class DisplayTest {
+class DisplayTest : FunSpec() {
     private val demo = DemoFixture()
     private val api = demo.api
 
@@ -50,64 +46,59 @@ class DisplayTest {
     private suspend fun published(request: NewPromotion): String =
         demo.asAdmin { api.publishPromotion(api.createPromotion(request).promotionId).promotionId }
 
-    @Test
-    fun promotionIsVisibleOnlyBetweenPublishAndEnd() =
-        runTest {
+    init {
+        isolationMode = IsolationMode.InstancePerRoot
+
+        test("행사는 공개부터 끝날 때까지만 보인다") {
             val created = demo.asAdmin { api.createPromotion(banner("  키보드 주간  ")) }
-            assertEquals(DisplayStatus.DRAFT, created.status)
-            assertEquals("키보드 주간", created.title)
-            assertFalse(created.visible)
-            assertTrue(api.promotions().banners.isEmpty())
+            created.status shouldBe DisplayStatus.DRAFT
+            created.title shouldBe "키보드 주간"
+            created.visible shouldBe false
+            api.promotions().banners.isEmpty() shouldBe true
 
             val shown = demo.asAdmin { api.publishPromotion(created.promotionId) }
-            assertEquals(DisplayStatus.PUBLISHED, shown.status)
-            assertTrue(shown.visible)
-            assertEquals(demo.now, shown.publishedAtMillis)
-            assertEquals(listOf(created.promotionId), api.promotions().banners.map { it.promotionId })
-            assertNull(api.promotions().strip)
+            shown.status shouldBe DisplayStatus.PUBLISHED
+            shown.visible shouldBe true
+            shown.publishedAtMillis shouldBe demo.now
+            api.promotions().banners.map { it.promotionId } shouldBe listOf(created.promotionId)
+            api.promotions().strip shouldBe null
 
             demo.advance(MINUTE)
             val ended = demo.asAdmin { api.endPromotion(created.promotionId) }
-            assertEquals(DisplayStatus.ENDED, ended.status)
-            assertEquals(demo.now, ended.endedAtMillis)
-            assertTrue(api.promotions().banners.isEmpty())
+            ended.status shouldBe DisplayStatus.ENDED
+            ended.endedAtMillis shouldBe demo.now
+            api.promotions().banners.isEmpty() shouldBe true
 
             demo.advance(MINUTE)
             val again = demo.asAdmin { api.endPromotion(created.promotionId) }
-            assertEquals(ended.endedAtMillis, again.endedAtMillis)
+            again.endedAtMillis shouldBe ended.endedAtMillis
             assertApiError(ApiErrorCode.INVALID_PROMOTION_STATE) { demo.asAdmin { api.publishPromotion(created.promotionId) } }
         }
 
-    @Test
-    fun periodDecidesVisibilityWithoutChangingStatus() =
-        runTest {
+        test("기간은 상태를 바꾸지 않고 보일지를 정한다") {
             val scheduled = published(banner("예약 공개", startsIn = HOUR, lasts = HOUR))
-            assertTrue(api.promotions().banners.isEmpty())
+            api.promotions().banners.isEmpty() shouldBe true
             demo.advance(HOUR)
-            assertEquals(listOf(scheduled), api.promotions().banners.map { it.promotionId })
+            api.promotions().banners.map { it.promotionId } shouldBe listOf(scheduled)
             demo.advance(HOUR - 1)
-            assertEquals(1, api.promotions().banners.size)
+            api.promotions().banners.size shouldBe 1
             demo.advance(1)
-            assertTrue(api.promotions().banners.isEmpty())
+            api.promotions().banners.isEmpty() shouldBe true
             val row = demo.asAdmin { api.adminPromotions().items.single() }
-            assertEquals(DisplayStatus.PUBLISHED, row.status)
-            assertFalse(row.visible)
+            row.status shouldBe DisplayStatus.PUBLISHED
+            row.visible shouldBe false
         }
 
-    @Test
-    fun draftCanBeDiscardedAndPastPeriodCannotBePublished() =
-        runTest {
+        test("DRAFT 는 버릴 수 있고 기간이 지난 것은 공개할 수 없다") {
             val draft = demo.asAdmin { api.createPromotion(banner("버릴 초안")) }
-            assertEquals(DisplayStatus.ENDED, demo.asAdmin { api.endPromotion(draft.promotionId) }.status)
+            demo.asAdmin { api.endPromotion(draft.promotionId) }.status shouldBe DisplayStatus.ENDED
             val late = demo.asAdmin { api.createPromotion(banner("지난 행사", startsIn = -DAY, lasts = HOUR)) }
             assertApiError(ApiErrorCode.DISPLAY_PERIOD_ENDED) { demo.asAdmin { api.publishPromotion(late.promotionId) } }
             assertApiError(ApiErrorCode.PROMOTION_NOT_FOUND) { demo.asAdmin { api.publishPromotion(MISSING_ID) } }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { demo.asAdmin { api.publishPromotion("1") } }
         }
 
-    @Test
-    fun promotionRequestsAreValidated() =
-        runTest {
+        test("행사 요청은 검증된다") {
             val good = banner("배너")
             listOf(
                 good.copy(imageUrl = null),
@@ -119,35 +110,31 @@ class DisplayTest {
                 good.copy(imageUrl = "banner.png"),
             ).forEach { bad -> assertApiError(ApiErrorCode.INVALID_REQUEST) { demo.asAdmin { api.createPromotion(bad) } } }
             val strip = demo.asAdmin { api.createPromotion(banner("띠", placement = PromotionPlacement.STRIP)) }
-            assertNull(strip.imageUrl)
+            strip.imageUrl shouldBe null
             assertStatusError(ApiException.FORBIDDEN) { api.createPromotion(good) }
             assertStatusError(ApiException.FORBIDDEN) { api.adminPromotions() }
             demo.user = null
             assertStatusError(ApiException.UNAUTHORIZED) { api.createPromotion(good) }
-            assertTrue(api.promotions().banners.isEmpty())
+            api.promotions().banners.isEmpty() shouldBe true
         }
 
-    @Test
-    fun publicListsFollowDisplayOrderAndLimits() =
-        runTest {
+        test("공개 목록은 전시 순서와 개수 한도를 따른다") {
             val late = published(banner("순서 5 늦게 시작", startsIn = -MINUTE, displayOrder = 5))
             val early = published(banner("순서 5 먼저 시작", startsIn = -HOUR, displayOrder = 5))
             val first = published(banner("순서 1", displayOrder = 1))
             repeat(4) { published(banner("순서 9-$it", displayOrder = 9)) }
             val banners = api.promotions().banners
-            assertEquals(DisplayRules.VISIBLE_BANNER_LIMIT, banners.size)
-            assertEquals(listOf(first, late, early), banners.take(3).map { it.promotionId })
+            banners.size shouldBe DisplayRules.VISIBLE_BANNER_LIMIT
+            banners.take(3).map { it.promotionId } shouldBe listOf(first, late, early)
 
             val stripB = published(banner("띠 뒤", displayOrder = 2, placement = PromotionPlacement.STRIP))
             val stripA = published(banner("띠 앞", displayOrder = 1, placement = PromotionPlacement.STRIP))
-            assertEquals(stripA, api.promotions().strip?.promotionId)
+            api.promotions().strip?.promotionId shouldBe stripA
             demo.asAdmin { api.endPromotion(stripA) }
-            assertEquals(stripB, api.promotions().strip?.promotionId)
+            api.promotions().strip?.promotionId shouldBe stripB
         }
 
-    @Test
-    fun adminListsPageNewestFirstAndFilterByStatus() =
-        runTest {
+        test("관리자 목록은 최신순으로 넘기고 상태로 거른다") {
             val ids =
                 (1..5).map { index ->
                     demo.advance(MINUTE)
@@ -155,19 +142,17 @@ class DisplayTest {
                 }
             demo.asAdmin { api.publishPromotion(ids[0]) }
             val firstPage = demo.asAdmin { api.adminPromotions(AdminDisplayQuery(size = 2)) }
-            assertEquals(ids.reversed().take(2), firstPage.items.map { it.promotionId })
+            firstPage.items.map { it.promotionId } shouldBe ids.reversed().take(2)
             val secondPage = demo.asAdmin { api.adminPromotions(AdminDisplayQuery(size = 2, cursor = firstPage.nextCursor)) }
-            assertEquals(ids.reversed().drop(2).take(2), secondPage.items.map { it.promotionId })
+            secondPage.items.map { it.promotionId } shouldBe ids.reversed().drop(2).take(2)
             val drafts = demo.asAdmin { api.adminPromotions(AdminDisplayQuery(DisplayStatus.DRAFT)) }
-            assertEquals(4, drafts.items.size)
-            assertNull(drafts.nextCursor)
+            drafts.items.size shouldBe 4
+            drafts.nextCursor shouldBe null
             assertApiError(ApiErrorCode.INVALID_REQUEST) { demo.asAdmin { api.adminPromotions(AdminDisplayQuery(size = 51)) } }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { demo.asAdmin { api.adminPromotions(AdminDisplayQuery(cursor = "x")) } }
         }
 
-    @Test
-    fun exhibitionHoldsOrderedDisplayableProducts() =
-        runTest {
+        test("기획전은 전시할 수 있는 상품을 순서대로 담는다") {
             val many = api.allProducts().map { it.productId }
             assertApiError(ApiErrorCode.PRODUCT_NOT_DISPLAYABLE) { demo.asAdmin { api.createExhibition(exhibition("공개 전 포함", listOf(APPLE, DRAFT))) } }
             assertApiError(ApiErrorCode.PRODUCT_NOT_DISPLAYABLE) { demo.asAdmin { api.createExhibition(exhibition("없는 상품", listOf("P9999"))) } }
@@ -180,39 +165,38 @@ class DisplayTest {
 
             val picked = many.take(6).reversed()
             val created = demo.asAdmin { api.createExhibition(exhibition("과일 모음", picked)) }
-            assertEquals(DisplayStatus.DRAFT, created.status)
-            assertEquals(picked, created.products.map { it.productId })
-            assertTrue(api.exhibitions().isEmpty())
+            created.status shouldBe DisplayStatus.DRAFT
+            created.products.map { it.productId } shouldBe picked
+            api.exhibitions().isEmpty() shouldBe true
             assertApiError(ApiErrorCode.EXHIBITION_NOT_FOUND) { api.exhibition(created.exhibitionId) }
-            assertEquals(picked, demo.asAdmin { api.adminExhibition(created.exhibitionId) }.products.map { it.productId })
+            demo.asAdmin { api.adminExhibition(created.exhibitionId) }.products.map { it.productId } shouldBe picked
 
             demo.asAdmin { api.publishExhibition(created.exhibitionId) }
             val listed = api.exhibitions().single()
-            assertEquals(picked.take(DisplayRules.EXHIBITION_PREVIEW_PRODUCTS), listed.products.map { it.productId })
+            listed.products.map { it.productId } shouldBe picked.take(DisplayRules.EXHIBITION_PREVIEW_PRODUCTS)
             val detail = api.exhibition(created.exhibitionId)
-            assertEquals(picked, detail.products.map { it.productId })
-            assertEquals(api.product(picked.first()).price, detail.products.first().price)
+            detail.products.map { it.productId } shouldBe picked
+            detail.products.first().price shouldBe api.product(picked.first()).price
 
             assertApiError(ApiErrorCode.INVALID_EXHIBITION_STATE) { demo.asAdmin { api.publishExhibition(created.exhibitionId) } }
             demo.asAdmin { api.endExhibition(created.exhibitionId) }
-            assertTrue(api.exhibitions().isEmpty())
+            api.exhibitions().isEmpty() shouldBe true
             assertApiError(ApiErrorCode.EXHIBITION_NOT_FOUND) { api.exhibition(created.exhibitionId) }
             val row = demo.asAdmin { api.adminExhibitions(AdminDisplayQuery(DisplayStatus.ENDED)).items.single() }
-            assertEquals(picked.size, row.productCount)
-            assertEquals(DisplayStatus.ENDED, demo.asAdmin { api.endExhibition(created.exhibitionId) }.status)
+            row.productCount shouldBe picked.size
+            demo.asAdmin { api.endExhibition(created.exhibitionId) }.status shouldBe DisplayStatus.ENDED
         }
 
-    @Test
-    fun onlyFiveVisibleExhibitionsAreListedInDisplayOrder() =
-        runTest {
+        test("보이는 기획전은 전시 순서로 다섯 개만 나온다") {
             val ids =
                 (6 downTo 1).map { order ->
                     demo.asAdmin { api.publishExhibition(api.createExhibition(exhibition("기획전 $order", displayOrder = order)).exhibitionId).exhibitionId }
                 }
             val late = demo.asAdmin { api.createExhibition(exhibition("지난 기획전", startsIn = -DAY, lasts = HOUR)) }
             assertApiError(ApiErrorCode.DISPLAY_PERIOD_ENDED) { demo.asAdmin { api.publishExhibition(late.exhibitionId) } }
-            assertEquals(ids.reversed().take(DisplayRules.VISIBLE_EXHIBITION_LIMIT), api.exhibitions().map { it.exhibitionId })
+            api.exhibitions().map { it.exhibitionId } shouldBe ids.reversed().take(DisplayRules.VISIBLE_EXHIBITION_LIMIT)
         }
+    }
 
     private companion object {
         const val HOUR = 60 * MINUTE

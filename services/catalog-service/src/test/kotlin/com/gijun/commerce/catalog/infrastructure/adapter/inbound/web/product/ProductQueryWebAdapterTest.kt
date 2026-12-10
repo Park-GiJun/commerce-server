@@ -20,12 +20,14 @@ import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.web.GlobalExceptionHandler
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import java.time.Instant
 import org.springframework.test.web.reactive.server.WebTestClient
 
+@DisplayName("상품 조회 웹 어댑터")
 class ProductQueryWebAdapterTest :
     FunSpec({
         val publishedAt = Instant.parse("2026-12-05T01:02:03.123456Z")

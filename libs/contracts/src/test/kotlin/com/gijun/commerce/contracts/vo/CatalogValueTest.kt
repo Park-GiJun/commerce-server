@@ -1,9 +1,11 @@
 package com.gijun.commerce.contracts.vo
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
+@DisplayName("카탈로그 값 타입")
 class CatalogValueTest :
     FunSpec({
         test("ProductId 는 P 와 숫자 4~9자리만 받는다") {

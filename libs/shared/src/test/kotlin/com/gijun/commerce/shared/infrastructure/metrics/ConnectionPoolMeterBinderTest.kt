@@ -1,5 +1,6 @@
 package com.gijun.commerce.shared.infrastructure.metrics
 
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -9,6 +10,7 @@ import io.r2dbc.pool.ConnectionPool
 import io.r2dbc.pool.ConnectionPoolConfiguration
 import io.r2dbc.spi.ConnectionFactory
 
+@DisplayName("커넥션 풀 지표")
 class ConnectionPoolMeterBinderTest :
     FunSpec({
         test("풀 크기를 이름 태그를 붙여 게이지로 낸다") {

@@ -20,6 +20,7 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Clock
@@ -30,6 +31,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 
+@DisplayName("분류 명령 핸들러")
 class CategoryCommandHandlerTest :
     FunSpec({
         val now = CREATED_AT.plusSeconds(60)

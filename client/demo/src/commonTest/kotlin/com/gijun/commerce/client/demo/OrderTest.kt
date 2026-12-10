@@ -24,87 +24,78 @@ import com.gijun.commerce.client.demo.DemoFixture.Companion.SLIM_KEYBOARD
 import com.gijun.commerce.client.demo.DemoFixture.Companion.SLIM_KEYBOARD_STOCK
 import com.gijun.commerce.client.demo.DemoFixture.Companion.SOLD_OUT
 import com.gijun.commerce.client.demo.DemoFixture.Companion.START
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
+import io.kotest.core.spec.IsolationMode
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
-class OrderTest {
+class OrderTest : FunSpec() {
     private val demo = DemoFixture()
     private val api = demo.api
 
-    @Test
-    fun orderIsPendingUntilStockIsReservedThenAwaitsPaymentForThirtyMinutes() =
-        runTest {
+    init {
+        isolationMode = IsolationMode.InstancePerRoot
+
+        test("주문은 재고가 잡힐 때까지 PENDING 이고 그 뒤 30분 동안 결제를 기다린다") {
             api.setCartLine(APPLE, 2)
             val placed = api.placeOrder("order-1", ADDRESS)
-            assertEquals(OrderStatus.PENDING, placed.status)
-            assertEquals(OrderStatus.PENDING, api.order(placed.orderId).status)
-            assertNull(api.order(placed.orderId).paymentDeadlineMillis)
-            assertEquals(APPLE_STOCK, demo.available(APPLE))
-            assertEquals(1, api.cart().lines.size)
+            placed.status shouldBe OrderStatus.PENDING
+            api.order(placed.orderId).status shouldBe OrderStatus.PENDING
+            api.order(placed.orderId).paymentDeadlineMillis shouldBe null
+            demo.available(APPLE) shouldBe APPLE_STOCK
+            api.cart().lines.size shouldBe 1
 
             demo.advance(DELAY - 1)
-            assertEquals(OrderStatus.PENDING, api.order(placed.orderId).status)
+            api.order(placed.orderId).status shouldBe OrderStatus.PENDING
             demo.advance(1)
             val order = api.order(placed.orderId)
-            assertEquals(OrderStatus.AWAITING_PAYMENT, order.status)
-            assertEquals(START + DELAY + 30 * MINUTE, order.paymentDeadlineMillis)
-            assertEquals(APPLE_STOCK - 2, demo.available(APPLE))
-            assertEquals(2, demo.reserved(APPLE))
-            assertTrue(api.cart().lines.isEmpty())
+            order.status shouldBe OrderStatus.AWAITING_PAYMENT
+            order.paymentDeadlineMillis shouldBe START + DELAY + 30 * MINUTE
+            demo.available(APPLE) shouldBe APPLE_STOCK - 2
+            demo.reserved(APPLE) shouldBe 2
+            api.cart().lines.isEmpty() shouldBe true
         }
 
-    @Test
-    fun amountsAreUnitPriceTimesQuantityPlusShippingFee() =
-        runTest {
+        test("금액은 단가 × 수량에 배송비를 더한 것이다") {
             api.setCartLine(APPLE, 2)
             val small = api.order(api.placeOrder("order-1", ADDRESS).orderId)
-            assertEquals(APPLE_PRICE * 2, small.lines.single().lineAmount)
-            assertEquals(APPLE_PRICE, small.lines.single().unitPrice)
-            assertEquals(37_800, small.itemsAmount)
-            assertEquals(3_000, small.shippingFee)
-            assertEquals(40_800, small.totalAmount)
-            assertEquals(ADDRESS, small.shippingAddress)
+            small.lines.single().lineAmount shouldBe APPLE_PRICE * 2
+            small.lines.single().unitPrice shouldBe APPLE_PRICE
+            small.itemsAmount shouldBe 37_800
+            small.shippingFee shouldBe 3_000
+            small.totalAmount shouldBe 40_800
+            small.shippingAddress shouldBe ADDRESS
 
             api.setCartLine(PEAR, 1)
             val large = api.order(api.placeOrder("order-2", ADDRESS).orderId)
-            assertEquals(listOf(1, 2), large.lines.map { it.lineNo })
-            assertEquals(APPLE_PRICE * 2 + PEAR_PRICE, large.itemsAmount)
-            assertEquals(0, large.shippingFee)
-            assertEquals(large.itemsAmount, large.totalAmount)
+            large.lines.map { it.lineNo } shouldBe listOf(1, 2)
+            large.itemsAmount shouldBe APPLE_PRICE * 2 + PEAR_PRICE
+            large.shippingFee shouldBe 0
+            large.totalAmount shouldBe large.itemsAmount
         }
 
-    @Test
-    fun wholeOrderIsRejectedWhenAnyLineIsShort() =
-        runTest {
+        test("한 줄이라도 모자라면 주문 전체가 거절된다") {
             api.setCartLine(APPLE, 2)
             api.setCartLine(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK + 1)
             val placed = api.placeOrder("order-1", ADDRESS)
             demo.advance(DELAY)
 
             val order = api.order(placed.orderId)
-            assertEquals(OrderStatus.REJECTED, order.status)
-            assertEquals(ReservationRejectReason.OUT_OF_STOCK, order.rejectReason)
-            assertNull(order.paymentDeadlineMillis)
-            assertEquals(APPLE_STOCK, demo.available(APPLE))
-            assertEquals(0, demo.reserved(APPLE))
-            assertEquals(SLIM_KEYBOARD_STOCK, demo.available(SLIM_KEYBOARD))
-            assertEquals(2, api.cart().lines.size)
+            order.status shouldBe OrderStatus.REJECTED
+            order.rejectReason shouldBe ReservationRejectReason.OUT_OF_STOCK
+            order.paymentDeadlineMillis shouldBe null
+            demo.available(APPLE) shouldBe APPLE_STOCK
+            demo.reserved(APPLE) shouldBe 0
+            demo.available(SLIM_KEYBOARD) shouldBe SLIM_KEYBOARD_STOCK
+            api.cart().lines.size shouldBe 2
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.pay("pay-1", placed.orderId, GOOD_CARD) }
         }
 
-    @Test
-    fun soldOutProductCanBeCartedButItsOrderIsRejected() =
-        runTest {
+        test("품절 상품은 담을 수 있지만 주문은 거절된다") {
             val orderId = demo.confirmedOrder(SOLD_OUT)
-            assertEquals(OrderStatus.REJECTED, api.order(orderId).status)
+            api.order(orderId).status shouldBe OrderStatus.REJECTED
         }
 
-    @Test
-    fun earlierOrderTakesTheLastStock() =
-        runTest {
+        test("먼저 온 주문이 마지막 재고를 가져간다") {
             api.setCartLine(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK)
             val first = api.placeOrder("order-1", ADDRESS)
             demo.advance(1)
@@ -113,15 +104,13 @@ class OrderTest {
             val second = api.placeOrder("order-1", ADDRESS)
             demo.advance(DELAY)
 
-            assertEquals(OrderStatus.REJECTED, api.order(second.orderId).status)
+            api.order(second.orderId).status shouldBe OrderStatus.REJECTED
             demo.user = DemoFixture.BUYER
-            assertEquals(OrderStatus.AWAITING_PAYMENT, api.order(first.orderId).status)
-            assertEquals(0, demo.available(SLIM_KEYBOARD))
+            api.order(first.orderId).status shouldBe OrderStatus.AWAITING_PAYMENT
+            demo.available(SLIM_KEYBOARD) shouldBe 0
         }
 
-    @Test
-    fun lineChangedAfterPlacingStaysInCart() =
-        runTest {
+        test("접수 뒤에 바꾼 줄은 장바구니에 남는다") {
             api.setCartLine(APPLE, 1)
             api.setCartLine(PEAR, 1)
             val placed = api.placeOrder("order-1", ADDRESS)
@@ -129,43 +118,37 @@ class OrderTest {
             api.setCartLine(PEAR, 3)
             demo.advance(DELAY)
 
-            assertEquals(OrderStatus.AWAITING_PAYMENT, api.order(placed.orderId).status)
-            assertEquals(listOf(PEAR), api.cart().lines.map { it.productId })
-            assertEquals(3, api.cart().lines.single().quantity)
-            assertEquals(1, api.order(placed.orderId).lines.first { it.productId == PEAR }.quantity)
+            api.order(placed.orderId).status shouldBe OrderStatus.AWAITING_PAYMENT
+            api.cart().lines.map { it.productId } shouldBe listOf(PEAR)
+            api.cart().lines.single().quantity shouldBe 3
+            api.order(placed.orderId).lines.first { it.productId == PEAR }.quantity shouldBe 1
         }
 
-    @Test
-    fun emptyCartAndBlankAddressAreRefused() =
-        runTest {
+        test("빈 장바구니와 빈 배송지는 받지 않는다") {
             assertApiError(ApiErrorCode.CART_EMPTY) { api.placeOrder("order-1", ADDRESS) }
             api.setCartLine(APPLE, 1)
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.placeOrder("order-1", ADDRESS.copy(address = " ")) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.placeOrder(" ", ADDRESS) }
-            assertTrue(api.orders().items.isEmpty())
+            api.orders().items.isEmpty() shouldBe true
         }
 
-    @Test
-    fun sameKeyReturnsSameOrderAndDifferentAddressIsRefused() =
-        runTest {
+        test("같은 멱등 키는 같은 주문을 주고 배송지가 다르면 거절한다") {
             api.setCartLine(APPLE, 1)
             val first = api.placeOrder("order-1", ADDRESS)
             demo.advance(DELAY)
             val again = api.placeOrder("order-1", ADDRESS)
-            assertEquals(first.orderId, again.orderId)
-            assertEquals(OrderStatus.AWAITING_PAYMENT, again.status)
-            assertEquals(1, api.orders().items.size)
+            again.orderId shouldBe first.orderId
+            again.status shouldBe OrderStatus.AWAITING_PAYMENT
+            api.orders().items.size shouldBe 1
             assertApiError(ApiErrorCode.IDEMPOTENCY_KEY_REUSED) { api.placeOrder("order-1", ADDRESS.copy(address = "다른 주소")) }
 
             assertApiError(ApiErrorCode.CART_EMPTY) { api.placeOrder("order-2", ADDRESS) }
             api.setCartLine(APPLE, 1)
-            assertEquals(OrderStatus.PENDING, api.placeOrder("order-2", ADDRESS).status)
-            assertEquals(2, api.orders().items.size)
+            api.placeOrder("order-2", ADDRESS).status shouldBe OrderStatus.PENDING
+            api.orders().items.size shouldBe 2
         }
 
-    @Test
-    fun amountOverLimitOrOverflowIsUnprocessable() =
-        runTest {
+        test("한도를 넘거나 넘침이 나는 금액은 처리할 수 없는 요청이다") {
             val pricey = demo.asAdmin { api.publishProduct(api.createProduct(APPLE_PEAR, "아주 비싼 상품", "", 2_000_000_000).productId) }
             api.setCartLine(pricey.productId, 99)
             assertStatusError(ApiException.UNPROCESSABLE) { api.placeOrder("order-1", ADDRESS) }
@@ -174,45 +157,39 @@ class OrderTest {
             val huge = demo.asAdmin { api.publishProduct(api.createProduct(APPLE_PEAR, "넘치는 상품", "", Long.MAX_VALUE).productId) }
             api.setCartLine(huge.productId, 2)
             assertStatusError(ApiException.UNPROCESSABLE) { api.placeOrder("order-1", ADDRESS) }
-            assertTrue(api.orders().items.isEmpty())
+            api.orders().items.isEmpty() shouldBe true
         }
 
-    @Test
-    fun memberCancelsOnlyWhileAwaitingPaymentAndStockReturns() =
-        runTest {
+        test("회원은 결제 대기일 때만 취소하고 재고가 돌아온다") {
             api.setCartLine(APPLE, 2)
             val placed = api.placeOrder("order-1", ADDRESS)
             assertApiError(ApiErrorCode.INVALID_ORDER_STATE) { api.cancelOrder(placed.orderId) }
             demo.advance(DELAY)
 
             val cancelled = api.cancelOrder(placed.orderId)
-            assertEquals(OrderStatus.CANCELLED, cancelled.status)
-            assertEquals(CancelReason.USER_REQUESTED, cancelled.cancelReason)
-            assertEquals(APPLE_STOCK, demo.available(APPLE))
-            assertEquals(0, demo.reserved(APPLE))
+            cancelled.status shouldBe OrderStatus.CANCELLED
+            cancelled.cancelReason shouldBe CancelReason.USER_REQUESTED
+            demo.available(APPLE) shouldBe APPLE_STOCK
+            demo.reserved(APPLE) shouldBe 0
             assertApiError(ApiErrorCode.INVALID_ORDER_STATE) { api.cancelOrder(placed.orderId) }
             assertApiError(ApiErrorCode.PAYMENT_NOT_ALLOWED) { api.pay("pay-1", placed.orderId, GOOD_CARD) }
         }
 
-    @Test
-    fun unpaidOrderExpiresFiveMinutesAfterDeadlineAndStockReturns() =
-        runTest {
+        test("결제하지 않은 주문은 시한 5분 뒤 만료되고 재고가 돌아온다") {
             val orderId = demo.confirmedOrder(APPLE, 2)
             demo.advance(35 * MINUTE)
-            assertEquals(OrderStatus.AWAITING_PAYMENT, api.order(orderId).status)
-            assertEquals(2, demo.reserved(APPLE))
+            api.order(orderId).status shouldBe OrderStatus.AWAITING_PAYMENT
+            demo.reserved(APPLE) shouldBe 2
 
             demo.advance(1)
             val expired = api.order(orderId)
-            assertEquals(OrderStatus.CANCELLED, expired.status)
-            assertEquals(CancelReason.PAYMENT_EXPIRED, expired.cancelReason)
-            assertEquals(APPLE_STOCK, demo.available(APPLE))
-            assertEquals(0, demo.reserved(APPLE))
+            expired.status shouldBe OrderStatus.CANCELLED
+            expired.cancelReason shouldBe CancelReason.PAYMENT_EXPIRED
+            demo.available(APPLE) shouldBe APPLE_STOCK
+            demo.reserved(APPLE) shouldBe 0
         }
 
-    @Test
-    fun expiredReservationFreesStockForLaterOrder() =
-        runTest {
+        test("만료된 예약의 재고는 뒤의 주문이 쓸 수 있다") {
             api.setCartLine(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK)
             val first = api.placeOrder("order-1", ADDRESS)
             demo.advance(40 * MINUTE)
@@ -220,15 +197,13 @@ class OrderTest {
             val second = api.placeOrder("order-2", ADDRESS)
             demo.advance(DELAY)
 
-            assertEquals(OrderStatus.CANCELLED, api.order(first.orderId).status)
-            assertEquals(OrderStatus.AWAITING_PAYMENT, api.order(second.orderId).status)
-            assertEquals(listOf(second.orderId, first.orderId), api.orders().items.map { it.orderId })
-            assertEquals(listOf(first.orderId), api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId })
+            api.order(first.orderId).status shouldBe OrderStatus.CANCELLED
+            api.order(second.orderId).status shouldBe OrderStatus.AWAITING_PAYMENT
+            api.orders().items.map { it.orderId } shouldBe listOf(second.orderId, first.orderId)
+            api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId } shouldBe listOf(first.orderId)
         }
 
-    @Test
-    fun orderListIsNewestFirstAndPagedByCursor() =
-        runTest {
+        test("주문 내역은 최신순이고 커서로 넘긴다") {
             val pageSize = CommerceRules.PAGE_SIZE_DEFAULT
             val placed =
                 (1..pageSize + 2).map { index ->
@@ -240,67 +215,56 @@ class OrderTest {
             api.cancelOrder(placed.first())
 
             val first = api.orders()
-            assertEquals(placed.reversed().take(pageSize), first.items.map { it.orderId })
+            first.items.map { it.orderId } shouldBe placed.reversed().take(pageSize)
             val second = api.orders(OrderQuery(cursor = first.nextCursor))
-            assertEquals(placed.reversed().drop(pageSize), second.items.map { it.orderId })
-            assertNull(second.nextCursor)
+            second.items.map { it.orderId } shouldBe placed.reversed().drop(pageSize)
+            second.nextCursor shouldBe null
 
             val waiting = api.orders(OrderQuery(OrderStatus.AWAITING_PAYMENT))
-            assertEquals(pageSize, waiting.items.size)
+            waiting.items.size shouldBe pageSize
             val waitingRest = api.orders(OrderQuery(OrderStatus.AWAITING_PAYMENT, waiting.nextCursor))
-            assertEquals(listOf(placed[1]), waitingRest.items.map { it.orderId })
-            assertEquals(listOf(placed.first()), api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId })
-            assertNull(api.orders(OrderQuery(OrderStatus.CANCELLED)).nextCursor)
+            waitingRest.items.map { it.orderId } shouldBe listOf(placed[1])
+            api.orders(OrderQuery(OrderStatus.CANCELLED)).items.map { it.orderId } shouldBe listOf(placed.first())
+            api.orders(OrderQuery(OrderStatus.CANCELLED)).nextCursor shouldBe null
         }
 
-    @Test
-    fun malformedOrderCursorIsInvalidRequest() =
-        runTest {
+        test("잘못된 주문 커서는 INVALID_REQUEST 다") {
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(cursor = "nowhere")) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(cursor = "12~not-an-order")) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(size = 0)) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.orders(OrderQuery(size = CommerceRules.PAGE_SIZE_MAX + 1)) }
         }
 
-    @Test
-    fun orderListTakesPageSize() =
-        runTest {
+        test("주문 내역은 페이지 크기를 받는다") {
             val placed =
                 (1..3).map { index ->
                     api.setCartLine(APPLE, 1)
                     api.placeOrder("order-$index", ADDRESS).orderId.also { demo.advance(DELAY) }
                 }
             val first = api.orders(OrderQuery(size = 2))
-            assertEquals(placed.reversed().take(2), first.items.map { it.orderId })
-            assertEquals(listOf(placed.first()), api.orders(OrderQuery(cursor = first.nextCursor, size = 2)).items.map { it.orderId })
+            first.items.map { it.orderId } shouldBe placed.reversed().take(2)
+            api.orders(OrderQuery(cursor = first.nextCursor, size = 2)).items.map { it.orderId } shouldBe listOf(placed.first())
         }
 
-    @Test
-    fun rejectedOrderKeepsShortagesAndShowsThemOnDetailOnly() =
-        runTest {
+        test("거절된 주문은 모자란 상품을 남기고 상세에서만 보여 준다") {
             api.setCartLine(APPLE, 1)
             api.setCartLine(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK + 2)
             api.setCartLine(SOLD_OUT, 1)
             val orderId = api.placeOrder("order-1", ADDRESS).orderId
             demo.advance(DELAY)
             val order = api.order(orderId)
-            assertEquals(OrderStatus.REJECTED, order.status)
-            assertEquals(
-                listOf(Shortage(SOLD_OUT, 1, 0), Shortage(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK + 2, SLIM_KEYBOARD_STOCK)),
-                order.shortages.sortedBy { it.productId },
-            )
-            assertTrue(api.orders().items.single().shortages.isEmpty())
+            order.status shouldBe OrderStatus.REJECTED
+            order.shortages.sortedBy { it.productId } shouldBe listOf(Shortage(SOLD_OUT, 1, 0), Shortage(SLIM_KEYBOARD, SLIM_KEYBOARD_STOCK + 2, SLIM_KEYBOARD_STOCK))
+            api.orders().items.single().shortages.isEmpty() shouldBe true
 
             demo.asAdmin { api.receiveStock("r-1", SOLD_OUT, 5) }
-            assertEquals(0L, api.order(orderId).shortages.first { it.productId == SOLD_OUT }.available)
+            api.order(orderId).shortages.first { it.productId == SOLD_OUT }.available shouldBe 0L
             api.removeCartLine(SLIM_KEYBOARD)
             api.removeCartLine(SOLD_OUT)
-            assertTrue(api.order(demo.confirmedOrder(APPLE, 1, "order-2")).shortages.isEmpty())
+            api.order(demo.confirmedOrder(APPLE, 1, "order-2")).shortages.isEmpty() shouldBe true
         }
 
-    @Test
-    fun shippingAddressFollowsValueRules() =
-        runTest {
+        test("배송지는 값 규칙을 따른다") {
             api.setCartLine(APPLE, 1)
             val longName = "가".repeat(CommerceRules.RECIPIENT_NAME_MAX_LENGTH + 1)
             val longAddress = "가".repeat(CommerceRules.ADDRESS_MAX_LENGTH + 1)
@@ -313,7 +277,7 @@ class OrderTest {
                 ADDRESS.copy(recipientPhone = "+82-10-0000-00"),
                 ADDRESS.copy(recipientName = " "),
             ).forEach { address -> assertApiError(ApiErrorCode.INVALID_REQUEST) { api.placeOrder("order-1", address) } }
-            assertTrue(api.orders().items.isEmpty())
+            api.orders().items.isEmpty() shouldBe true
 
             val edge =
                 ShippingAddress(
@@ -321,23 +285,22 @@ class OrderTest {
                     "021234567",
                     "가".repeat(CommerceRules.ADDRESS_MAX_LENGTH),
                 )
-            assertEquals(OrderStatus.PENDING, api.placeOrder("order-1", edge).status)
+            api.placeOrder("order-1", edge).status shouldBe OrderStatus.PENDING
         }
 
-    @Test
-    fun orderBelongsToOneMember() =
-        runTest {
+        test("주문은 회원 한 명의 것이다") {
             val orderId = demo.confirmedOrder()
             demo.user = OTHER
-            assertTrue(api.orders().items.isEmpty())
+            api.orders().items.isEmpty() shouldBe true
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.order(orderId) }
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.cancelOrder(orderId) }
             assertApiError(ApiErrorCode.ORDER_NOT_FOUND) { api.pay("pay-1", orderId, GOOD_CARD) }
-            assertTrue(api.payments(orderId).isEmpty())
-            assertTrue(api.shipments(orderId).isEmpty())
+            api.payments(orderId).isEmpty() shouldBe true
+            api.shipments(orderId).isEmpty() shouldBe true
 
             demo.user = null
             assertStatusError(ApiException.UNAUTHORIZED) { api.orders() }
             assertStatusError(ApiException.UNAUTHORIZED) { api.placeOrder("order-9", ADDRESS) }
         }
+    }
 }

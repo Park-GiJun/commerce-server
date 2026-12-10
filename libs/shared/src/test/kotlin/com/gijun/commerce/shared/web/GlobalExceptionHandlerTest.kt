@@ -5,6 +5,7 @@ import com.gijun.commerce.kernel.exception.ErrorCode
 import com.gijun.commerce.kernel.exception.NotFoundException
 import com.gijun.commerce.kernel.exception.UnprocessableException
 import com.gijun.commerce.kernel.exception.ValidationException
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -45,6 +46,7 @@ private class SampleWebAdapter {
     suspend fun list(): ApiResponse<List<String>> = ApiResponse.ok(listOf("a"))
 }
 
+@DisplayName("공통 예외 처리기")
 class GlobalExceptionHandlerTest :
     FunSpec({
         val handler = GlobalExceptionHandler()

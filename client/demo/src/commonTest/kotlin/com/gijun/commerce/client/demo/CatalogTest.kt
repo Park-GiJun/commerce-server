@@ -19,78 +19,69 @@ import com.gijun.commerce.client.demo.DemoFixture.Companion.FRUIT
 import com.gijun.commerce.client.demo.DemoFixture.Companion.IN_CLOSED_CATEGORY
 import com.gijun.commerce.client.demo.DemoFixture.Companion.PEAR
 import com.gijun.commerce.client.demo.DemoFixture.Companion.PUBLISHED_COUNT
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
+import io.kotest.core.spec.IsolationMode
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
-class CatalogTest {
+class CatalogTest : FunSpec() {
     private val demo = DemoFixture(user = DemoFixture.ADMIN)
     private val api = demo.api
 
     private fun List<Category>.flatten(): List<Category> = flatMap { listOf(it) + it.children.flatten() }
 
-    @Test
-    fun publicTreeHasThreeDepthsAndHidesInactive() =
-        runTest {
+    init {
+        isolationMode = IsolationMode.InstancePerRoot
+
+        test("공개 분류 나무는 세 단계이고 비활성 분류를 감춘다") {
             val tree = api.categories()
             val all = tree.flatten()
-            assertTrue(tree.all { it.depth == 1 && it.parentId == null })
-            assertEquals(setOf(1, 2, 3), all.map { it.depth }.toSet())
-            assertTrue(all.all { it.status == CategoryStatus.ACTIVE })
-            assertTrue(all.filter { it.depth == 3 }.all { it.children.isEmpty() })
-            assertFalse(all.any { it.categoryId == CLOSED_LARGE || it.categoryId == CLOSED_LEAF })
+            tree.all { it.depth == 1 && it.parentId == null } shouldBe true
+            all.map { it.depth }.toSet() shouldBe setOf(1, 2, 3)
+            all.all { it.status == CategoryStatus.ACTIVE } shouldBe true
+            all.filter { it.depth == 3 }.all { it.children.isEmpty() } shouldBe true
+            all.any { it.categoryId == CLOSED_LARGE || it.categoryId == CLOSED_LEAF } shouldBe false
 
             val adminAll = api.adminCategories().flatten()
-            assertEquals(CategoryStatus.INACTIVE, adminAll.first { it.categoryId == CLOSED_LEAF }.status)
-            assertEquals(all.size + 3, adminAll.size)
+            adminAll.first { it.categoryId == CLOSED_LEAF }.status shouldBe CategoryStatus.INACTIVE
+            adminAll.size shouldBe all.size + 3
         }
 
-    @Test
-    fun productsArePublishedOnlyAndNeedNoLogin() =
-        runTest {
+        test("상품 목록은 공개된 것만이고 로그인이 필요 없다") {
             demo.user = null
             val products = api.allProducts()
-            assertEquals(PUBLISHED_COUNT, products.size)
-            assertTrue(products.all { it.status == ProductStatus.PUBLISHED })
-            assertEquals("P0001", api.product(APPLE).productId)
+            products.size shouldBe PUBLISHED_COUNT
+            products.all { it.status == ProductStatus.PUBLISHED } shouldBe true
+            api.product(APPLE).productId shouldBe "P0001"
             assertApiError(ApiErrorCode.PRODUCT_NOT_FOUND) { api.product(DRAFT) }
             assertApiError(ApiErrorCode.PRODUCT_NOT_FOUND) { api.product("P9999") }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.product("nope") }
-            assertTrue(api.categories().isNotEmpty())
+            api.categories().isNotEmpty() shouldBe true
         }
 
-    @Test
-    fun categoryFilterCoversEveryLeafBelow() =
-        runTest {
-            assertEquals(listOf(APPLE, PEAR, "P0018"), api.allProducts(APPLE_PEAR).map { it.productId })
-            assertEquals(listOf("P0001", "P0002", "P0003", "P0004", "P0018", "P0019", "P0020"), api.allProducts(FRUIT).map { it.productId })
-            assertEquals(14, api.allProducts(FOOD).size)
-            assertTrue(api.allProducts(FOOD).all { it.categoryId in setOf(APPLE_PEAR, CITRUS, "C0006", "C0007") })
+        test("분류 조건은 아래의 모든 소분류를 포함한다") {
+            api.allProducts(APPLE_PEAR).map { it.productId } shouldBe listOf(APPLE, PEAR, "P0018")
+            api.allProducts(FRUIT).map { it.productId } shouldBe listOf("P0001", "P0002", "P0003", "P0004", "P0018", "P0019", "P0020")
+            api.allProducts(FOOD).size shouldBe 14
+            api.allProducts(FOOD).all { it.categoryId in setOf(APPLE_PEAR, CITRUS, "C0006", "C0007") } shouldBe true
         }
 
-    @Test
-    fun inactiveCategoryIsNotFoundInPublicFilterButItsProductStaysOnSale() =
-        runTest {
+        test("비활성 분류는 공개 조건에서 찾을 수 없지만 그 상품은 계속 팔린다") {
             assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts(CLOSED_LEAF) }
             assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts(CLOSED_LARGE) }
             assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts("C9999") }
-            assertEquals(ProductStatus.PUBLISHED, api.product(IN_CLOSED_CATEGORY).status)
-            assertTrue(api.allProducts().any { it.productId == IN_CLOSED_CATEGORY })
-            assertEquals(1, api.setCartLine(IN_CLOSED_CATEGORY, 1).lines.size)
+            api.product(IN_CLOSED_CATEGORY).status shouldBe ProductStatus.PUBLISHED
+            api.allProducts().any { it.productId == IN_CLOSED_CATEGORY } shouldBe true
+            api.setCartLine(IN_CLOSED_CATEGORY, 1).lines.size shouldBe 1
         }
 
-    @Test
-    fun categoryIsCreatedUnderActiveParentUpToDepthThree() =
-        runTest {
+        test("분류는 활성 상위 분류 아래에 세 단계까지 만든다") {
             val large = api.createCategory("  도서  ")
-            assertEquals("도서", large.name)
-            assertEquals(1, large.depth)
+            large.name shouldBe "도서"
+            large.depth shouldBe 1
             val middle = api.createCategory("소설", large.categoryId)
             val small = api.createCategory("추리", middle.categoryId)
-            assertEquals(3, small.depth)
-            assertEquals(middle.categoryId, small.parentId)
+            small.depth shouldBe 3
+            small.parentId shouldBe middle.categoryId
 
             assertApiError(ApiErrorCode.CATEGORY_DEPTH_EXCEEDED) { api.createCategory("더 아래", small.categoryId) }
             assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.createCategory("없는 상위", "C9999") }
@@ -98,40 +89,34 @@ class CatalogTest {
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.createCategory("   ") }
         }
 
-    @Test
-    fun categoryNameIsUniqueUnderSameParentEvenWhenInactive() =
-        runTest {
+        test("분류 이름은 비활성까지 넣어 같은 상위 분류 아래에서 하나뿐이다") {
             assertApiError(ApiErrorCode.CATEGORY_NAME_DUPLICATED) { api.createCategory("식품") }
             assertApiError(ApiErrorCode.CATEGORY_NAME_DUPLICATED) { api.createCategory(" 과일 ", FOOD) }
             assertApiError(ApiErrorCode.CATEGORY_NAME_DUPLICATED) { api.createCategory("시즌 기획") }
-            assertEquals("과일", api.createCategory("과일", "C0008").name)
+            api.createCategory("과일", "C0008").name shouldBe "과일"
 
             assertApiError(ApiErrorCode.CATEGORY_NAME_DUPLICATED) { api.renameCategory(APPLE_PEAR, "감귤") }
-            assertEquals("사과 · 배", api.renameCategory(APPLE_PEAR, "사과 · 배").name)
-            assertEquals("사과", api.renameCategory(APPLE_PEAR, "사과").name)
+            api.renameCategory(APPLE_PEAR, "사과 · 배").name shouldBe "사과 · 배"
+            api.renameCategory(APPLE_PEAR, "사과").name shouldBe "사과"
             assertApiError(ApiErrorCode.CATEGORY_INACTIVE) { api.renameCategory(CLOSED_LEAF, "다른 이름") }
         }
 
-    @Test
-    fun deactivationGoesBottomUpAndRepeatsAsNoOp() =
-        runTest {
+        test("비활성화는 아래에서 위로 하고 다시 해도 그대로다") {
             assertApiError(ApiErrorCode.CATEGORY_HAS_ACTIVE_CHILDREN) { api.deactivateCategory(FRUIT) }
-            assertEquals(CategoryStatus.INACTIVE, api.deactivateCategory(APPLE_PEAR).status)
+            api.deactivateCategory(APPLE_PEAR).status shouldBe CategoryStatus.INACTIVE
             assertApiError(ApiErrorCode.CATEGORY_HAS_ACTIVE_CHILDREN) { api.deactivateCategory(FRUIT) }
             api.deactivateCategory(CITRUS)
-            assertEquals(CategoryStatus.INACTIVE, api.deactivateCategory(FRUIT).status)
-            assertEquals(CategoryStatus.INACTIVE, api.deactivateCategory(FRUIT).status)
+            api.deactivateCategory(FRUIT).status shouldBe CategoryStatus.INACTIVE
+            api.deactivateCategory(FRUIT).status shouldBe CategoryStatus.INACTIVE
             assertApiError(ApiErrorCode.CATEGORY_NOT_FOUND) { api.allProducts(FRUIT) }
-            assertEquals(7, api.allProducts(FOOD).size)
-            assertEquals(PUBLISHED_COUNT, api.allProducts().size)
+            api.allProducts(FOOD).size shouldBe 7
+            api.allProducts().size shouldBe PUBLISHED_COUNT
         }
 
-    @Test
-    fun productIsRegisteredAsDraftOnActiveLeafOnly() =
-        runTest {
+        test("상품은 활성 소분류에만 DRAFT 로 등록된다") {
             val created = api.createProduct(APPLE_PEAR, " 홍로 사과 2kg ", "새콤한 사과", 12_000)
-            assertEquals(ProductStatus.DRAFT, created.status)
-            assertEquals("홍로 사과 2kg", created.name)
+            created.status shouldBe ProductStatus.DRAFT
+            created.name shouldBe "홍로 사과 2kg"
             assertApiError(ApiErrorCode.PRODUCT_NOT_FOUND) { api.product(created.productId) }
 
             assertApiError(ApiErrorCode.CATEGORY_NOT_LEAF) { api.createProduct(FRUIT, "중분류 상품", "", 1_000) }
@@ -146,24 +131,20 @@ class CatalogTest {
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.renameCategory(APPLE_PEAR, "가".repeat(31)) }
         }
 
-    @Test
-    fun publishMakesProductVisibleWithZeroStock() =
-        runTest {
+        test("공개하면 재고가 0 이어도 상품이 보인다") {
             assertApiError(ApiErrorCode.PRODUCT_NOT_FOUND) { api.stock(DRAFT) }
             assertApiError(ApiErrorCode.PRODUCT_NOT_FOUND) { api.receiveStock("r-1", DRAFT, 5) }
             assertStatusError(ApiException.NOT_FOUND) { api.setCartLine(DRAFT, 1) }
 
-            assertEquals(ProductStatus.PUBLISHED, api.publishProduct(DRAFT).status)
-            assertEquals(ProductStatus.PUBLISHED, api.publishProduct(DRAFT).status)
-            assertEquals(DRAFT, api.product(DRAFT).productId)
-            assertEquals(0, demo.available(DRAFT))
-            assertEquals(0, demo.reserved(DRAFT))
+            api.publishProduct(DRAFT).status shouldBe ProductStatus.PUBLISHED
+            api.publishProduct(DRAFT).status shouldBe ProductStatus.PUBLISHED
+            api.product(DRAFT).productId shouldBe DRAFT
+            demo.available(DRAFT) shouldBe 0
+            demo.reserved(DRAFT) shouldBe 0
             assertApiError(ApiErrorCode.PRODUCT_NOT_FOUND) { api.publishProduct("P9999") }
         }
 
-    @Test
-    fun draftInCategoryClosedBeforePublishCannotBePublished() =
-        runTest {
+        test("공개 전에 분류가 비활성이 된 DRAFT 는 공개할 수 없다") {
             val large = api.createCategory("도서")
             val middle = api.createCategory("소설", large.categoryId)
             val small = api.createCategory("추리", middle.categoryId)
@@ -172,20 +153,16 @@ class CatalogTest {
             assertApiError(ApiErrorCode.CATEGORY_INACTIVE) { api.publishProduct(draft.productId) }
         }
 
-    @Test
-    fun receiptAddsToAvailableOncePerKey() =
-        runTest {
-            assertEquals(45, api.receiveStock("r-1", APPLE, 5).availableQuantity)
-            assertEquals(45, api.receiveStock("r-1", APPLE, 5).availableQuantity)
+        test("입고는 멱등 키마다 한 번만 가용 재고에 더한다") {
+            api.receiveStock("r-1", APPLE, 5).availableQuantity shouldBe 45
+            api.receiveStock("r-1", APPLE, 5).availableQuantity shouldBe 45
             assertApiError(ApiErrorCode.IDEMPOTENCY_KEY_REUSED) { api.receiveStock("r-1", APPLE, 6) }
-            assertEquals(50, api.receiveStock("r-2", APPLE, 5).availableQuantity)
-            assertEquals(30, api.receiveStock("r-1", PEAR, 5).availableQuantity)
+            api.receiveStock("r-2", APPLE, 5).availableQuantity shouldBe 50
+            api.receiveStock("r-1", PEAR, 5).availableQuantity shouldBe 30
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.receiveStock("r-3", APPLE, 0) }
         }
 
-    @Test
-    fun adminCallsNeedLogin() =
-        runTest {
+        test("관리자 호출은 로그인이 필요하다") {
             demo.user = null
             assertStatusError(ApiException.UNAUTHORIZED) { api.adminCategories() }
             assertStatusError(ApiException.UNAUTHORIZED) { api.createCategory("도서") }
@@ -194,9 +171,7 @@ class CatalogTest {
             assertStatusError(ApiException.UNAUTHORIZED) { api.adminShipments() }
         }
 
-    @Test
-    fun adminCallsAreForbiddenToMembers() =
-        runTest {
+        test("관리자 호출은 회원에게 금지다") {
             demo.user = DemoFixture.BUYER
             assertStatusError(ApiException.FORBIDDEN) { api.adminCategories() }
             assertStatusError(ApiException.FORBIDDEN) { api.createCategory("도서") }
@@ -210,13 +185,11 @@ class CatalogTest {
             assertStatusError(ApiException.FORBIDDEN) { api.adminShipments() }
             assertStatusError(ApiException.FORBIDDEN) { api.shipShipment("no-such-shipment", "1") }
             assertStatusError(ApiException.FORBIDDEN) { api.deliverShipment("no-such-shipment") }
-            assertEquals(UserRole.ADMIN, DemoAccounts.roleOf(" Admin@Example.com "))
-            assertEquals(UserRole.USER, DemoAccounts.roleOf(DemoFixture.BUYER))
+            DemoAccounts.roleOf(" Admin@Example.com ") shouldBe UserRole.ADMIN
+            DemoAccounts.roleOf(DemoFixture.BUYER) shouldBe UserRole.USER
         }
 
-    @Test
-    fun adminProductListIncludesDraftsNewestFirstAndPagesByCursor() =
-        runTest {
+        test("관리자 상품 목록은 DRAFT 를 포함해 최신순이고 커서로 넘긴다") {
             val all = mutableListOf<String>()
             var cursor: String? = null
             do {
@@ -224,22 +197,23 @@ class CatalogTest {
                 all += page.items.map { it.productId }
                 cursor = page.nextCursor
             } while (cursor != null)
-            assertEquals(PUBLISHED_COUNT + 1, all.size)
-            assertEquals(all.sortedDescending(), all)
-            assertEquals(all.size, all.toSet().size)
+            all.size shouldBe PUBLISHED_COUNT + 1
+            all shouldBe all.sortedDescending()
+            all.toSet().size shouldBe all.size
 
-            assertEquals(listOf(DRAFT), api.adminProducts(AdminProductQuery(ProductStatus.DRAFT)).items.map { it.productId })
-            assertEquals(CommerceRules.PAGE_SIZE_DEFAULT, api.adminProducts(AdminProductQuery(ProductStatus.PUBLISHED)).items.size)
+            api.adminProducts(AdminProductQuery(ProductStatus.DRAFT)).items.map { it.productId } shouldBe listOf(DRAFT)
+            api.adminProducts(AdminProductQuery(ProductStatus.PUBLISHED)).items.size shouldBe CommerceRules.PAGE_SIZE_DEFAULT
 
             demo.advance(DemoFixture.MINUTE)
             val late = api.createProduct(APPLE_PEAR, "방금 등록한 상품", "", 1_000)
-            assertEquals(late.productId, api.adminProducts().items.first().productId)
+            api.adminProducts().items.first().productId shouldBe late.productId
             api.publishProduct(late.productId)
-            assertEquals(listOf(DRAFT), api.adminProducts(AdminProductQuery(ProductStatus.DRAFT)).items.map { it.productId })
+            api.adminProducts(AdminProductQuery(ProductStatus.DRAFT)).items.map { it.productId } shouldBe listOf(DRAFT)
 
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(size = 0)) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(size = 51)) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(cursor = "nowhere")) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.adminProducts(AdminProductQuery(cursor = "12~C0001")) }
         }
+    }
 }

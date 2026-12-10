@@ -1,11 +1,13 @@
 package com.gijun.commerce.contracts
 
 import io.kotest.assertions.withClue
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 
+@DisplayName("토픽 목록 파일")
 class TopicsFileTest :
     FunSpec({
         test("infra/kafka/topics.txt 는 CommerceTopics 에서 만든 것과 같다") {

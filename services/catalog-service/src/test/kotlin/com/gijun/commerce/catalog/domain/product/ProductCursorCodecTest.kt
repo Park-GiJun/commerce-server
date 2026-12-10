@@ -11,12 +11,14 @@ import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldMatch
 import java.time.Instant
 import java.util.Base64
 
+@DisplayName("상품 커서 코덱")
 class ProductCursorCodecTest :
     FunSpec({
         val latest = ProductCursor.Latest(Instant.parse("2026-12-05T01:02:03.123456Z"), ProductId("P0042"))

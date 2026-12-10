@@ -16,12 +16,11 @@ import com.gijun.commerce.client.demo.DemoFixture.Companion.NO_FUNDS_CARD
 import com.gijun.commerce.client.demo.DemoFixture.Companion.OTHER
 import com.gijun.commerce.client.demo.DemoFixture.Companion.PEAR
 import com.gijun.commerce.client.demo.DemoFixture.Companion.START
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
+import io.kotest.core.spec.IsolationMode
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
-class SalesRankingTest {
+class SalesRankingTest : FunSpec() {
     private val demo = DemoFixture()
     private val api = demo.api
     private var orderSeq = 0
@@ -38,90 +37,80 @@ class SalesRankingTest {
 
     private suspend fun popular(): List<String> = api.popularRanking().map { it.product.productId }
 
-    @Test
-    fun onlyPaidOrdersAreCounted() =
-        runTest {
-            assertTrue(realtime().isEmpty() && popular().isEmpty())
+    init {
+        isolationMode = IsolationMode.InstancePerRoot
+
+        test("결제된 주문만 센다") {
+            (realtime().isEmpty() && popular().isEmpty()) shouldBe true
             val waiting = demo.confirmedOrder(APPLE, 3, "waiting")
             api.order(waiting)
-            assertTrue(popular().isEmpty())
+            popular().isEmpty() shouldBe true
             api.pay("declined", waiting, NO_FUNDS_CARD)
-            assertTrue(popular().isEmpty())
+            popular().isEmpty() shouldBe true
             api.cancelOrder(waiting)
-            assertTrue(popular().isEmpty())
+            popular().isEmpty() shouldBe true
 
             buy(PEAR to 2L)
-            assertEquals(listOf(PEAR), realtime())
+            realtime() shouldBe listOf(PEAR)
             val ranked = api.popularRanking().single()
-            assertEquals(1, ranked.rank)
-            assertEquals(api.product(PEAR).name, ranked.product.name)
-            assertEquals(api.product(PEAR).categoryId, ranked.product.categoryId)
+            ranked.rank shouldBe 1
+            ranked.product.name shouldBe api.product(PEAR).name
+            ranked.product.categoryId shouldBe api.product(PEAR).categoryId
         }
 
-    @Test
-    fun ranksByQuantityThenMostRecentSaleThenProductId() =
-        runTest {
+        test("순위는 수량, 최근 판매, 상품 번호 순이다") {
             buy(MANDARIN to 1L)
             buy(APPLE to 2L, PEAR to 2L)
             demo.advance(2 * MINUTE)
             buy(COFFEE to 2L)
             demo.advance(2 * MINUTE)
             buy(MANDARIN to 4L)
-            assertEquals(listOf(MANDARIN, COFFEE, APPLE, PEAR), realtime())
-            assertEquals(listOf(MANDARIN, APPLE, PEAR, COFFEE), popular())
-            assertEquals(listOf(1, 2, 3, 4), api.popularRanking().map { it.rank })
-            assertEquals(listOf(MANDARIN, COFFEE), api.realtimeRanking(2).map { it.product.productId })
+            realtime() shouldBe listOf(MANDARIN, COFFEE, APPLE, PEAR)
+            popular() shouldBe listOf(MANDARIN, APPLE, PEAR, COFFEE)
+            api.popularRanking().map { it.rank } shouldBe listOf(1, 2, 3, 4)
+            api.realtimeRanking(2).map { it.product.productId } shouldBe listOf(MANDARIN, COFFEE)
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.realtimeRanking(0) }
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.popularRanking(DisplayRules.RANKING_SIZE_MAX + 1) }
         }
 
-    @Test
-    fun realtimeSlidesOutAfterAnHourAndPopularAfterSevenDays() =
-        runTest {
+        test("실시간 순위는 한 시간, 인기 순위는 7일이 지나면 빠진다") {
             buy(APPLE to 1L)
             demo.advance(59 * MINUTE - DELAY)
-            assertEquals(listOf(APPLE), realtime())
+            realtime() shouldBe listOf(APPLE)
             demo.advance(MINUTE)
-            assertTrue(realtime().isEmpty())
-            assertEquals(listOf(APPLE), popular())
+            realtime().isEmpty() shouldBe true
+            popular() shouldBe listOf(APPLE)
             demo.advance(167 * HOUR - 60 * MINUTE)
-            assertEquals(listOf(APPLE), popular())
+            popular() shouldBe listOf(APPLE)
             demo.advance(HOUR)
-            assertTrue(popular().isEmpty())
+            popular().isEmpty() shouldBe true
         }
 
-    @Test
-    fun bucketsAreKeyedByPaidTimeAndSweptAfterRetention() =
-        runTest {
+        test("버킷은 결제 시각으로 묶고 보존 기간이 지나면 지운다") {
             demo.advance(17 * MINUTE + 5_000)
             buy(APPLE to 2L)
             val paidAt = demo.now
             buy(APPLE to 3L)
             val buckets = storedState().salesBuckets
-            assertEquals(
-                setOf(
-                    SalesBucketRecord(BucketGranularity.MINUTE, APPLE, SalesWindow.bucketStart(BucketGranularity.MINUTE, paidAt), 5),
-                    SalesBucketRecord(BucketGranularity.HOUR, APPLE, START, 5),
-                ),
-                buckets.toSet(),
+            buckets.toSet() shouldBe setOf(
+                SalesBucketRecord(BucketGranularity.MINUTE, APPLE, SalesWindow.bucketStart(BucketGranularity.MINUTE, paidAt), 5),
+                SalesBucketRecord(BucketGranularity.HOUR, APPLE, START, 5),
             )
             val purchase = storedState().purchases.single()
-            assertEquals(5, purchase.quantity)
-            assertEquals(paidAt, purchase.firstPaidAt)
-            assertEquals(demo.now, purchase.lastPaidAt)
+            purchase.quantity shouldBe 5
+            purchase.firstPaidAt shouldBe paidAt
+            purchase.lastPaidAt shouldBe demo.now
 
             demo.advance(2 * HOUR + MINUTE)
             popular()
-            assertEquals(listOf(BucketGranularity.HOUR), storedState().salesBuckets.map { it.granularity })
+            storedState().salesBuckets.map { it.granularity } shouldBe listOf(BucketGranularity.HOUR)
             demo.advance(8 * 24 * HOUR)
             popular()
-            assertTrue(storedState().salesBuckets.isEmpty())
-            assertEquals(1, storedState().purchases.size)
+            storedState().salesBuckets.isEmpty() shouldBe true
+            storedState().purchases.size shouldBe 1
         }
 
-    @Test
-    fun minuteAndHourBucketsCountTheSameSales() =
-        runTest {
+        test("분 버킷과 시간 버킷은 같은 판매를 센다") {
             buy(APPLE to 2L, PEAR to 1L)
             demo.advance(3 * MINUTE)
             buy(APPLE to 4L)
@@ -129,29 +118,25 @@ class SalesRankingTest {
             listOf(APPLE, PEAR).forEach { productId ->
                 val minute = buckets.filter { it.granularity == BucketGranularity.MINUTE && it.productId == productId }.sumOf { it.quantity }
                 val hour = buckets.filter { it.granularity == BucketGranularity.HOUR && it.productId == productId }.sumOf { it.quantity }
-                assertEquals(minute, hour)
+                hour shouldBe minute
             }
-            assertEquals(6, buckets.filter { it.granularity == BucketGranularity.HOUR && it.productId == APPLE }.sumOf { it.quantity })
+            buckets.filter { it.granularity == BucketGranularity.HOUR && it.productId == APPLE }.sumOf { it.quantity } shouldBe 6
         }
 
-    @Test
-    fun recommendationsNeedLoginAndFallBackToPopular() =
-        runTest {
+        test("맞춤상품은 로그인이 필요하고 산 것이 없으면 인기 상품을 준다") {
             demo.user = OTHER
             buy(COFFEE to 3L)
             buy(APPLE to 1L)
             demo.user = DemoFixture.BUYER
             val fallback = api.recommendations()
-            assertEquals(RecommendationBasis.POPULAR, fallback.basis)
-            assertEquals(listOf(COFFEE, APPLE), fallback.items.map { it.productId })
+            fallback.basis shouldBe RecommendationBasis.POPULAR
+            fallback.items.map { it.productId } shouldBe listOf(COFFEE, APPLE)
             assertApiError(ApiErrorCode.INVALID_REQUEST) { api.recommendations(0) }
             demo.user = null
             assertStatusError(ApiException.UNAUTHORIZED) { api.recommendations() }
         }
 
-    @Test
-    fun recommendationsPickUnboughtProductsOfBoughtCategories() =
-        runTest {
+        test("맞춤상품은 산 분류에서 사지 않은 상품을 고른다") {
             demo.user = OTHER
             buy(COFFEE to 5L)
             buy(PEAR to 2L)
@@ -160,39 +145,38 @@ class SalesRankingTest {
             demo.user = DemoFixture.BUYER
             buy(APPLE to 1L)
             val picked = api.recommendations()
-            assertEquals(RecommendationBasis.PURCHASED_CATEGORY, picked.basis)
-            assertEquals(listOf(PEAR, RED_APPLE, COFFEE), picked.items.map { it.productId })
-            assertEquals(listOf(PEAR), api.recommendations(1).items.map { it.productId })
+            picked.basis shouldBe RecommendationBasis.PURCHASED_CATEGORY
+            picked.items.map { it.productId } shouldBe listOf(PEAR, RED_APPLE, COFFEE)
+            api.recommendations(1).items.map { it.productId } shouldBe listOf(PEAR)
 
             demo.user = OTHER
             val others = api.recommendations()
-            assertEquals(RecommendationBasis.PURCHASED_CATEGORY, others.basis)
-            assertTrue(others.items.isEmpty())
+            others.basis shouldBe RecommendationBasis.PURCHASED_CATEGORY
+            others.items.isEmpty() shouldBe true
         }
 
-    private fun storedState(): DemoState = DemoStore(demo.storage).load() ?: error("저장본이 없다")
-
-    @Test
-    fun shopSeedShowsEveryAreaFromTheStart() =
-        runTest {
+        test("가게 시드는 처음부터 모든 영역을 보여 준다") {
             val shop = DemoCommerceApi(InMemoryKeyValueStore(), { START }) { DemoFixture.BUYER }
             val promotions = shop.promotions()
-            assertEquals("키보드 주간 · 기계식 키보드는 한 대만 담아도 배송비가 없습니다", promotions.strip?.title)
-            assertEquals(listOf("조립 PC 입문 기획전", "키보드 주간", "재택근무 책상 꾸리기"), promotions.banners.map { it.title })
-            assertTrue(promotions.banners.all { it.imageUrl != null && it.linkUrl != null })
+            promotions.strip?.title shouldBe "키보드 주간 · 기계식 키보드는 한 대만 담아도 배송비가 없습니다"
+            promotions.banners.map { it.title } shouldBe listOf("조립 PC 입문 기획전", "키보드 주간", "재택근무 책상 꾸리기")
+            promotions.banners.all { it.imageUrl != null && it.linkUrl != null } shouldBe true
             val exhibitions = shop.exhibitions()
-            assertEquals(promotions.banners.map { it.title }, exhibitions.map { it.title })
-            assertTrue(exhibitions.all { it.products.size == DisplayRules.EXHIBITION_PREVIEW_PRODUCTS })
-            assertEquals(8, shop.exhibition(exhibitions.first().exhibitionId).products.size)
-            assertEquals(DisplayRules.RANKING_SIZE_DEFAULT, shop.popularRanking().size)
-            assertEquals("기계식 키보드 87키 적축", shop.popularRanking().first().product.name)
-            assertTrue(shop.realtimeRanking().size >= 5)
-            assertEquals(RecommendationBasis.POPULAR, shop.recommendations().basis)
+            exhibitions.map { it.title } shouldBe promotions.banners.map { it.title }
+            exhibitions.all { it.products.size == DisplayRules.EXHIBITION_PREVIEW_PRODUCTS } shouldBe true
+            shop.exhibition(exhibitions.first().exhibitionId).products.size shouldBe 8
+            shop.popularRanking().size shouldBe DisplayRules.RANKING_SIZE_DEFAULT
+            shop.popularRanking().first().product.name shouldBe "기계식 키보드 87키 적축"
+            (shop.realtimeRanking().size >= 5) shouldBe true
+            shop.recommendations().basis shouldBe RecommendationBasis.POPULAR
             val seeded = DemoSeed.state(START)
-            assertEquals(DemoDisplaySeed.EXHIBITIONS.size, seeded.exhibitions.size)
-            assertEquals(DemoDisplaySeed.STRIPS.size + 3, seeded.promotions.size)
-            assertTrue(seeded.orders.isEmpty() && seeded.purchases.isEmpty())
+            seeded.exhibitions.size shouldBe DemoDisplaySeed.EXHIBITIONS.size
+            seeded.promotions.size shouldBe DemoDisplaySeed.STRIPS.size + 3
+            (seeded.orders.isEmpty() && seeded.purchases.isEmpty()) shouldBe true
         }
+    }
+
+    private fun storedState(): DemoState = DemoStore(demo.storage).load() ?: error("저장본이 없다")
 
     private companion object {
         const val HOUR = 60 * MINUTE

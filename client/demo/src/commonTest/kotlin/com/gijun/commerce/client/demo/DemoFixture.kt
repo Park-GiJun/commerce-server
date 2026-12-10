@@ -7,8 +7,9 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.platform.InMemoryKeyValueStore
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
 
 internal class DemoFixture(
     val storage: InMemoryKeyValueStore = InMemoryKeyValueStore(),
@@ -81,16 +82,16 @@ internal suspend fun assertApiError(
     code: ApiErrorCode,
     block: suspend () -> Unit,
 ) {
-    val error = assertFailsWith<ApiException> { block() }
-    assertEquals(code, error.errorCode, error.code)
+    val error = shouldThrow<ApiException> { block() }
+    withClue(error.code) { error.errorCode shouldBe code }
 }
 
 internal suspend fun assertStatusError(
     status: Int,
     block: suspend () -> Unit,
 ) {
-    val error = assertFailsWith<ApiException> { block() }
-    assertEquals(status, error.httpStatus, error.code)
+    val error = shouldThrow<ApiException> { block() }
+    withClue(error.code) { error.httpStatus shouldBe status }
 }
 
 internal suspend fun DemoCommerceApi.allProducts(categoryId: String? = null): List<Product> {

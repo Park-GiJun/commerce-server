@@ -19,12 +19,14 @@ import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.kernel.exception.DomainException
 import com.gijun.commerce.shared.web.GlobalExceptionHandler
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import org.springframework.http.MediaType
 import org.springframework.test.web.reactive.server.WebTestClient
 
+@DisplayName("분류 관리자 명령 웹 어댑터")
 class CategoryAdminCommandWebAdapterTest :
     FunSpec({
         val received = mutableListOf<CreateCategoryCommand>()

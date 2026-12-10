@@ -12,6 +12,7 @@ import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.testing.TestDatabase
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -29,6 +30,7 @@ private object RawProductTable : Table("product") {
     val status = varchar("status", 16)
 }
 
+@DisplayName("상품 표")
 class ProductTableTest :
     FunSpec({
         val createdAt = Instant.parse("2026-12-04T01:00:00Z")

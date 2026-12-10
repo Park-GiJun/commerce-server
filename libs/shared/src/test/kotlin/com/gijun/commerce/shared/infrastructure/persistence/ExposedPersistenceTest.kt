@@ -2,6 +2,7 @@ package com.gijun.commerce.shared.infrastructure.persistence
 
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -21,6 +22,7 @@ private object SampleTable : Table("sample") {
 private const val SCHEMA =
     "CREATE TABLE sample (name VARCHAR(32) NOT NULL, occurred_at TIMESTAMPTZ NOT NULL, CONSTRAINT uq_sample_name UNIQUE (name))"
 
+@DisplayName("Exposed 트랜잭션")
 class ExposedPersistenceTest :
     FunSpec({
         test("write 블록이 예외로 끝나면 블록은 한 번만 실행되고 롤백된다") {

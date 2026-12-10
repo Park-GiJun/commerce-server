@@ -1,10 +1,12 @@
 package com.gijun.commerce.contracts
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 
+@DisplayName("토픽 계약")
 class CommerceTopicsTest :
     FunSpec({
         test("eventType 은 토픽 이름에서 .v<N> 을 뺀 것이다") {

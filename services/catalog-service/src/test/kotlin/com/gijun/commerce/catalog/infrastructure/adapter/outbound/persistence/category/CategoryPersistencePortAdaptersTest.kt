@@ -13,6 +13,7 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -21,6 +22,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.update
 
+@DisplayName("분류 영속성 어댑터")
 class CategoryPersistencePortAdaptersTest :
     FunSpec({
         val adapter = CategoryQueryPersistenceAdapter()

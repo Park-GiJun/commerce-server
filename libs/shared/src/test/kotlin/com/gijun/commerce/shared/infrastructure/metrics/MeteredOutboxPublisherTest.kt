@@ -4,6 +4,7 @@ import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxId
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxPublisher
 import com.gijun.commerce.shared.infrastructure.persistence.outbox.OutboxRow
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -14,6 +15,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 
+@DisplayName("outbox 발행 지표")
 class MeteredOutboxPublisherTest :
     FunSpec({
         val createdAt = Instant.parse("2026-11-23T03:00:00Z")

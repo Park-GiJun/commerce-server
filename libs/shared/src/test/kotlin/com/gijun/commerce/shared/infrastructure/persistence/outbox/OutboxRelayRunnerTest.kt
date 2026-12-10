@@ -1,6 +1,7 @@
 package com.gijun.commerce.shared.infrastructure.persistence.outbox
 
 import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
@@ -9,6 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
+@DisplayName("outbox relay 실행기")
 class OutboxRelayRunnerTest :
     FunSpec({
         val interval = Duration.ofMillis(10)

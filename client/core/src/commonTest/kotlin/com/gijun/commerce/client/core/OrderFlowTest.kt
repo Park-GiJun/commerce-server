@@ -25,13 +25,12 @@ import com.gijun.commerce.client.core.rule.StepState
 import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.PaymentText
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
-class OrderFlowTest {
+class OrderFlowTest : FunSpec() {
     private val address = ShippingAddress("홍길동", "010-0000-0000", "서울시 어딘가 1")
 
     private fun order(
@@ -55,168 +54,128 @@ class OrderFlowTest {
             cancelReason = cancelReason,
         )
 
-    @Test
-    fun orderAndCheckoutRoutesParseAndRequireLogin() {
-        assertEquals(Route.Checkout, Route.parse("/checkout"))
-        assertEquals(Route.Order(ORDER_ID), Route.parse(Route.orderUrl(ORDER_ID)))
-        assertEquals(Route.NotFound("/orders/1"), Route.parse("/orders/1"))
-        assertTrue(Route.Checkout.requiresLogin)
-        assertTrue(Route.Order(ORDER_ID).requiresLogin)
-        assertTrue(MenuItem.ORDERS.isActive(Route.Order(ORDER_ID)))
-        assertTrue(MenuItem.CART.isActive(Route.Checkout))
-    }
+    init {
+        test("주문 · 주문서 주소를 읽고 로그인이 필요하다") {
+            Route.parse("/checkout") shouldBe Route.Checkout
+            Route.parse(Route.orderUrl(ORDER_ID)) shouldBe Route.Order(ORDER_ID)
+            Route.parse("/orders/1") shouldBe Route.NotFound("/orders/1")
+            Route.Checkout.requiresLogin shouldBe true
+            Route.Order(ORDER_ID).requiresLogin shouldBe true
+            MenuItem.ORDERS.isActive(Route.Order(ORDER_ID)) shouldBe true
+            MenuItem.CART.isActive(Route.Checkout) shouldBe true
+        }
 
-    @Test
-    fun orderListAddressCarriesStatusFilter() {
-        assertEquals("/orders", OrderListParams().toUrl())
-        assertEquals("/orders?status=AWAITING_PAYMENT", OrderListParams(OrderStatus.AWAITING_PAYMENT).toUrl())
-        assertEquals(OrderListParams(OrderStatus.PAID), OrderListParams.parse("?status=PAID"))
-        assertEquals(OrderListParams(), OrderListParams.parse("?status=nothing"))
-        assertEquals(OrderListParams(), OrderListParams.parse(""))
-        assertEquals(OrderStatus.entries.toSet(), OrderListParams.FILTERS.toSet())
-    }
+        test("주문 내역 주소에 상태 필터가 담긴다") {
+            OrderListParams().toUrl() shouldBe "/orders"
+            OrderListParams(OrderStatus.AWAITING_PAYMENT).toUrl() shouldBe "/orders?status=AWAITING_PAYMENT"
+            OrderListParams.parse("?status=PAID") shouldBe OrderListParams(OrderStatus.PAID)
+            OrderListParams.parse("?status=nothing") shouldBe OrderListParams()
+            OrderListParams.parse("") shouldBe OrderListParams()
+            OrderListParams.FILTERS.toSet() shouldBe OrderStatus.entries.toSet()
+        }
 
-    @Test
-    fun paymentIsAllowedOnlyWhileAwaitingAndBeforeDeadline() {
-        val waiting = order(OrderStatus.AWAITING_PAYMENT, deadline = NOW)
-        assertTrue(OrderRules.canPay(waiting, NOW))
-        assertFalse(OrderRules.isOverdue(waiting, NOW))
-        assertFalse(OrderRules.canPay(waiting, NOW + 1))
-        assertTrue(OrderRules.isOverdue(waiting, NOW + 1))
-        assertFalse(OrderRules.canPay(order(OrderStatus.PAID, deadline = NOW), NOW))
-        assertFalse(OrderRules.canPay(order(OrderStatus.PENDING), NOW))
-        assertFalse(OrderRules.isOverdue(order(OrderStatus.CANCELLED, deadline = NOW), NOW + 1))
-    }
+        test("결제는 결제 대기이고 시한 전일 때만 할 수 있다") {
+            val waiting = order(OrderStatus.AWAITING_PAYMENT, deadline = NOW)
+            OrderRules.canPay(waiting, NOW) shouldBe true
+            OrderRules.isOverdue(waiting, NOW) shouldBe false
+            OrderRules.canPay(waiting, NOW + 1) shouldBe false
+            OrderRules.isOverdue(waiting, NOW + 1) shouldBe true
+            OrderRules.canPay(order(OrderStatus.PAID, deadline = NOW), NOW) shouldBe false
+            OrderRules.canPay(order(OrderStatus.PENDING), NOW) shouldBe false
+            OrderRules.isOverdue(order(OrderStatus.CANCELLED, deadline = NOW), NOW + 1) shouldBe false
+        }
 
-    @Test
-    fun cancelIsOnlyBeforePaymentAndShipmentOnlyAfter() {
-        assertEquals(listOf(OrderStatus.AWAITING_PAYMENT), OrderStatus.entries.filter { OrderRules.canCancel(it) })
-        assertEquals(listOf(OrderStatus.PENDING), OrderStatus.entries.filter { OrderRules.isSettling(it) })
-        assertEquals(
-            listOf(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED),
-            OrderStatus.entries.filter { OrderRules.hasShipment(it) },
-        )
-    }
+        test("취소는 결제 전에만, 배송은 결제 뒤에만 있다") {
+            OrderStatus.entries.filter { OrderRules.canCancel(it) } shouldBe listOf(OrderStatus.AWAITING_PAYMENT)
+            OrderStatus.entries.filter { OrderRules.isSettling(it) } shouldBe listOf(OrderStatus.PENDING)
+            OrderStatus.entries.filter { OrderRules.hasShipment(it) } shouldBe listOf(OrderStatus.PAID, OrderStatus.SHIPPED, OrderStatus.DELIVERED)
+        }
 
-    @Test
-    fun progressFollowsTheStateDiagram() {
-        assertEquals(
-            listOf(StepState.DONE, StepState.CURRENT, StepState.TODO, StepState.TODO, StepState.TODO),
-            OrderProgress.steps(OrderStatus.AWAITING_PAYMENT).map { it.state },
-        )
-        assertEquals(StepState.CURRENT, OrderProgress.steps(OrderStatus.PENDING).first().state)
-        assertTrue(OrderProgress.steps(OrderStatus.DELIVERED).all { it.state == StepState.DONE })
-        assertEquals(
-            listOf(OrderStatus.PENDING to StepState.DONE, OrderStatus.REJECTED to StepState.STOPPED),
-            OrderProgress.steps(OrderStatus.REJECTED).map { it.at to it.state },
-        )
-        assertEquals(
-            listOf(OrderStatus.PENDING, OrderStatus.AWAITING_PAYMENT, OrderStatus.CANCELLED),
-            OrderProgress.steps(OrderStatus.CANCELLED).map { it.at },
-        )
-        assertEquals(
-            listOf(StepState.DONE, StepState.CURRENT, StepState.TODO),
-            OrderProgress.along(ShipmentStatus.entries, ShipmentStatus.SHIPPED).map { it.state },
-        )
-    }
+        test("진행 단계는 상태 그림을 따른다") {
+            OrderProgress.steps(OrderStatus.AWAITING_PAYMENT).map { it.state } shouldBe listOf(StepState.DONE, StepState.CURRENT, StepState.TODO, StepState.TODO, StepState.TODO)
+            OrderProgress.steps(OrderStatus.PENDING).first().state shouldBe StepState.CURRENT
+            OrderProgress.steps(OrderStatus.DELIVERED).all { it.state == StepState.DONE } shouldBe true
+            OrderProgress.steps(OrderStatus.REJECTED).map { it.at to it.state } shouldBe listOf(OrderStatus.PENDING to StepState.DONE, OrderStatus.REJECTED to StepState.STOPPED)
+            OrderProgress.steps(OrderStatus.CANCELLED).map { it.at } shouldBe listOf(OrderStatus.PENDING, OrderStatus.AWAITING_PAYMENT, OrderStatus.CANCELLED)
+            OrderProgress.along(ShipmentStatus.entries, ShipmentStatus.SHIPPED).map { it.state } shouldBe listOf(StepState.DONE, StepState.CURRENT, StepState.TODO)
+        }
 
-    @Test
-    fun countdownRoundsUpToTheSecondAndStopsAtZero() {
-        assertEquals("30:00", Format.countdown(PaymentWindow.WINDOW_MILLIS))
-        assertEquals("30:00", Format.countdown(PaymentWindow.WINDOW_MILLIS - 1))
-        assertEquals("29:59", Format.countdown(PaymentWindow.WINDOW_MILLIS - 1_000))
-        assertEquals("00:01", Format.countdown(1))
-        assertEquals("00:00", Format.countdown(0))
-        assertEquals("00:00", Format.countdown(-5_000))
-    }
+        test("남은 시간은 초 단위로 올림하고 0 에서 멈춘다") {
+            Format.countdown(PaymentWindow.WINDOW_MILLIS) shouldBe "30:00"
+            Format.countdown(PaymentWindow.WINDOW_MILLIS - 1) shouldBe "30:00"
+            Format.countdown(PaymentWindow.WINDOW_MILLIS - 1_000) shouldBe "29:59"
+            Format.countdown(1) shouldBe "00:01"
+            Format.countdown(0) shouldBe "00:00"
+            Format.countdown(-5_000) shouldBe "00:00"
+        }
 
-    @Test
-    fun everyStatusAndReasonHasWordsOfItsOwn() {
-        assertEquals(OrderStatus.entries.size, OrderStatus.entries.map { OrderText.status(it) }.toSet().size)
-        assertEquals("주문 접수", OrderText.step(OrderStatus.PENDING))
-        val rejected = OrderText.note(order(OrderStatus.REJECTED, rejectReason = ReservationRejectReason.OUT_OF_STOCK), NOW)
-        assertTrue(rejected.detail.endsWith(OrderText.CART_KEPT))
-        assertNotEquals(
-            rejected.headline,
-            OrderText.note(order(OrderStatus.REJECTED, rejectReason = ReservationRejectReason.UNKNOWN_PRODUCT), NOW).headline,
-        )
-        assertNotEquals(
-            OrderText.note(order(OrderStatus.CANCELLED, cancelReason = CancelReason.USER_REQUESTED), NOW).headline,
-            OrderText.note(order(OrderStatus.CANCELLED, cancelReason = CancelReason.PAYMENT_EXPIRED), NOW).headline,
-        )
-        val waiting = order(OrderStatus.AWAITING_PAYMENT, deadline = NOW)
-        assertNotEquals(OrderText.note(waiting, NOW).headline, OrderText.note(waiting, NOW + 1).headline)
-        assertNotEquals(
-            PaymentText.declined(PaymentDeclineReason.INSUFFICIENT_FUNDS),
-            PaymentText.declined(PaymentDeclineReason.CARD_EXPIRED),
-        )
-        assertEquals("•••• 1234", PaymentText.card("1234"))
-    }
+        test("상태와 사유마다 문구가 따로 있다") {
+            OrderStatus.entries.map { OrderText.status(it) }.toSet().size shouldBe OrderStatus.entries.size
+            OrderText.step(OrderStatus.PENDING) shouldBe "주문 접수"
+            val rejected = OrderText.note(order(OrderStatus.REJECTED, rejectReason = ReservationRejectReason.OUT_OF_STOCK), NOW)
+            rejected.detail.endsWith(OrderText.CART_KEPT) shouldBe true
+            OrderText.note(order(OrderStatus.REJECTED, rejectReason = ReservationRejectReason.UNKNOWN_PRODUCT), NOW).headline shouldNotBe rejected.headline
+            OrderText.note(order(OrderStatus.CANCELLED, cancelReason = CancelReason.PAYMENT_EXPIRED), NOW).headline shouldNotBe OrderText.note(order(OrderStatus.CANCELLED, cancelReason = CancelReason.USER_REQUESTED), NOW).headline
+            val waiting = order(OrderStatus.AWAITING_PAYMENT, deadline = NOW)
+            OrderText.note(waiting, NOW + 1).headline shouldNotBe OrderText.note(waiting, NOW).headline
+            PaymentText.declined(PaymentDeclineReason.CARD_EXPIRED) shouldNotBe PaymentText.declined(PaymentDeclineReason.INSUFFICIENT_FUNDS)
+            PaymentText.card("1234") shouldBe "•••• 1234"
+        }
 
-    @Test
-    fun linesSummaryNamesTheFirstLineAndCountsTheRest() {
-        assertEquals("부사 사과 3kg", OrderText.linesSummary(order(OrderStatus.PAID)))
-        assertEquals(
-            "부사 사과 3kg 외 2건",
-            OrderText.linesSummary(order(OrderStatus.PAID, lineNames = listOf("부사 사과 3kg", "신고 배 5kg", "한라봉 3kg"))),
-        )
-    }
+        test("주문 줄 요약은 첫 줄의 이름을 적고 나머지는 센다") {
+            OrderText.linesSummary(order(OrderStatus.PAID)) shouldBe "부사 사과 3kg"
+            OrderText.linesSummary(order(OrderStatus.PAID, lineNames = listOf("부사 사과 3kg", "신고 배 5kg", "한라봉 3kg"))) shouldBe "부사 사과 3kg 외 2건"
+        }
 
-    @Test
-    fun addressNeedsAllThreeFieldsAfterTrim() {
-        assertTrue(AddressRules.problems(address).isEmpty())
-        assertEquals(
-            mapOf(
+        test("배송지는 공백을 지운 뒤 세 칸이 모두 있어야 한다") {
+            AddressRules.problems(address).isEmpty() shouldBe true
+            AddressRules.problems(ShippingAddress("  ", "010", "")) shouldBe mapOf(
                 AddressField.RECIPIENT_NAME to AddressProblem.MISSING,
                 AddressField.RECIPIENT_PHONE to AddressProblem.INVALID,
                 AddressField.ADDRESS to AddressProblem.MISSING,
-            ),
-            AddressRules.problems(ShippingAddress("  ", "010", "")),
-        )
-        assertEquals(address, AddressRules.trimmed(ShippingAddress(" 홍길동 ", " 010-0000-0000", "서울시 어딘가 1 ")))
-    }
-
-    @Test
-    fun addressFollowsLengthAndPhoneFormat() {
-        fun problems(
-            name: String = address.recipientName,
-            phone: String = address.recipientPhone,
-            where: String = address.address,
-        ) = AddressRules.problems(ShippingAddress(name, phone, where))
-
-        assertTrue(problems(name = "가".repeat(50)).isEmpty())
-        assertEquals(mapOf(AddressField.RECIPIENT_NAME to AddressProblem.INVALID), problems(name = "가".repeat(51)))
-        assertTrue(problems(name = " " + "가".repeat(50) + " ").isEmpty())
-        assertTrue(problems(where = "가".repeat(200)).isEmpty())
-        assertEquals(mapOf(AddressField.ADDRESS to AddressProblem.INVALID), problems(where = "가".repeat(201)))
-        listOf("021234567", "010-0000-0000", "0101234567890").forEach { assertTrue(problems(phone = it).isEmpty(), it) }
-        listOf("02123456", "010-0000-00000", "010 0000 0000", "+821000000000", "010-abcd-0000").forEach {
-            assertEquals(mapOf(AddressField.RECIPIENT_PHONE to AddressProblem.INVALID), problems(phone = it), it)
+            )
+            AddressRules.trimmed(ShippingAddress(" 홍길동 ", " 010-0000-0000", "서울시 어딘가 1 ")) shouldBe address
         }
-        AddressField.entries.forEach { field ->
-            assertNotEquals(CheckoutText.problem(field, AddressProblem.MISSING), CheckoutText.problem(field, AddressProblem.INVALID))
+
+        test("배송지는 길이와 전화번호 형식을 따른다") {
+            fun problems(
+                name: String = address.recipientName,
+                phone: String = address.recipientPhone,
+                where: String = address.address,
+            ) = AddressRules.problems(ShippingAddress(name, phone, where))
+
+            problems(name = "가".repeat(50)).isEmpty() shouldBe true
+            problems(name = "가".repeat(51)) shouldBe mapOf(AddressField.RECIPIENT_NAME to AddressProblem.INVALID)
+            problems(name = " " + "가".repeat(50) + " ").isEmpty() shouldBe true
+            problems(where = "가".repeat(200)).isEmpty() shouldBe true
+            problems(where = "가".repeat(201)) shouldBe mapOf(AddressField.ADDRESS to AddressProblem.INVALID)
+            listOf("021234567", "010-0000-0000", "0101234567890").forEach { withClue(it) { problems(phone = it).isEmpty() shouldBe true } }
+            listOf("02123456", "010-0000-00000", "010 0000 0000", "+821000000000", "010-abcd-0000").forEach {
+                withClue(it) { problems(phone = it) shouldBe mapOf(AddressField.RECIPIENT_PHONE to AddressProblem.INVALID) }
+            }
+            AddressField.entries.forEach { field ->
+                CheckoutText.problem(field, AddressProblem.INVALID) shouldNotBe CheckoutText.problem(field, AddressProblem.MISSING)
+            }
+            CheckoutText.maxLength(AddressField.RECIPIENT_PHONE) shouldBe 13
         }
-        assertEquals(13, CheckoutText.maxLength(AddressField.RECIPIENT_PHONE))
-    }
 
-    @Test
-    fun lateApprovalIsCancelledOrderWithApprovedPayment() {
-        fun payment(status: PaymentStatus) = Payment("p", ORDER_ID, 1_000, status, "1234", NOW)
-        val approved = listOf(payment(PaymentStatus.DECLINED), payment(PaymentStatus.APPROVED))
-        assertTrue(OrderRules.isLateApproval(OrderStatus.CANCELLED, approved))
-        assertFalse(OrderRules.isLateApproval(OrderStatus.CANCELLED, listOf(payment(PaymentStatus.DECLINED))))
-        assertFalse(OrderRules.isLateApproval(OrderStatus.CANCELLED, emptyList()))
-        assertFalse(OrderRules.isLateApproval(OrderStatus.PAID, approved))
-        assertTrue(PaymentText.lateApproval.headline.contains("취소된 뒤"))
-        assertTrue(PaymentText.lateApproval.detail.contains("환불"))
-    }
+        test("늦은 승인은 취소된 주문에 승인된 결제가 붙은 것이다") {
+            fun payment(status: PaymentStatus) = Payment("p", ORDER_ID, 1_000, status, "1234", NOW)
+            val approved = listOf(payment(PaymentStatus.DECLINED), payment(PaymentStatus.APPROVED))
+            OrderRules.isLateApproval(OrderStatus.CANCELLED, approved) shouldBe true
+            OrderRules.isLateApproval(OrderStatus.CANCELLED, listOf(payment(PaymentStatus.DECLINED))) shouldBe false
+            OrderRules.isLateApproval(OrderStatus.CANCELLED, emptyList()) shouldBe false
+            OrderRules.isLateApproval(OrderStatus.PAID, approved) shouldBe false
+            PaymentText.lateApproval.headline.contains("취소된 뒤") shouldBe true
+            PaymentText.lateApproval.detail.contains("환불") shouldBe true
+        }
 
-    @Test
-    fun shortageTextTellsRequestedAndAvailable() {
-        val short = OrderText.shortage(Shortage("P0013", 5, 3), ReservationRejectReason.OUT_OF_STOCK)
-        assertTrue(short.contains("5개") && short.contains("3개"), short)
-        assertTrue(OrderText.shortage(Shortage("P0004", 1, 0), ReservationRejectReason.OUT_OF_STOCK).contains("재고가 없"))
-        assertFalse(OrderText.shortage(Shortage("P0099", 1, 0), ReservationRejectReason.UNKNOWN_PRODUCT).contains("재고"))
+        test("모자란 상품 문구는 요청 수량과 남은 수량을 알린다") {
+            val short = OrderText.shortage(Shortage("P0013", 5, 3), ReservationRejectReason.OUT_OF_STOCK)
+            withClue(short) { (short.contains("5개") && short.contains("3개")) shouldBe true }
+            OrderText.shortage(Shortage("P0004", 1, 0), ReservationRejectReason.OUT_OF_STOCK).contains("재고가 없") shouldBe true
+            OrderText.shortage(Shortage("P0099", 1, 0), ReservationRejectReason.UNKNOWN_PRODUCT).contains("재고") shouldBe false
+        }
     }
 
     private companion object {

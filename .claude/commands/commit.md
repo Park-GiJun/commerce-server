@@ -1,10 +1,10 @@
 ---
-description: 변경을 살펴 prefix(type[scope])까지 채운 커밋 메시지로 커밋한다
-argument-hint: "[제목에 넣을 말 | scope | push]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git -c core.hooksPath=.githooks commit:*), Bash(git branch:*), Bash(git rev-parse:*)
+description: 변경을 살펴 prefix(type[scope])까지 채운 커밋 메시지로 커밋하고 push 한다
+argument-hint: "[제목에 넣을 말 | scope | nopush]"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git -c core.hooksPath=.githooks commit:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git push:*), Bash(git fetch:*)
 ---
 
-지금 작업 트리의 변경을 커밋한다. 인자: `$ARGUMENTS`
+지금 작업 트리의 변경을 커밋하고 push 한다. 인자: `$ARGUMENTS`
 
 ## 지금 상태
 
@@ -30,8 +30,11 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git a
    ```
 
    문서만 바뀐 커밋도 같은 명령을 쓴다. 큰 자리를 올리라는 말이 인자에 있으면 `VERSION_BUMP=minor`(또는 `major`)를 앞에 붙인다.
-5. `git log --oneline -1` 과 `git status --short` 로 결과를 확인하고, 커밋 해시 · 제목 · 올라간 `VERSION` 을 알린다.
-6. push · PR 은 인자에 `push` 가 있을 때만 한다. 없으면 하지 않는다. `master` 에 직접 커밋하게 되는 상황이면 커밋 전에 그 사실을 한 줄로 알린다(막지는 않는다).
+5. 커밋이 끝나면 **push 한다.** 지금 브랜치를 `git push origin <브랜치>` 로 올린다(upstream 이 없으면 `-u`). 인자에 `nopush` 가 있으면 push 하지 않는다.
+   - `master` 에 직접 커밋 · push 하게 되는 상황이면 커밋 전에 그 사실을 한 줄로 알린다(막지는 않는다).
+   - push 가 거절되면(원격이 앞서 있다) `--force` 를 쓰지 않는다. `git fetch` 로 원격이 무엇을 앞섰는지 확인해 알리고 멈춘다.
+   - PR 은 만들지 않는다. 배포도 하지 않는다.
+6. `git log --oneline -1` 과 `git status --short --branch` 로 결과를 확인하고, 커밋 해시 · 제목 · 올라간 `VERSION` · push 결과(원격과 같은지)를 알린다.
 
 코드를 고치지 않는다. 커밋을 위해 포맷 · 리팩터링 · 수정을 하지 않고, 문제(컴파일이 안 될 것 같은 변경, 주석이 들어간 `*.kt`, 규칙 위반)를 보면 **커밋을 멈추고 알린다.**
 

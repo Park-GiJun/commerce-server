@@ -6,81 +6,79 @@ import com.gijun.commerce.client.contract.ProductSort
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.platform.InMemoryKeyValueStore
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
+import io.kotest.assertions.withClue
+import io.kotest.core.spec.IsolationMode
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 
-class SeedCatalogTest {
+class SeedCatalogTest : FunSpec() {
     private val larges = SeedCatalog.CATEGORIES
     private val middles = larges.flatMap { it.children }
     private val leaves = middles.flatMap { it.children }
     private val products = leaves.flatMap { it.products }
     private val state = DemoSeed.state(START)
 
-    @Test
-    fun treeIsThreeLevelsAndOnlyLeavesCarryProducts() {
-        assertTrue(larges.isNotEmpty() && middles.isNotEmpty() && leaves.isNotEmpty())
-        assertTrue((larges + middles).all { it.products.isEmpty() && it.children.isNotEmpty() })
-        assertTrue(leaves.all { it.children.isEmpty() && it.products.isNotEmpty() })
-        assertTrue((larges + middles + leaves).all { CommerceRules.isCategoryName(it.name) && it.name == it.name.trim() })
-        assertEquals(larges.size, larges.map { it.name }.toSet().size)
-        assertTrue((larges + middles).all { parent -> parent.children.size == parent.children.map { it.name }.toSet().size })
-    }
+    init {
+        isolationMode = IsolationMode.InstancePerRoot
 
-    @Test
-    fun productsFollowTheSalesRules() {
-        assertEquals(products.size, products.map { it.slug }.toSet().size)
-        assertEquals(products.size, products.map { it.name }.toSet().size)
-        products.forEach { product ->
-            assertTrue(SLUG.matches(product.slug), product.slug)
-            assertTrue(CommerceRules.isProductName(product.name) && product.name == product.name.trim(), product.slug)
-            assertTrue(CommerceRules.isProductDescription(product.description), product.slug)
-            assertTrue(product.price > 0 && product.stock >= 0, product.slug)
-            assertTrue(product.imageUrl == null || product.imageUrl == "/images/products/${product.slug}.webp", product.slug)
-            assertTrue(product.imageUrl?.let { CommerceRules.isImageUrl(it) } ?: true, product.slug)
+        test("분류 나무는 세 단계이고 소분류에만 상품이 있다") {
+            (larges.isNotEmpty() && middles.isNotEmpty() && leaves.isNotEmpty()) shouldBe true
+            (larges + middles).all { it.products.isEmpty() && it.children.isNotEmpty() } shouldBe true
+            leaves.all { it.children.isEmpty() && it.products.isNotEmpty() } shouldBe true
+            (larges + middles + leaves).all { CommerceRules.isCategoryName(it.name) && it.name == it.name.trim() } shouldBe true
+            larges.map { it.name }.toSet().size shouldBe larges.size
+            (larges + middles).all { parent -> parent.children.size == parent.children.map { it.name }.toSet().size } shouldBe true
         }
-        assertTrue(products.any { it.price < CommerceRules.FREE_SHIPPING_THRESHOLD })
-        assertTrue(products.any { it.price >= CommerceRules.FREE_SHIPPING_THRESHOLD })
-        assertTrue(products.any { !it.published })
-        assertTrue(products.any { it.published && it.stock == 0L })
-        assertTrue(products.any { it.imageUrl == null })
-    }
 
-    @Test
-    fun seedStateHoldsEveryCategoryProductAndStock() {
-        assertEquals(larges.size + middles.size + leaves.size, state.categories.size)
-        assertTrue(state.categories.all { it.status == CategoryStatus.ACTIVE })
-        assertEquals(products.size, state.products.size)
-        assertEquals(products.count { it.published }, state.products.count { it.status == ProductStatus.PUBLISHED })
-        assertEquals(products.count { it.published }, state.stocks.size)
-        products.forEach { seeded ->
-            val stored = state.products.single { it.name == seeded.name }
-            assertEquals(seeded.price, stored.price)
-            assertEquals(seeded.description, stored.description)
-            assertEquals(seeded.imageUrl, stored.imageUrl)
-            val leaf = leaves.single { seeded in it.products }
-            assertEquals(leaf.name, state.categories.single { it.categoryId == stored.categoryId }.name)
-            if (seeded.published) {
-                assertEquals(seeded.stock, state.stocks.single { it.productId == stored.productId }.availableQuantity)
-            } else {
-                assertNull(state.stocks.firstOrNull { it.productId == stored.productId })
+        test("상품은 판매 규칙을 따른다") {
+            products.map { it.slug }.toSet().size shouldBe products.size
+            products.map { it.name }.toSet().size shouldBe products.size
+            products.forEach { product ->
+                withClue(product.slug) { SLUG.matches(product.slug) shouldBe true }
+                withClue(product.slug) { (CommerceRules.isProductName(product.name) && product.name == product.name.trim()) shouldBe true }
+                withClue(product.slug) { CommerceRules.isProductDescription(product.description) shouldBe true }
+                withClue(product.slug) { (product.price > 0 && product.stock >= 0) shouldBe true }
+                withClue(product.slug) { (product.imageUrl == null || product.imageUrl == "/images/products/${product.slug}.webp") shouldBe true }
+                withClue(product.slug) { (product.imageUrl?.let { CommerceRules.isImageUrl(it) } ?: true) shouldBe true }
+            }
+            products.any { it.price < CommerceRules.FREE_SHIPPING_THRESHOLD } shouldBe true
+            products.any { it.price >= CommerceRules.FREE_SHIPPING_THRESHOLD } shouldBe true
+            products.any { !it.published } shouldBe true
+            products.any { it.published && it.stock == 0L } shouldBe true
+            products.any { it.imageUrl == null } shouldBe true
+        }
+
+        test("시드 상태에 모든 분류 · 상품 · 재고가 있다") {
+            state.categories.size shouldBe larges.size + middles.size + leaves.size
+            state.categories.all { it.status == CategoryStatus.ACTIVE } shouldBe true
+            state.products.size shouldBe products.size
+            state.products.count { it.status == ProductStatus.PUBLISHED } shouldBe products.count { it.published }
+            state.stocks.size shouldBe products.count { it.published }
+            products.forEach { seeded ->
+                val stored = state.products.single { it.name == seeded.name }
+                stored.price shouldBe seeded.price
+                stored.description shouldBe seeded.description
+                stored.imageUrl shouldBe seeded.imageUrl
+                val leaf = leaves.single { seeded in it.products }
+                state.categories.single { it.categoryId == stored.categoryId }.name shouldBe leaf.name
+                if (seeded.published) {
+                    state.stocks.single { it.productId == stored.productId }.availableQuantity shouldBe seeded.stock
+                } else {
+                    state.stocks.firstOrNull { it.productId == stored.productId } shouldBe null
+                }
             }
         }
-    }
 
-    @Test
-    fun productsAreShelvedOneRoundPerLeafSoTheFirstPageMixesCategories() =
-        runTest {
+        test("상품을 소분류마다 한 바퀴씩 넣어 첫 페이지에 분류가 섞인다") {
             val firstRound = state.products.take(leaves.size)
-            assertEquals(leaves.map { it.products.first().name }, firstRound.map { it.name })
+            firstRound.map { it.name } shouldBe leaves.map { it.products.first().name }
 
             val api = DemoCommerceApi(InMemoryKeyValueStore(), { START }) { null }
             val latest = api.products(ProductQuery(sort = ProductSort.LATEST)).items
-            assertEquals(CommerceRules.PAGE_SIZE_DEFAULT, latest.size)
-            assertEquals(latest.size, latest.map { it.categoryId }.toSet().size)
+            latest.size shouldBe CommerceRules.PAGE_SIZE_DEFAULT
+            latest.map { it.categoryId }.toSet().size shouldBe latest.size
         }
+    }
 
     private companion object {
         const val START = 1_800_000_000_000L

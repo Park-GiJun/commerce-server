@@ -148,4 +148,5 @@ tar xzf gijunpark-design-system-<버전>.tgz
 - 화면 문구(에러 · 라벨)는 `core`의 `text`에 둔다. 저장 키는 `StorageKeys`에 둔다. `index.html`의 테마 스크립트만 `commerce-theme`을 직접 쓴다.
 - 금액 · 수량은 `Long`이다. 곱셈 · 덧셈은 `ExactMath`로 한다. `<ds-grid>`에는 포맷한 글자나 숫자로 바꿔 넘긴다.
 - `<ds-grid>`의 `render`는 HTML을 돌려준다. 사용자 입력에서 온 글자는 `escapeHtml`을 거친다.
+- **테스트는 Kotest `FunSpec`** 이고 `jvmTest` · `jsNodeTest` 둘 다로 돈다. 이름은 `test("~면 ~다")` 꼴의 한국어 문장이고, 단언은 kotest 단언(`shouldBe` · `shouldThrow` · `withClue`)을 쓴다. 테스트마다 새 상태가 필요한 스펙(`DemoFixture`를 쥔 스펙)은 `isolationMode = IsolationMode.InstancePerRoot`를 둔다. JS에서는 애너테이션 설정(`@DisplayName` 등)이 먹지 않아 스펙 이름은 클래스 이름 그대로이고, mockk는 JVM 전용이라 가짜 구현은 손으로 쓴다. 테스트 이름에 `.`을 넣지 않는다 (JS 리포트가 공백으로 바꾼다). JS 리포트의 `Kotest.Executor` 한 건은 Kotest의 진입점이다.
 - 소스(`*.kt` · `*.kts`)에 주석을 쓰지 않는다.

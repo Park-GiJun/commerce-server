@@ -1,5 +1,6 @@
 package com.gijun.commerce.catalog.application.handler
 
+import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
 import com.gijun.commerce.catalog.application.dto.result.ProductPageResult
@@ -8,7 +9,6 @@ import com.gijun.commerce.catalog.application.port.inbound.GetProductUseCase
 import com.gijun.commerce.catalog.application.port.inbound.SearchProductsUseCase
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
-import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.product.exception.ProductNotFoundException
 import com.gijun.commerce.shared.application.port.outbound.TransactionPort
@@ -26,7 +26,7 @@ class ProductQueryHandler(
             transactions.query {
                 query.categoryId?.let { categories.findActiveById(it) ?: throw CategoryNotFoundException(it.value) }
                 products.findPublished(
-                    PublishedProductCriteria(
+                    PublishedProductSearchCondition(
                         categoryId = query.categoryId,
                         keyword = query.keyword,
                         sort = query.sort,

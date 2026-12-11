@@ -186,6 +186,8 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - 도메인 모델은 **`<Name>Model`** 접미사. 계약 페이로드는 `<Event>V<N>`.
 - 포매팅은 ktlint(`ktlint_official`). `./gradlew spotlessApply`.
 - **테스트 이름은 한국어다.** 스펙(Kotest `FunSpec`) 클래스에 `@DisplayName("…")`으로 그 스펙이 보는 것의 짧은 명사구를 붙이고(용어는 F001, 예: `CategoryCommandHandlerTest` → "분류 명령 핸들러"), 테스트는 `test("~면 ~다")` 꼴의 문장으로 쓴다. 테스트 출력(테스트별 결과, 실패의 원인 · 스택 · 표준 출력, 모듈별 요약)은 `commerce.testing`이 정한다.
+- **테스트는 Kotest · mockk 같은 코틀린 테스트 도구를 적극적으로 쓴다.** 서버는 Kotest `FunSpec`과 kotest 단언(`shouldBe` · `shouldThrow` …), 계산은 `kotest-property`. 경계 밖의 협력 객체(다른 서비스의 클라이언트 · 메시지 · 저장소 포트)의 대역은 mockk 또는 손으로 쓴 가짜다. 도메인 모델 · VO · 표 · 트랜잭션은 mock하지 않고, 표 · 쿼리 · 핸들러는 진짜 PostgreSQL로 본다. 콘솔은 `client/README.md`.
+- **테스트는 영향받는 부분만 돌린다.** 검증할 때 루트 `./gradlew build` · 전체 테스트를 매번 돌리지 않는다. 한 서비스가 바뀌었으면 `:services:<svc>-service:test`(더 좁으면 `--tests`), `libs/**` · `build-logic/**` · `gradle/**`처럼 여러 모듈이 의존하는 것이 바뀌었으면 의존하는 모듈까지, 콘솔은 `client/`의 바뀐 모듈만, 문서만 바뀌었으면 돌리지 않는다. 무엇을 돌렸고 무엇을 돌리지 않았는지 보고에 적는다.
 - **소스(`*.kt`, `*.kts`)에 주석을 쓰지 않는다.** KDoc · `TODO` 포함. 근거는 `docs/`에 적는다.
 
 ## 인증 (gateway)

@@ -163,7 +163,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 ├─ domain/                 <aggregate>/{model, vo, enums, service, exception}   ← 순수 Kotlin (stdlib · kernel · contracts만)
 ├─ shared/                 domain/exception/<Svc>ErrorCode.kt · infrastructure/config · web/common
 ├─ application/            레이어 우선 · 평면
-│   ├─ dto/command · dto/query · dto/result
+│   ├─ dto/command · dto/query · dto/result · dto/condition
 │   ├─ handler/<Agg>CommandHandler.kt · <Agg>QueryHandler.kt
 │   ├─ port/inbound/<Agg>CommandUseCases.kt · <Agg>QueryUseCases.kt
 │   └─ port/outbound/{persistence, message, cache, client, storage}/
@@ -180,6 +180,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - `*CommandWebAdapter`는 command UseCase만, `*QueryWebAdapter`는 query UseCase만 의존한다. 이름과 경로, internal command 금지, command/query 의존 분리는 `<Svc>ArchitectureTest`로 강제한다.
 - **인바운드 포트는 1 UseCase = 1 메서드.** 한 핸들러가 command UseCase와 query UseCase를 함께 구현하지 않는다.
 - 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`, 오브젝트 저장소 `Storage`(ADR-0013).
+- `dto/condition`은 아웃바운드 persistence 포트가 받는 조회 조건(`<Agg>Conditions.kt`)이다. 인바운드 UseCase의 입력인 `dto/query`와 섞지 않는다.
 - 응답 DTO는 도메인 모델을 그대로 직렬화하지 않는다. 매핑은 DTO companion의 `from()`, 요청 쪽은 `toCommand()` / `toQuery()`.
 - **포트, 핸들러, WebAdapter는 전부 `suspend fun`** 이다. Kafka 리스너만 예외로 일반 함수 + `runBlocking` 경계.
 - application에서 Spring 어노테이션은 **핸들러의 `@Service` 하나만** 허용한다.

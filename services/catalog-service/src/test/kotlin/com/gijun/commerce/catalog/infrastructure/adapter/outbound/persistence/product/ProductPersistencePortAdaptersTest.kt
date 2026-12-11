@@ -1,6 +1,6 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
-import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
+import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
@@ -48,22 +48,22 @@ class ProductPersistencePortAdaptersTest :
     FunSpec({
         val adapter = ProductQueryPersistenceAdapter()
 
-        fun criteria(
+        fun condition(
             categoryId: String? = null,
             keyword: String? = null,
             sort: ProductSort = ProductSort.LATEST,
             limit: Int = 50,
-        ) = PublishedProductCriteria(categoryId?.let(::CategoryId), keyword?.let(::SearchKeyword), sort, null, limit)
+        ) = PublishedProductSearchCondition(categoryId?.let(::CategoryId), keyword?.let(::SearchKeyword), sort, null, limit)
 
-        suspend fun TestDatabase.find(criteria: PublishedProductCriteria): List<ProductModel> =
-            transactions.query { adapter.findPublished(criteria) }
+        suspend fun TestDatabase.find(condition: PublishedProductSearchCondition): List<ProductModel> =
+            transactions.query { adapter.findPublished(condition) }
 
-        suspend fun TestDatabase.ids(criteria: PublishedProductCriteria): List<String> = find(criteria).map { it.productId.value }
+        suspend fun TestDatabase.ids(condition: PublishedProductSearchCondition): List<String> = find(condition).map { it.productId.value }
 
         suspend fun TestDatabase.pagesOf(
             sort: ProductSort,
             size: Int,
-            base: PublishedProductCriteria = criteria(sort = sort),
+            base: PublishedProductSearchCondition = condition(sort = sort),
         ): List<List<String>> {
             val pages = mutableListOf<List<String>>()
             var cursor = base.cursor
@@ -131,7 +131,7 @@ class ProductPersistencePortAdaptersTest :
                 db.deactivate(LEAF)
 
                 db.transactions.query { adapter.findPublishedById(ProductId("P0001")) }?.productId shouldBe ProductId("P0001")
-                db.ids(criteria()) shouldContainExactly listOf("P0001")
+                db.ids(condition()) shouldContainExactly listOf("P0001")
             }
         }
 
@@ -141,7 +141,7 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0001")
                 db.insertProduct("P0002", publishedAt = null)
 
-                db.ids(criteria()) shouldContainExactly listOf("P0001")
+                db.ids(condition()) shouldContainExactly listOf("P0001")
             }
         }
 
@@ -153,7 +153,7 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0003", publishedAt = PUBLISHED_AT)
                 db.insertProduct("P0004", publishedAt = PUBLISHED_AT.minusSeconds(60))
 
-                db.ids(criteria(sort = ProductSort.LATEST)) shouldContainExactly listOf("P0002", "P0003", "P0001", "P0004")
+                db.ids(condition(sort = ProductSort.LATEST)) shouldContainExactly listOf("P0002", "P0003", "P0001", "P0004")
             }
         }
 
@@ -165,7 +165,7 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0003", price = 30_000)
                 db.insertProduct("P0004", price = 20_000)
 
-                db.ids(criteria(sort = ProductSort.PRICE_ASC)) shouldContainExactly listOf("P0002", "P0004", "P0001", "P0003")
+                db.ids(condition(sort = ProductSort.PRICE_ASC)) shouldContainExactly listOf("P0002", "P0004", "P0001", "P0003")
             }
         }
 
@@ -177,7 +177,7 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0003", price = 30_000)
                 db.insertProduct("P0004", price = 20_000)
 
-                db.ids(criteria(sort = ProductSort.PRICE_DESC)) shouldContainExactly listOf("P0001", "P0003", "P0004", "P0002")
+                db.ids(condition(sort = ProductSort.PRICE_DESC)) shouldContainExactly listOf("P0001", "P0003", "P0004", "P0002")
             }
         }
 
@@ -193,7 +193,7 @@ class ProductPersistencePortAdaptersTest :
                 }
 
                 ProductSort.entries.forEach { sort ->
-                    val all = db.ids(criteria(sort = sort, limit = 100))
+                    val all = db.ids(condition(sort = sort, limit = 100))
                     all.size shouldBe 23
                     listOf(1, 4, 5, 23, 50).forEach { size ->
                         val pages = db.pagesOf(sort, size)
@@ -221,9 +221,9 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0002", name = "무선 마우스", description = "usb 동글")
                 db.insertProduct("P0003", name = "Usb 메모리")
 
-                db.ids(criteria(keyword = "usb")) shouldContainExactlyInAnyOrder listOf("P0001", "P0003")
-                db.ids(criteria(keyword = "마우스")) shouldContainExactly listOf("P0002")
-                db.ids(criteria(keyword = "무선마우스")).shouldBeEmpty()
+                db.ids(condition(keyword = "usb")) shouldContainExactlyInAnyOrder listOf("P0001", "P0003")
+                db.ids(condition(keyword = "마우스")) shouldContainExactly listOf("P0002")
+                db.ids(condition(keyword = "무선마우스")).shouldBeEmpty()
             }
         }
 
@@ -237,12 +237,12 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0005", name = """C\D 어댑터""")
                 db.insertProduct("P0006", name = "CD 어댑터")
 
-                db.ids(criteria(keyword = "50%")) shouldContainExactly listOf("P0001")
-                db.ids(criteria(keyword = "%")) shouldContainExactly listOf("P0001")
-                db.ids(criteria(keyword = "A_B")) shouldContainExactly listOf("P0003")
-                db.ids(criteria(keyword = "_")) shouldContainExactly listOf("P0003")
-                db.ids(criteria(keyword = """C\D""")) shouldContainExactly listOf("P0005")
-                db.ids(criteria(keyword = """\""")) shouldContainExactly listOf("P0005")
+                db.ids(condition(keyword = "50%")) shouldContainExactly listOf("P0001")
+                db.ids(condition(keyword = "%")) shouldContainExactly listOf("P0001")
+                db.ids(condition(keyword = "A_B")) shouldContainExactly listOf("P0003")
+                db.ids(condition(keyword = "_")) shouldContainExactly listOf("P0003")
+                db.ids(condition(keyword = """C\D""")) shouldContainExactly listOf("P0005")
+                db.ids(condition(keyword = """\""")) shouldContainExactly listOf("P0005")
             }
         }
 
@@ -254,11 +254,11 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0003", categoryId = "C0006")
                 db.insertProduct("P0004", categoryId = "C0009")
 
-                db.ids(criteria(categoryId = LEAF)) shouldContainExactly listOf("P0001")
-                db.ids(criteria(categoryId = MIDDLE)) shouldContainExactlyInAnyOrder listOf("P0001", "P0002")
-                db.ids(criteria(categoryId = TOP)) shouldContainExactlyInAnyOrder listOf("P0001", "P0002", "P0003")
-                db.ids(criteria(categoryId = "C0007")) shouldContainExactly listOf("P0004")
-                db.ids(criteria()) shouldContainExactlyInAnyOrder listOf("P0001", "P0002", "P0003", "P0004")
+                db.ids(condition(categoryId = LEAF)) shouldContainExactly listOf("P0001")
+                db.ids(condition(categoryId = MIDDLE)) shouldContainExactlyInAnyOrder listOf("P0001", "P0002")
+                db.ids(condition(categoryId = TOP)) shouldContainExactlyInAnyOrder listOf("P0001", "P0002", "P0003")
+                db.ids(condition(categoryId = "C0007")) shouldContainExactly listOf("P0004")
+                db.ids(condition()) shouldContainExactlyInAnyOrder listOf("P0001", "P0002", "P0003", "P0004")
             }
         }
 
@@ -269,9 +269,9 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0002", categoryId = "C0004")
                 db.deactivate("C0004")
 
-                db.ids(criteria(categoryId = MIDDLE)) shouldContainExactly listOf("P0001")
-                db.ids(criteria(categoryId = TOP)) shouldContainExactly listOf("P0001")
-                db.ids(criteria(categoryId = "C0004")).shouldBeEmpty()
+                db.ids(condition(categoryId = MIDDLE)) shouldContainExactly listOf("P0001")
+                db.ids(condition(categoryId = TOP)) shouldContainExactly listOf("P0001")
+                db.ids(condition(categoryId = "C0004")).shouldBeEmpty()
             }
         }
 
@@ -284,7 +284,7 @@ class ProductPersistencePortAdaptersTest :
                 db.insertProduct("P0004", name = "유리컵", price = 5_000, categoryId = LEAF)
                 db.insertProduct("P0005", name = "머그컵 토스터", price = 1_000, categoryId = "C0009")
 
-                val base = criteria(categoryId = TOP, keyword = "머그컵", sort = ProductSort.PRICE_ASC)
+                val base = condition(categoryId = TOP, keyword = "머그컵", sort = ProductSort.PRICE_ASC)
 
                 db.pagesOf(ProductSort.PRICE_ASC, 2, base) shouldContainExactly listOf(listOf("P0002", "P0003"), listOf("P0001"))
             }

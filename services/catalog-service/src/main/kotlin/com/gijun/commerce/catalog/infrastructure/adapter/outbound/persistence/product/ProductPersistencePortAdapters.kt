@@ -1,8 +1,8 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
+import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductCommandPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
-import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
@@ -51,19 +51,19 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
             .map(ProductTable::toModel)
             .singleOrNull()
 
-    override suspend fun findPublished(criteria: PublishedProductCriteria): List<ProductModel> {
+    override suspend fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel> {
         val conditions =
             listOfNotNull(
                 published(),
-                criteria.categoryId?.let(::underCategory),
-                criteria.keyword?.let(::nameContains),
-                criteria.cursor?.let(::after),
+                condition.categoryId?.let(::underCategory),
+                condition.keyword?.let(::nameContains),
+                condition.cursor?.let(::after),
             )
-        return sourceOf(criteria.categoryId)
+        return sourceOf(condition.categoryId)
             .select(ProductTable.columns)
             .where { conditions.reduce { all, condition -> all and condition } }
-            .orderBy(*orderOf(criteria.sort))
-            .limit(criteria.limit)
+            .orderBy(*orderOf(condition.sort))
+            .limit(condition.limit)
             .map(ProductTable::toModel)
             .toList()
     }

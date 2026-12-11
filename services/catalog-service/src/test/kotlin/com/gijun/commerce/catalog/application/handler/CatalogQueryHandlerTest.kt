@@ -1,10 +1,10 @@
 package com.gijun.commerce.catalog.application.handler
 
+import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
-import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.category.model.CategoryModel
@@ -74,7 +74,7 @@ class CatalogQueryHandlerTest :
         val transactions = RecordingTransactions()
         val activeCategories = mutableListOf<CategoryModel>()
         val publishedRows = mutableListOf<ProductModel>()
-        val asked = mutableListOf<PublishedProductCriteria>()
+        val asked = mutableListOf<PublishedProductSearchCondition>()
         val categories =
             object : CategoryQueryPersistencePort {
                 override suspend fun findAllActive(): List<CategoryModel> = activeCategories.toList()
@@ -87,9 +87,9 @@ class CatalogQueryHandlerTest :
                 override suspend fun findPublishedById(productId: ProductId): ProductModel? =
                     publishedRows.firstOrNull { it.productId == productId }
 
-                override suspend fun findPublished(criteria: PublishedProductCriteria): List<ProductModel> {
-                    asked += criteria
-                    return publishedRows.take(criteria.limit)
+                override suspend fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel> {
+                    asked += condition
+                    return publishedRows.take(condition.limit)
                 }
             }
         val categoryHandler = CategoryQueryHandler(transactions, categories)
@@ -173,7 +173,7 @@ class CatalogQueryHandlerTest :
             )
 
             asked.single() shouldBe
-                PublishedProductCriteria(CategoryId("C0001"), SearchKeyword("머그컵"), ProductSort.PRICE_DESC, cursor, 11)
+                PublishedProductSearchCondition(CategoryId("C0001"), SearchKeyword("머그컵"), ProductSort.PRICE_DESC, cursor, 11)
         }
 
         test("없거나 비활성인 분류로 거르면 CategoryNotFoundException 이고 상품을 읽지 않는다") {

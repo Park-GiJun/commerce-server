@@ -1,8 +1,25 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product
 
+import com.gijun.commerce.catalog.application.port.inbound.CreateProductUseCase
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product.dto.CreateProductRequest
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product.dto.CreateProductResponse
+import com.gijun.commerce.shared.web.ApiResponse
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/admin/products")
-class ProductAdminCommandWebAdapter
+@RequestMapping("/api/admin/products", version = "1")
+class ProductAdminCommandWebAdapter(
+    private val createProductUseCase: CreateProductUseCase,
+) {
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    suspend fun createProduct(
+        @RequestBody request: CreateProductRequest,
+    ): ApiResponse<CreateProductResponse> =
+        ApiResponse.ok(CreateProductResponse.from(createProductUseCase.createProduct(request.toCommand())))
+}

@@ -1,5 +1,6 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
+import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.model.ProductModel
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
@@ -11,6 +12,7 @@ import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.shared.infrastructure.persistence.instant
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 
 object ProductTable : Table("product") {
     val productId = varchar("product_id", 10)
@@ -38,4 +40,20 @@ object ProductTable : Table("product") {
             createdAt = row[createdAt],
             publishedAt = row[publishedAt],
         )
+
+    fun assign(
+        statement: UpdateBuilder<*>,
+        model: ProductModel,
+    ) {
+        statement[productId] = model.productId.value
+        statement[categoryId] = model.categoryId.value
+        statement[categoryDepth] = CategoryModel.LEAF_DEPTH.toShort()
+        statement[name] = model.name.value
+        statement[description] = model.description.value
+        statement[price] = model.price.value
+        statement[imageUrl] = model.imageUrl?.value
+        statement[status] = model.status
+        statement[createdAt] = model.createdAt
+        statement[publishedAt] = model.publishedAt
+    }
 }

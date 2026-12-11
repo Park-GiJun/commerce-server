@@ -3,11 +3,13 @@ package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.p
 import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
+import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.model.ProductModel
 import com.gijun.commerce.catalog.domain.product.service.ProductCursorCodec
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryCommandPersistenceAdapter
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
@@ -28,8 +30,17 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.single
+import org.jetbrains.exposed.v1.core.CustomFunction
+import org.jetbrains.exposed.v1.core.LongColumnType
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.longLiteral
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.r2dbc.select
+import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 
 @DisplayName("상품 영속성 어댑터")
@@ -276,6 +287,99 @@ class ProductPersistencePortAdaptersTest :
                 val base = criteria(categoryId = TOP, keyword = "머그컵", sort = ProductSort.PRICE_ASC)
 
                 db.pagesOf(ProductSort.PRICE_ASC, 2, base) shouldContainExactly listOf(listOf("P0002", "P0003"), listOf("P0001"))
+            }
+        }
+
+        test("상품 번호는 시퀀스에서 받아 P 와 네 자리 이상 숫자로 매긴다") {
+            TestDatabase.migrated("catalog").use { db ->
+                val commandAdapter = ProductCommandPersistenceAdapter()
+
+                db.transactions.write { listOf(commandAdapter.nextProductId(), commandAdapter.nextProductId()) } shouldBe
+                    listOf(ProductId("P0001"), ProductId("P0002"))
+            }
+        }
+
+        test("넣은 DRAFT 상품은 공개 조회에 나오지 않고, 행은 모델 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val commandAdapter = ProductCommandPersistenceAdapter()
+                val leaf = db.transactions.write { CategoryCommandPersistenceAdapter().findByIdForShare(CategoryId(LEAF)) }!!
+                val product =
+                    ProductModel.create(
+                        productId = ProductId("P0001"),
+                        category = leaf,
+                        name = ProductName("흰 머그컵"),
+                        description = ProductDescription("350ml"),
+                        price = Money(12_000),
+                        imageUrl = ImageUrl("/images/mug.webp"),
+                        createdAt = PUBLISHED_AT,
+                    )
+
+                db.transactions.write { commandAdapter.insert(product) }
+
+                db.transactions.query { adapter.findPublishedById(ProductId("P0001")) } shouldBe null
+                db.transactions.read {
+                    ProductTable
+                        .selectAll()
+                        .where { ProductTable.productId eq "P0001" }
+                        .map(ProductTable::toModel)
+                        .single()
+                } shouldBe product
+            }
+        }
+
+        test("시퀀스가 9999 를 넘으면 상품 번호의 숫자가 다섯 자리로 늘어난다") {
+            TestDatabase.migrated("catalog").use { db ->
+                val commandAdapter = ProductCommandPersistenceAdapter()
+                val setval = CustomFunction("setval", LongColumnType(), stringLiteral("product_id_seq"), longLiteral(9_998))
+                db.transactions.write { Table.Dual.select(setval).single() }
+
+                db.transactions.write { listOf(commandAdapter.nextProductId(), commandAdapter.nextProductId()) } shouldBe
+                    listOf(ProductId("P9999"), ProductId("P10000"))
+            }
+        }
+
+        test("소분류가 아니거나 없는 분류의 상품을 넣으면 fk_product_category 로 막힌다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val commandAdapter = ProductCommandPersistenceAdapter()
+                val product =
+                    ProductModel(
+                        productId = ProductId("P0001"),
+                        categoryId = CategoryId(LEAF),
+                        name = ProductName("흰 머그컵"),
+                        description = ProductDescription(""),
+                        price = Money(12_000),
+                        imageUrl = null,
+                        status = ProductStatus.DRAFT,
+                        createdAt = PUBLISHED_AT,
+                        publishedAt = null,
+                    )
+
+                listOf(TOP, MIDDLE, "C9999").forEach { id ->
+                    db.violationOf { commandAdapter.insert(product.copy(categoryId = CategoryId(id))) } shouldBe "fk_product_category"
+                }
+            }
+        }
+
+        test("같은 상품 번호를 두 번 넣으면 pk_product 로 막힌다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", publishedAt = null)
+                val commandAdapter = ProductCommandPersistenceAdapter()
+                val leaf = db.transactions.write { CategoryCommandPersistenceAdapter().findByIdForShare(CategoryId(LEAF)) }!!
+                val product =
+                    ProductModel.create(
+                        productId = ProductId("P0001"),
+                        category = leaf,
+                        name = ProductName("흰 머그컵"),
+                        description = ProductDescription(""),
+                        price = Money(12_000),
+                        imageUrl = null,
+                        createdAt = PUBLISHED_AT,
+                    )
+
+                db.violationOf { commandAdapter.insert(product) } shouldBe "pk_product"
             }
         }
     })

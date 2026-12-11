@@ -41,3 +41,10 @@ class CategoryHasActiveChildrenException(
         errorCode = CatalogErrorCode.CATEGORY_HAS_ACTIVE_CHILDREN,
         message = "아래에 활성 분류가 남아 있다: categoryId=$categoryId",
     )
+
+class CategoryNotLeafException(
+    categoryId: String,
+) : UnprocessableException(
+        errorCode = CatalogErrorCode.CATEGORY_NOT_LEAF,
+        message = "소분류가 아닌 분류에는 상품을 등록할 수 없다: categoryId=$categoryId",
+    )

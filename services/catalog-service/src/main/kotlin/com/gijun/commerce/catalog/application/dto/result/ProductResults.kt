@@ -1,6 +1,7 @@
 package com.gijun.commerce.catalog.application.dto.result
 
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
+import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.model.ProductModel
 import com.gijun.commerce.catalog.domain.product.service.ProductCursorCodec
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
@@ -50,5 +51,14 @@ data class ProductPageResult(
             val nextCursor = if (rows.size > size.value) ProductCursorCodec.after(sort, page.last()) else null
             return ProductPageResult(page.map(ProductResult::from), nextCursor)
         }
+    }
+}
+
+data class CreateProductResult(
+    val productId: ProductId,
+    val status: ProductStatus,
+) {
+    companion object {
+        fun from(model: ProductModel): CreateProductResult = CreateProductResult(model.productId, model.status)
     }
 }

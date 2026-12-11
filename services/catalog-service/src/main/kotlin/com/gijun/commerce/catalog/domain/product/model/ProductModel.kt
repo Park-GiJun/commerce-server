@@ -1,5 +1,8 @@
 package com.gijun.commerce.catalog.domain.product.model
 
+import com.gijun.commerce.catalog.domain.category.exception.CategoryInactiveException
+import com.gijun.commerce.catalog.domain.category.exception.CategoryNotLeafException
+import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
@@ -26,4 +29,30 @@ data class ProductModel(
     }
 
     val isPublished: Boolean get() = status == ProductStatus.PUBLISHED
+
+    companion object {
+        fun create(
+            productId: ProductId,
+            category: CategoryModel,
+            name: ProductName,
+            description: ProductDescription,
+            price: Money,
+            imageUrl: ImageUrl?,
+            createdAt: Instant,
+        ): ProductModel {
+            if (!category.isActive) throw CategoryInactiveException(category.categoryId.value)
+            if (!category.isLeaf) throw CategoryNotLeafException(category.categoryId.value)
+            return ProductModel(
+                productId = productId,
+                categoryId = category.categoryId,
+                name = name,
+                description = description,
+                price = price,
+                imageUrl = imageUrl,
+                status = ProductStatus.DRAFT,
+                createdAt = createdAt,
+                publishedAt = null,
+            )
+        }
+    }
 }

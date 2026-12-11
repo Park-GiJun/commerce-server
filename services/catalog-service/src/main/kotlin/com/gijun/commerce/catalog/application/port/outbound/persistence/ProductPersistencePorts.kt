@@ -20,3 +20,9 @@ interface ProductQueryPersistencePort {
 
     suspend fun findPublished(criteria: PublishedProductCriteria): List<ProductModel>
 }
+
+interface ProductCommandPersistencePort {
+    suspend fun nextProductId(): ProductId
+
+    suspend fun insert(product: ProductModel)
+}

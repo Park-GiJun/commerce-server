@@ -1,5 +1,6 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
+import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductCommandPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.PublishedProductCriteria
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
@@ -12,6 +13,7 @@ import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.ca
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ProductId
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.flow.singleOrNull
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ColumnSet
@@ -19,14 +21,18 @@ import org.jetbrains.exposed.v1.core.ComparisonOp
 import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.Sequence
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.alias
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.nextLongVal
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
+import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.springframework.stereotype.Component
@@ -115,5 +121,23 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
         val LIKE_SPECIALS = Regex("""[\\%_]""")
 
         fun escapeLike(value: String): String = LIKE_SPECIALS.replace(value) { """\""" + it.value }
+    }
+}
+
+@Component
+class ProductCommandPersistenceAdapter : ProductCommandPersistencePort {
+    override suspend fun nextProductId(): ProductId {
+        val next = productIdSequence.nextLongVal()
+        val number = Table.Dual.select(next).single()[next]
+        return ProductId("P" + number.toString().padStart(MIN_ID_DIGITS, '0'))
+    }
+
+    override suspend fun insert(product: ProductModel) {
+        ProductTable.insert { assign(it, product) }
+    }
+
+    private companion object {
+        const val MIN_ID_DIGITS = 4
+        val productIdSequence = Sequence("product_id_seq")
     }
 }

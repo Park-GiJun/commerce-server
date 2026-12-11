@@ -13,7 +13,8 @@
 - [ ] 6. catalog 명령: 분류 생성 · 이름 변경 · 비활성화, 상품 등록 · 공개, `product.published` outbox (`CategoryAdminCommandWebAdapter` · `ProductAdminCommandWebAdapter`)
   - [x] 분류 생성 `POST /api/admin/categories` (`CreateCategoryUseCase` · `CategoryCommandHandler` · `CategoryCommandPersistencePort`). 나머지 명령이 따라 쓸 본보기다
   - [x] 분류 이름 변경 `PATCH /api/admin/categories/{categoryId}` · 비활성화 `POST /api/admin/categories/{categoryId}/deactivate` (`RenameCategoryUseCase` · `DeactivateCategoryUseCase`). 예외는 애그리거트별 `domain/<aggregate>/exception`, `InvalidRequestException`은 `shared/web/common`으로 옮겼다
-  - [ ] 상품 등록 · 공개, `product.published` outbox
+  - [x] 상품 등록 `POST /api/admin/products` (`CreateProductUseCase` · `ProductCommandHandler` · `ProductCommandPersistencePort`). persistence 포트는 애그리거트마다 한 파일(`<Agg>PersistencePorts.kt`)에 command · query 인터페이스를 함께 둔다
+  - [ ] 상품 공개, `product.published` outbox
 - [ ] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`
 - [ ] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
 - [ ] 9. inventory: 재고 행 만들기(`product.published` 소비), 입고, 재고 조회

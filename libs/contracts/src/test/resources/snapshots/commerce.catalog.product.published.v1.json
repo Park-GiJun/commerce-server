@@ -1,0 +1,15 @@
+{
+  "eventId": "product-published:P0001",
+  "eventType": "commerce.catalog.product.published",
+  "schemaVersion": 1,
+  "occurredAt": "2026-12-11T03:00:00.120Z",
+  "producer": "catalog-service",
+  "payload": {
+    "productId": "P0001",
+    "name": "무선 키보드",
+    "price": 39000,
+    "imageUrl": "/images/uploads/keyboard.webp",
+    "categoryId": "C0003",
+    "publishedAt": "2026-12-11T03:00:00.120Z"
+  }
+}

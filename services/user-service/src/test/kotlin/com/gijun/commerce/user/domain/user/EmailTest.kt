@@ -33,6 +33,12 @@ class EmailTest :
             }
         }
 
+        test("상한보다 긴 이메일은 만들 수 없다") {
+            val domain = "@example.com"
+            Email("a".repeat(Email.MAX_LENGTH - domain.length) + domain).value.length shouldBe Email.MAX_LENGTH
+            shouldThrow<IllegalArgumentException> { Email("a".repeat(Email.MAX_LENGTH - domain.length + 1) + domain) }
+        }
+
         test("정규화하지 않은 값으로는 직접 만들 수 없다") {
             shouldThrow<IllegalArgumentException> { Email("Park@example.com") }
             shouldThrow<IllegalArgumentException> { Email(" park@example.com") }

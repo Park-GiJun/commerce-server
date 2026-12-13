@@ -6,6 +6,7 @@ enum class UserErrorCode : ErrorCode {
     INVALID_REQUEST,
     EMAIL_DUPLICATED,
     LOGIN_FAILED,
+    USER_NOT_FOUND,
     ;
 
     override val code: String get() = name

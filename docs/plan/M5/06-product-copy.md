@@ -15,7 +15,7 @@
 
 ## F002에 없어서 정한 것
 
-- **채우기 러너는 `infrastructure/adapter/inbound/job`에 둔다.** HTTP도 Kafka도 아닌 진입점이다. 판단은 하지 않고 UseCase를 부르고 기다릴 뿐이다.
+- **채우기 러너는 `infrastructure/adapter/inbound/job`에 둔다.** HTTP도 Kafka도 아닌 진입점이다. 판단은 하지 않고 UseCase를 부르고 기다릴 뿐이다. 사용자가 이 자리를 그대로 두기로 정했다.
 - **페이지 크기는 러너가 명령에 실어 넘긴다.** application은 설정을 읽지 않는다.
 - **끝난 뒤의 `next_cursor`는 마지막으로 쓴 커서 그대로다.** 끝났는지는 `completed_at`만 본다.
 - **읽을 수 없는 응답은 `InfrastructureUnavailableException`이다.** `data` · `items`가 없거나 행의 값이 VO가 되지 않으면 그 페이지를 넘기지 않고 다시 한다.

@@ -15,10 +15,11 @@ import org.jetbrains.compose.web.dom.Div
 fun DisplayUnconnected(
     body: String,
     toProducts: Boolean = true,
+    title: String = DisplayText.UNCONNECTED_TITLE,
 ) {
     Card {
         Div({ attr("role", "status") }) {
-            StateBlock("plug", DisplayText.UNCONNECTED_TITLE, body) {
+            StateBlock("plug", title, body) {
                 if (toProducts) Button(ShopText.ALL_PRODUCTS, ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
             }
         }

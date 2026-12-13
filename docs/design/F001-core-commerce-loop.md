@@ -267,10 +267,15 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 | `size` | 1~50 | 20 | 한 페이지의 행 수 |
 | `cursor` | 앞 응답의 `nextCursor` | 첫 페이지 | 같은 `status`와 함께 보낸다 |
 
-- 순서는 `created_at` 내림차순이고 동률이면 `product_id` 내림차순이다. `DRAFT`에는 `published_at`이 없어 공개 목록의 `LATEST`를 쓰지 못한다. 분류 · 검색어 · 정렬은 받지 않는다.
-- 페이지는 "상품 찾기"와 같은 keyset이다. 커서는 마지막 행의 (`created_at`, `product_id`)를 담은 불투명 문자열이다.
-- 페이지 사이에 상품이 공개되면 `status`로 좁힌 목록에서 그 행이 빠질 수 있다. 행이 겹치지는 않는다.
-- 값이 틀린 `status` · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
+- 순서는 `created_at` 내림차순이고 동률이면 `product_id` 내림차순이다. `DRAFT`에는 `published_at`이 없어 공개 목록의 `LATEST`를 쓰지 못한다.
+- 분류 · 검색어 · 정렬은 받지 않는다. 공개 목록의 쿼리(`categoryId` · `q` · `sort`)가 와도 오류가 아니고 무시한다. 값을 보지 않으므로 틀린 값이어도 같다.
+- `size`의 규칙은 공개 목록과 같다 (1~50, 없으면 20).
+- 페이지는 "상품 찾기"와 같은 keyset이다. 커서는 마지막 행의 (`created_at`, `product_id`)를 담은 불투명 문자열이다. `size + 1`행을 읽어 한 행이 남으면 `nextCursor`를 주고, 남지 않으면 `nextCursor`가 없다.
+- 커서는 `status`를 담지 않는다. 순서가 `status`와 무관해 커서가 가리키는 자리는 `status`가 달라도 같기 때문이다 (공개 목록의 `sort`는 순서를 바꾸므로 커서에 담긴다). 다른 `status`로 받은 커서를 보내도 400이 아니고, 그 자리 뒤의 행을 지금 요청의 `status`로 걸러 준다. 한 목록을 끝까지 읽으려면 같은 `status`와 함께 보낸다.
+- 공개 목록의 커서는 관리자 목록에서 풀 수 없는 `cursor`다.
+- 페이지 사이에 상품이 공개되면 `status`로 좁힌 목록에서 그 행이 빠질 수 있다. 행이 겹치지는 않는다. 그 사이 새로 등록된 상품은 첫 페이지 쪽에 들어가 뒤 페이지에는 나오지 않는다.
+- 값이 틀린 `status`(`DRAFT` · `PUBLISHED`가 아닌 값. 소문자 · 빈 값 포함) · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다 (§6).
+- 응답의 모양은 §6 "`catalog` 관리자 조회의 응답"이다.
 - 인덱스: `product (created_at DESC, product_id DESC)`.
 
 **상품 이미지 올리기**
@@ -477,11 +482,11 @@ stateDiagram-v2
 | `POST /api/admin/categories` | catalog | `CategoryAdminCommandWebAdapter` | 201 `categoryId` (`parentId` 없으면 대분류. 이름 1~30자) |
 | `PATCH /api/admin/categories/{categoryId}` | catalog | `CategoryAdminCommandWebAdapter` | 200 (이름을 바꾼다) |
 | `POST /api/admin/categories/{categoryId}/deactivate` | catalog | `CategoryAdminCommandWebAdapter` | 200 `INACTIVE` (이미 비활성이면 그대로 200) |
-| `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
+| `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무. 분류마다 `status` (아래 "`catalog` 관리자 조회의 응답") |
 | `POST /api/admin/products/images` (`multipart/form-data`) | catalog | `ProductAdminCommandWebAdapter` | 201 `imageUrl` · `contentType` · `size`. 파일 파트 `file`. JPEG · PNG · WebP, 2MiB까지 (§5.2 "상품 이미지 올리기") |
 | `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택이고 올려 받은 주소나 밖의 주소다) |
 | `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` (이미 공개됐으면 아무것도 바꾸지 않고 그대로 200. §8.1) |
-| `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). §5.2 "관리자의 상품 목록". 행에 `status` · `categoryId` · `imageUrl` |
+| `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). 순서 · 페이지는 §5.2 "관리자의 상품 목록". 행은 공개 목록의 행에 `status`를 더한 것이다 (아래 "`catalog` 관리자 조회의 응답") |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
 | `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약. 재고 행이 없으면 404 `PRODUCT_NOT_FOUND` |
 | `GET /api/admin/inventory?productIds=` | inventory | `StockItemAdminQueryWebAdapter` | 200 `items[]`(`productId` · 가용 · 예약). 상품 ID 1~50개, 재고 행이 없는 상품은 싣지 않는다. §5.3 "재고 여러 건 조회" |
@@ -530,6 +535,40 @@ stateDiagram-v2
 - 없는 상품과 공개되지 않은(`DRAFT`) 상품의 상세는 404 `PRODUCT_NOT_FOUND`다.
 - 형식이 틀린 `categoryId` · `productId`(§3의 값 타입으로 만들 수 없는 값)는 400 `INVALID_REQUEST`다. 틀린 `sort` · `size` · `q` · `cursor`도 같다 (§5.2). 다른 `sort`로 받은 `cursor`는 풀 수 없는 `cursor`다.
 - `q`는 서버가 앞뒤 공백을 지운다. 지운 뒤 비면 보내지 않은 것과 같다 (§5.2).
+
+**`catalog` 관리자 조회의 응답** (`data`의 모양)
+
+공개 조회의 모양에 상태(`status`)만 더한다. 조회라 `X-User-Id`를 쓰지 않는다. 감사 값(`created_at` · `created_by` · `updated_at` · `updated_by`)은 싣지 않는다 ([ADR-0016](../adr/0016-audit-columns-on-human-edited-tables.md)).
+
+`GET /api/admin/categories`: 대분류의 배열이고 나무의 모양과 형제의 순서는 `GET /api/categories`와 같다. 비활성 분류도 싣는다. 분류 하나는 아래 칸을 갖는다. 분류가 하나도 없으면 빈 배열이다.
+
+| 칸 | 타입 | `null` | 뜻 |
+|---|---|---|---|
+| `categoryId` | 문자열 | 아니다 | `CategoryId` |
+| `name` | 문자열 | 아니다 | 분류 이름 |
+| `depth` | 정수 | 아니다 | 1 · 2 · 3 |
+| `parentId` | 문자열 | 대분류만 `null` | 상위 분류의 `categoryId` |
+| `status` | 문자열 | 아니다 | `ACTIVE` · `INACTIVE` |
+| `children` | 배열 | 아니다 | 아래 분류 (비활성 포함). 소분류는 빈 배열 |
+
+- 비활성 시각(`deactivated_at`)은 싣지 않는다.
+- 비활성화가 아래에서 위로만 되므로(§2) 비활성 분류의 `children`은 모두 비활성이다.
+
+`GET /api/admin/products`: `items`(행의 배열)와 `nextCursor`(문자열, 마지막 페이지면 `null`)다. 맞는 상품이 없으면 `items`가 빈 배열이고 `nextCursor`가 `null`이다. 행은 공개 목록의 행에 `status`를 더한 것이다. 설명(`description`)은 싣지 않는다.
+
+| 칸 | 타입 | `null` | 뜻 |
+|---|---|---|---|
+| `productId` | 문자열 | 아니다 | `ProductId` |
+| `categoryId` | 문자열 | 아니다 | 상품이 붙은 소분류 |
+| `name` | 문자열 | 아니다 | 상품 이름 |
+| `price` | 정수 | 아니다 | 원 |
+| `imageUrl` | 문자열 | 이미지가 없으면 `null` | `ImageUrl` |
+| `status` | 문자열 | 아니다 | `DRAFT` · `PUBLISHED` |
+| `publishedAt` | 문자열 (시각) | `DRAFT`이면 `null` | 공개 시각 |
+
+- 순서를 정하는 등록 시각(`created_at`)은 감사 값이라 행에 싣지 않는다. 커서 안에만 들어 있다 (§5.2 "관리자의 상품 목록").
+- 분류의 상태를 보지 않는다. 비활성 분류에 붙은 상품도 나온다.
+- 틀린 `status` · `size` · `cursor`는 400 `INVALID_REQUEST`다. 받지 않는 쿼리(`categoryId` · `q` · `sort`)는 무시한다. 다른 `status`로 받은 `cursor`는 오류가 아니다 (§5.2 "관리자의 상품 목록").
 
 **오류**
 

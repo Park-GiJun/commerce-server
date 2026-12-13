@@ -16,6 +16,7 @@
 
 | 항목 | 정한 것 |
 |---|---|
+| 회원 | 이메일과 비밀번호로 가입하고 로그인해 접근 토큰을 받는다. 이메일은 앞뒤 공백을 지우고 소문자로 바꾼 값이 회원마다 하나다. 비밀번호는 8~72자이고 해시만 보관한다. 역할(`USER` · `ADMIN`)은 가입 때 한 번 정한다 (§5.1). 가입은 토큰을 주지 않는다. 로그인은 따로 한다 |
 | 상품 | 관리자가 `catalog`에 등록(`DRAFT`)하고 공개(`PUBLISHED`)한다. 상품 하나가 판매 단위 하나다 (옵션 · SKU 없음, M3). 상품은 등록 때 활성 소분류 하나에 붙고, M1에서는 분류를 바꾸지 않는다 (상품 수정은 M2). 이름은 1~100자, 설명은 0~1,000자다 (둘 다 앞뒤 공백을 지운 뒤) |
 | 분류 | 대분류 · 중분류 · 소분류 세 단계의 나무다. 관리자가 만들고, 이름을 바꾸고, 비활성화한다. 지우지 않는다. 이름은 1~30자다 (앞뒤 공백을 지운 뒤). 상품은 **활성 소분류에만** 등록 · 공개된다. 대 · 중분류로 조회하면 그 아래 소분류의 상품이 모두 나온다 |
 | 분류 비활성화 | 아래 분류가 모두 비활성일 때만 된다 (아래에서 위로). 이미 공개된 상품은 분류가 비활성이 돼도 판매 상태가 그대로다 (판매 중지는 M2). 공개 조회의 분류 목록 · 분류 필터에서 비활성 분류는 없는 것과 같다 |
@@ -52,6 +53,13 @@
 | 용어 | 영문 (코드) | 뜻 |
 |---|---|---|
 | 회원 | `user` | 가입한 사람. 역할은 `USER` 또는 `ADMIN` |
+| 가입 | `sign up` (`signup`) | 이메일 · 비밀번호로 회원을 만드는 일. 토큰 없이 온다 (§6) |
+| 로그인 | `login` | 이메일 · 비밀번호를 맞춰 보고 접근 토큰을 받는 일. 아무것도 바꾸지 않는다 |
+| 이메일 | `email` (`Email`) | 회원을 가리키는 로그인 이름. 앞뒤 공백을 지우고 소문자로 바꾼 값이다. `@`가 하나이고 그 앞뒤가 비지 않으며 공백이 없고 254자 이하다. 점(`.`)이 있는지 같은 더 좁은 형식은 보지 않는다 |
+| 비밀번호 | `password` (`RawPassword`) | 가입 · 로그인 요청에 실려 오는 평문. 8~72자이고 문자 종류의 조건은 없다. 앞뒤 공백을 지우지 않는다. 저장하지 않고 로그에 남기지 않는다 |
+| 비밀번호 해시 | `password_hash` (`PasswordHash`) | 비밀번호를 BCrypt로 해시한 값. `user`가 보관하는 것은 이것뿐이다. 응답 · 이벤트 · 로그에 싣지 않는다 (§5.1) |
+| 역할 | `role` (`UserRole`) | `USER` · `ADMIN`. 가입 때 한 번 정한다. 토큰의 `scope`는 역할에서 만든다: `USER` → `USER`, `ADMIN` → `USER ADMIN` (ADR-0004) |
+| 접근 토큰 | `access token` (`accessToken`) | 로그인이 주는 ES256 JWT. 수명 30분, 갱신 토큰은 없다 (ADR-0004) |
 | 상품 | `product` | 판매 단위. `catalog`가 소유한다 |
 | 공개 | `publish` | `DRAFT` → `PUBLISHED`. 공개돼야 담기 · 주문 · 입고가 된다 |
 | 분류 | `category` | 상품을 묶는 나무의 마디 하나. `catalog`가 소유한다. 상태는 `ACTIVE` · `INACTIVE` |
@@ -110,7 +118,7 @@
 | 감사 컬럼 | `created_at` · `created_by` · `updated_at` · `updated_by` | 행을 만든 시각 · 행위자와 마지막으로 고친 시각 · 행위자. 사람이 직접 만들고 고치는 표에만 둔다 (§5 "감사 컬럼") |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에 둔다. 이메일 `Email` · 비밀번호 `RawPassword` · 비밀번호 해시 `PasswordHash`는 `user`의 `domain/user/vo`에, 역할 `UserRole`은 `user`의 `domain/user/enums`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -180,8 +188,15 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 |---|---|---|
 | `app_user` | `user_id`, `email`, `password_hash`, `role`, `created_at`, `created_by`, `updated_at`, `updated_by` | PK `user_id`. `email` UNIQUE(소문자로 정규화). `role IN ('USER','ADMIN')` |
 
-- 관리자는 설정 `commerce.user.admin-emails`(env)에 있는 이메일로 가입한 회원이다. 가입 때 한 번 정하고 바꾸는 API는 없다.
+- 칸: `user_id` `VARCHAR(36)`, `email` `VARCHAR(254)`, `password_hash` `VARCHAR(255)`, `role` `VARCHAR(16)`. 제약의 이름은 `pk_app_user` · `uq_app_user_email` · `chk_app_user_email_lower`(`email = lower(email)`) · `chk_app_user_password_hash`(비어 있지 않다) · `chk_app_user_role` · `chk_app_user_updated_order`(`updated_at >= created_at`)다.
+- `user_id`는 UUID v4다. 가입 명령의 핸들러가 만들어 모델에 넘긴다. 도메인은 난수를 부르지 않는다 (§9-10).
+- `email`에는 앱이 앞뒤 공백을 지우고 소문자로 바꾼 값(§3 `Email`)만 넣는다. DB는 소문자인지와 겹치지 않는지를 지킨다. 대소문자만 다른 이메일은 같은 회원이다.
+- `password_hash`는 BCrypt(strength 10)의 결과다. 평문 비밀번호는 어디에도 적지 않는다. BCrypt는 입력의 앞 72바이트까지만 쓴다. 비밀번호의 길이 규칙(8~72자)은 글자 수라서, ASCII가 아닌 글자가 섞인 비밀번호는 72자 안에서도 72바이트를 넘을 수 있다.
+- 관리자는 설정 `commerce.user.admin-emails`에 있는 이메일로 가입한 회원이다. 값은 env `USER_ADMIN_EMAILS`에서 오고 쉼표로 나눈다. 항목마다 `email`과 같은 정규화(앞뒤 공백 지우기 · 소문자)를 거쳐 비교한다. fallback은 없다. env가 없으면 부팅이 실패하고, 관리자 없이 띄우려면 빈 값을 준다. 역할은 가입 때 한 번 정하고 바꾸는 API는 없다. 설정을 바꿔도 이미 가입한 회원의 역할은 그대로다.
 - 가입은 토큰 없이 오므로 행위자는 그 요청이 만든 회원 자신이다 (`created_by = updated_by = user_id`). M1에는 회원을 고치는 명령이 없어 `updated_*`는 `created_*`와 같다.
+- 이메일 중복은 UNIQUE(`uq_app_user_email`)가 판정한다. 같은 이메일의 가입 둘이 동시에 와도 한쪽만 들어가고 다른 쪽은 409 `EMAIL_DUPLICATED`다 (§6).
+- 로그인은 행을 바꾸지 않는다. 마지막 로그인 시각 · 실패 횟수를 남기지 않는다.
+- `user`는 이벤트를 내지 않고 받지 않는다. 다른 서비스는 회원의 사본을 두지 않고 `X-User-Id`만 받는다 (§6).
 
 ### 5.2 `commerce_catalog`
 
@@ -458,9 +473,9 @@ stateDiagram-v2
 
 | 메서드 · 경로 | 서비스 | 인증 | WebAdapter | 응답 |
 |---|---|---|---|---|
-| `POST /api/auth/signup` | user | 없음 | `AuthCommandWebAdapter` | 201 `userId` |
-| `POST /api/auth/login` | user | 없음 | `AuthCommandWebAdapter` | 200 `accessToken` |
-| `GET /api/users/me` | user | 회원 | `UserQueryWebAdapter` | 200 |
+| `POST /api/auth/signup` | user | 없음 | `AuthCommandWebAdapter` | 201 `userId`. 본문은 `email` · `password` (아래 "`user`의 요청과 응답") |
+| `POST /api/auth/login` | user | 없음 | `AuthCommandWebAdapter` | 200 `accessToken` · `expiresAt`. 본문은 `email` · `password` |
+| `GET /api/users/me` | user | 회원 | `UserQueryWebAdapter` | 200 `userId` · `email` · `role` |
 | `GET /api/products?categoryId=&q=&sort=&size=&cursor=` | catalog | 없음 | `ProductQueryWebAdapter` | 200 `items[]` · `nextCursor` (`PUBLISHED`만). `categoryId`를 주면 그 아래 활성 소분류의 상품까지. 검색 · 정렬 · 페이지는 §5.2 "상품 찾기". 행에 `categoryId` · `imageUrl` |
 | `GET /api/products/{productId}` | catalog | 없음 | `ProductQueryWebAdapter` | 200 (`PUBLISHED`만). 응답에 `categoryId` · `imageUrl` |
 | `GET /api/categories` | catalog | 없음 | `CategoryQueryWebAdapter` | 200 활성 분류의 나무 |
@@ -504,6 +519,25 @@ stateDiagram-v2
 **응답 본문**
 
 본문은 JSON 객체 하나이고 칸은 `data`와 `error` 둘이다. 성공(2xx)이면 `data`에 값이 있고 `error`는 `null`이다. 실패면 `data`가 `null`이고 `error`에 `code`(아래 "오류"의 코드)와 `message`(사람이 읽는 설명)가 있다. 클라이언트는 `code`로 판단하고 `message`의 글자에 기대지 않는다. 값이 없는 칸은 빼지 않고 `null`로 싣는다. 시각은 UTC ISO-8601 문자열(`2026-12-04T02:00:00Z`)이고 금액은 원 단위 정수다.
+
+**`user`의 요청과 응답** (`data`의 모양)
+
+가입과 로그인의 요청 본문은 같다: `email`(문자열) · `password`(문자열). 둘 다 필수다. §3의 `Email` · `RawPassword`로 만들 수 없는 값은 400 `INVALID_REQUEST`다. 로그인도 같은 규칙으로 본다.
+
+| 요청 | 칸 | 타입 | 뜻 |
+|---|---|---|---|
+| `POST /api/auth/signup` | `userId` | 문자열 | 새 회원의 `UserId` |
+| `POST /api/auth/login` | `accessToken` | 문자열 | 접근 토큰. `Authorization: Bearer`로 보낸다 |
+| `POST /api/auth/login` | `expiresAt` | 문자열 (시각) | 토큰이 만료되는 시각. 토큰의 `exp`와 같다 |
+| `GET /api/users/me` | `userId` | 문자열 | `UserId` |
+| `GET /api/users/me` | `email` | 문자열 | 정규화된 이메일 |
+| `GET /api/users/me` | `role` | 문자열 | `USER` · `ADMIN` |
+
+- 가입은 토큰을 주지 않는다. 가입 응답에 역할도 싣지 않는다.
+- 로그인 응답에 역할을 싣지 않는다. 역할은 `GET /api/users/me`로 읽는다.
+- 없는 이메일과 틀린 비밀번호는 같은 401 `LOGIN_FAILED`다. 응답으로 둘을 가르지 않는다.
+- 이미 가입한 이메일의 가입은 409 `EMAIL_DUPLICATED`다. 가입은 `Idempotency-Key`를 받지 않으므로 같은 가입을 다시 보내도 409다.
+- `GET /api/users/me`는 `X-User-Id`의 회원을 준다. 그 회원의 행이 없으면 404 `USER_NOT_FOUND`다. 비밀번호 해시와 감사 값은 싣지 않는다.
 
 **`catalog` 공개 조회의 응답** (`data`의 모양)
 
@@ -574,22 +608,21 @@ stateDiagram-v2
 
 | HTTP | 코드 예 | 언제 |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 배송지 · 분류 이름 · 상품 이름 · 상품 설명 · 송장 번호 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`, 재고 여러 건 조회의 틀린 `productIds`도 여기다 (§5.2 · §5.3 · §5.5 · §5.7) |
+| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 이메일 · 비밀번호 · 배송지 · 분류 이름 · 상품 이름 · 상품 설명 · 송장 번호 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`, 재고 여러 건 조회의 틀린 `productIds`도 여기다 (§5.2 · §5.3 · §5.5 · §5.7) |
 | 400 · 404 · 405 … | HTTP status 이름 (`BAD_REQUEST` · `NOT_FOUND` · `METHOD_NOT_ALLOWED` …) | 프레임워크가 낸 오류: 필수 헤더 누락, 읽을 수 없는 본문, 지원하지 않는 `X-API-Version`(ADR-0006), 없는 경로 · 메서드 |
-| 401 | - | 토큰 없음 · 만료 (gateway). 로그인 실패는 아래 표 |
+| 401 | - | 토큰 없음 · 만료 (gateway) |
+| 401 | `LOGIN_FAILED` | 로그인 실패 (`user`). 없는 이메일과 틀린 비밀번호를 가르지 않는다 |
 | 403 | - | 관리자 경로에 회원 토큰 (gateway) |
-| 404 | `PRODUCT_NOT_FOUND` · `CATEGORY_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` | 없거나 남의 것. 공개 조회에서 비활성 분류는 없는 것과 같다. 공개되지 않은 상품의 입고(`PRODUCT_NOT_FOUND`), 결제 대상이 없는 주문의 결제(`ORDER_NOT_FOUND`)도 여기다 |
-| 409 | `INVALID_ORDER_STATE` · `INVALID_SHIPMENT_STATE` · `PAYMENT_NOT_ALLOWED` · `CATEGORY_NAME_DUPLICATED` · `CATEGORY_HAS_ACTIVE_CHILDREN` | 지금 상태에서 할 수 없는 일 (`READY`가 아닌 배송의 출고, `SHIPPED`가 아닌 배송의 배송 완료 포함) |
+| 404 | `PRODUCT_NOT_FOUND` · `CATEGORY_NOT_FOUND` · `ORDER_NOT_FOUND` · `SHIPMENT_NOT_FOUND` · `USER_NOT_FOUND` | 없거나 남의 것. 토큰의 회원 행이 없는 `GET /api/users/me`(`USER_NOT_FOUND`)도 여기다. 공개 조회에서 비활성 분류는 없는 것과 같다. 공개되지 않은 상품의 입고(`PRODUCT_NOT_FOUND`), 결제 대상이 없는 주문의 결제(`ORDER_NOT_FOUND`)도 여기다 |
+| 409 | `INVALID_ORDER_STATE` · `INVALID_SHIPMENT_STATE` · `PAYMENT_NOT_ALLOWED` · `CATEGORY_NAME_DUPLICATED` · `CATEGORY_HAS_ACTIVE_CHILDREN` · `EMAIL_DUPLICATED` | 지금 상태에서 할 수 없는 일 (`READY`가 아닌 배송의 출고, `SHIPPED`가 아닌 배송의 배송 완료 포함, 이미 가입한 이메일의 가입 포함) |
 | 422 | `CART_EMPTY` · `CART_LINE_LIMIT` · `IDEMPOTENCY_KEY_REUSED` · `PRODUCT_NOT_ORDERABLE` · `CATEGORY_NOT_LEAF` · `CATEGORY_INACTIVE` · `CATEGORY_DEPTH_EXCEEDED` · `IMAGE_TYPE_NOT_SUPPORTED` · `IMAGE_TOO_LARGE` | 규칙 위반 |
 | 503 | `CART_UNAVAILABLE` · `IMAGE_STORAGE_UNAVAILABLE` | 주문 접수 중 장바구니 조회 실패. 상품 이미지를 저장소에 쓰지 못함 |
 | 500 | `INTERNAL_ERROR` | 처리하지 못한 예외 |
 
-아래 넷은 status만 여기서 정한다. 코드 이름은 그 서비스의 `<Svc>ErrorCode`를 만드는 단계에서 짓고 위 표에 더한다.
+아래 둘은 status만 여기서 정한다. 코드 이름은 그 서비스의 `<Svc>ErrorCode`를 만드는 단계에서 짓고 위 표에 더한다.
 
 | 경우 | 서비스 | HTTP |
 |---|---|---|
-| 가입 이메일 중복 | user | 409 |
-| 로그인 실패 | user | 401 |
 | 공개되지 않은 상품 담기 (사본이 없다) | cart | 404 |
 | 주문 금액 상한 초과 · 금액 계산 넘침 (§2) | order | 422 |
 
@@ -898,6 +931,8 @@ sequenceDiagram
 - 실제 개인정보. 배송지는 임의 값이다.
 - 다중 통화 · 세금 · 수수료 · 포인트.
 - 판매자가 여럿인 오픈마켓. 판매자는 관리자 하나다.
+- 로그아웃 · 토큰 폐기 · 갱신 토큰, 비밀번호 변경 · 찾기, 이메일 인증, 회원 정보 수정 · 탈퇴, 역할 변경. 회원은 가입한 그대로다 (§5.1, ADR-0004).
+- 로그인 시도 제한 · 계정 잠금, 로그인 응답 시간 맞추기(없는 이메일에도 해시를 비교해 걸리는 시간을 같게 하는 일). 가입의 409가 이미 그 이메일의 가입 여부를 알려 준다.
 - 상품 이미지의 크기 변환 · 다시 인코딩 · 썸네일, 상품당 여러 장, 올린 그림의 삭제 · 교체 · 정리. 이미지는 올린 그대로 보관하고 상품에는 주소(URL) 하나만 붙는다.
 - 전문 검색(형태소 분석 · 오타 보정 · 설명 검색 · 관련도 순)과 상품 목록의 인기순 · 추천순 정렬. 검색은 상품명 부분 일치, 정렬은 최신 · 가격뿐이다. 인기상품 · 맞춤상품은 상품 목록의 정렬이 아니라 메인 화면의 전시다 (F002).
 

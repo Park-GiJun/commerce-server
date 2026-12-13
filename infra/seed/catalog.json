@@ -58,6 +58,15 @@
                   "stock": 30,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "kadenz-75-wireless-white",
+                  "name": "Takt Kadenz 75% 무선 화이트",
+                  "description": "Kadenz의 75% 무선 모델을 흰색으로 냈습니다. 공장 윤활한 리니어 스위치와 핫스왑 기판, 흰색 이중사출 PBT 키캡을 썼고 2.4GHz · 블루투스 · 유선으로 잇습니다. 오른쪽 위에 볼륨 다이얼이 있습니다.",
+                  "price": 179000,
+                  "stock": 20,
+                  "published": true,
+                  "imageUrl": null
                 }
               ]
             },
@@ -79,6 +88,15 @@
                   "description": "Tenuto의 75% 배열 모델입니다. 방향키와 기능 키 줄을 남기고 폭을 줄였습니다. 로우프로파일 리니어 스위치를 썼고 2.4GHz · 블루투스로 잇습니다. 무게는 480g입니다.",
                   "price": 169000,
                   "stock": 21,
+                  "published": true,
+                  "imageUrl": null
+                },
+                {
+                  "slug": "tenuto-full-wireless",
+                  "name": "Takt Tenuto 풀배열 무선",
+                  "description": "숫자 키패드까지 갖춘 Tenuto입니다. 높이 18mm의 알루미늄 상판에 로우프로파일 리니어 스위치를 썼고 2.4GHz · 블루투스로 세 대까지 바꿔 가며 잇습니다.",
+                  "price": 209000,
+                  "stock": 12,
                   "published": true,
                   "imageUrl": null
                 }
@@ -141,6 +159,15 @@
                   "stock": 50,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "synkope-pro-wireless",
+                  "name": "Takt Synkope Pro 무선",
+                  "description": "Synkope의 고급 모델입니다. 같은 오른손 셸에서 무게를 63g까지 줄이고 35,000DPI 센서와 광 스위치를 넣었습니다. 폴링 레이트는 4,000Hz이고 한 번 충전으로 95시간을 씁니다.",
+                  "price": 179000,
+                  "stock": 10,
+                  "published": true,
+                  "imageUrl": null
                 }
               ]
             }
@@ -169,6 +196,15 @@
                   "stock": 90,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "fermate-cloth-l",
+                  "name": "Takt Fermate 천 패드 L",
+                  "description": "450×400mm의 천 패드입니다. M과 같은 표면이고 낮은 감도로 넓게 움직이는 사용자에게 맞습니다. 두께 3mm, 가장자리는 박음질로 마감했습니다.",
+                  "price": 27000,
+                  "stock": 110,
+                  "published": true,
+                  "imageUrl": null
                 }
               ]
             },
@@ -190,6 +226,15 @@
                   "description": "미세한 요철을 낸 폴리카보네이트 하드 패드입니다. 450×400mm, 두께 2mm이고 천 패드보다 빠르게 미끄러집니다. 물로 닦아 씁니다.",
                   "price": 35000,
                   "stock": 36,
+                  "published": true,
+                  "imageUrl": null
+                },
+                {
+                  "slug": "fermate-glass-white",
+                  "name": "Takt Fermate 글라스 화이트",
+                  "description": "Fermate 글라스의 흰색 모델입니다. 490×420mm, 두께 3.5mm의 식각 강화유리이고 바닥 전체가 미끄럼 방지 실리콘입니다.",
+                  "price": 105000,
+                  "stock": 5,
                   "published": true,
                   "imageUrl": null
                 }
@@ -220,6 +265,15 @@
                   "stock": 0,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "rondo-wired",
+                  "name": "Takt Rondo 유선",
+                  "description": "Rondo의 유선 모델입니다. 같은 홀 효과 스틱을 쓰고 배터리가 없어 가볍습니다. 분리형 USB-C 케이블 3m가 들어 있고 폴링 레이트는 1,000Hz입니다.",
+                  "price": 45000,
+                  "stock": 60,
+                  "published": true,
+                  "imageUrl": null
                 }
               ]
             },
@@ -241,6 +295,15 @@
                   "description": "텐키리스와 컴팩트 키보드 옆에 두는 17키 숫자 패드입니다. Kadenz와 같은 스위치와 핫스왑 기판을 썼고 USB-C로 잇습니다. 키보드의 왼쪽에 두고 쓸 수도 있습니다.",
                   "price": 49000,
                   "stock": 30,
+                  "published": true,
+                  "imageUrl": null
+                },
+                {
+                  "slug": "kadenz-pad-left",
+                  "name": "Takt Kadenz Pad 왼손 23키",
+                  "description": "왼손만으로 조작하는 게이밍 키패드입니다. Kadenz와 같은 스위치의 23키에 엄지 스틱과 손목 받침을 붙였습니다. 키마다 매크로와 레이어를 정합니다.",
+                  "price": 99000,
+                  "stock": 15,
                   "published": true,
                   "imageUrl": null
                 }
@@ -276,6 +339,15 @@
                   "stock": 9,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "resonanz-wireless-white",
+                  "name": "Takt Resonanz 무선 화이트",
+                  "description": "Resonanz 무선을 흰색으로 냈습니다. 50mm 드라이버와 분리형 마이크, 2.4GHz · 블루투스 동시 연결은 같고 이어 쿠션은 회색 패브릭입니다.",
+                  "price": 189000,
+                  "stock": 17,
+                  "published": true,
+                  "imageUrl": null
                 }
               ]
             },
@@ -299,6 +371,15 @@
                   "stock": 44,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "oktave-wired-white",
+                  "name": "Takt Oktave 유선 화이트",
+                  "description": "Oktave 유선의 흰색 모델입니다. 40mm 드라이버와 접이식 마이크, 3.5mm 단자는 같습니다.",
+                  "price": 59000,
+                  "stock": 52,
+                  "published": true,
+                  "imageUrl": null
                 }
               ]
             },
@@ -320,6 +401,15 @@
                   "description": "USB-C에 바로 꽂는 유선 이어폰입니다. 10mm 드라이버와 케이블의 마이크 · 리모컨을 갖췄고 지연이 없습니다. 휴대용 게임기와 휴대 기기에 맞습니다.",
                   "price": 39000,
                   "stock": 75,
+                  "published": true,
+                  "imageUrl": null
+                },
+                {
+                  "slug": "motiv-pro-wireless",
+                  "name": "Takt Motiv Pro 무선 이어폰",
+                  "description": "Motiv의 고급 모델입니다. 드라이버를 둘로 나눠 넣었고 능동 소음 차단이 귀 모양에 맞춰 조절됩니다. 2.4GHz 동글과 블루투스를 동시에 잇고 케이스는 무선 충전을 지원합니다.",
+                  "price": 199000,
+                  "stock": 11,
                   "published": true,
                   "imageUrl": null
                 }

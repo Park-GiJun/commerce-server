@@ -10,7 +10,7 @@
 - [x] 3. 묶음 1: 상품 50개 (`catalog.json`, 생성물 `SeedCatalog.kt` · `dev/catalog.sql`) (Claude)
 - [x] 4. 메인 전시를 새 라인업으로: 기획전 다섯 · 띠 둘 · 판매 집계 24줄 (`DemoDisplaySeed`), 저장본 `version` 6 (Claude)
 - [x] 5. 가게 문구(`ShopText` · `DisplayText` · `index.html`), README와 계획의 컨셉 · 개수 문장 (Claude)
-- [ ] 6. 묶음 1의 상품 그림 49장 (`client/web/src/jsMain/resources/images/products/<slug>.webp`)
+- [ ] 6. 상품 그림 (묶음 1의 49장, 묶음 2의 10장) (`client/web/src/jsMain/resources/images/products/<slug>.webp`)
 - [ ] 7. 배너 그림 세 장 (`images/banners/<name>.webp`)과 기획전의 배너 연결
 - [ ] 8. 묶음 2부터: 라인 안의 변형을 늘린다 (묶음마다 아래 기록에 한 줄)
 
@@ -27,6 +27,7 @@
 - **레퍼런스는 게이밍 주변기기 브랜드의 구성이다** (사용자가 든 예는 Razer). 가져온 것은 구성뿐이다: 제품군마다 라인 이름, 라인 안의 등급(기본 · Pro)과 변형(배열 · 연결 · 스위치 · 크기). 라인 이름 · 상표 · 로고 · 제품 디자인은 가져오지 않았다. 라인 이름은 Takt(박자)를 따라 음악 · 박자의 말에서 새로 지었다.
 - **분류 나무**: 게이밍 기어(키보드 · 마우스 · 마우스패드 · 컨트롤러), 오디오 · 스트리밍(헤드셋 · 스피커 · 마이크 · 웹캠 · 조명), 액세서리(키보드 액세서리 · 마우스 액세서리 · 거치 · 정리). 소분류가 24개인 것은 최신순 첫 화면 20개가 서로 다른 소분류여야 하기 때문이다 (`SeedCatalogTest`). 같은 이유로 상품은 바퀴 단위로 앞 소분류부터 더한다: 처음에 38개(소분류마다 하나~셋)로 짰더니 첫 화면에 소분류가 16개뿐이라 테스트가 실패했고, 모든 소분류를 둘 이상으로 채워 50개로 맞췄다.
 - **묶음 1** (50개): Kadenz 6(TKL 리니어 · 풀배열 택타일 · Pro 75% 무선 · Mini 60% · Pad 12키 · Pad 넘버 17키) · Tenuto 2 · Metro 1 · Akzent 2 · Auftakt 1 · Synkope 2 · Fermate 4 · Rondo 2 · Resonanz 2 · Oktave 2 · Motiv 2 · Akkord 4 · Arie 4 · Blende 4 · Coda 12. 소분류마다 둘씩이고 `풀배열 · 텐키리스`와 `대칭형 마우스`만 셋이다. 가격 9,900~329,000원. 품절 `rondo-pro`, 공개 전 `blende-key-light`, 그림을 두지 않는 상품 `coda-grip-tape`.
+- **묶음 2** (10개, 합쳐 60개, 2026-12-13): 세 번째 바퀴를 앞 소분류부터 `게이밍 이어폰`까지 채웠다. Kadenz 75% 무선 화이트 · Kadenz Pad 왼손 23키 · Tenuto 풀배열 무선 · Synkope Pro 무선 · Fermate 천 패드 L · Fermate 글라스 화이트 · Rondo 유선 · Resonanz 무선 화이트 · Oktave 유선 화이트 · Motiv Pro 무선 이어폰. 다음 묶음은 `PC 스피커`부터 잇는다. 전시는 그대로다.
 - **전시**: 기획전 "Kadenz 출시 기념전"(8개) · "마우스 주간"(8개) · "방송 시작 세트"(8개)가 노출 중이고, "헤드셋 · 이어폰 모음전"은 사흘 뒤 시작, "패드로 즐기는 게임"은 공개 전이다. 띠는 끝난 "Takt가 문을 열었습니다 …"와 노출 중인 "마우스 주간 · Akzent 무선은 한 대만 담아도 배송비가 없습니다"(Akzent 무선 119,000원 ≥ 무료 배송 기준 50,000원). 인기 1위는 `kadenz-tkl-linear`다. 전시 데이터의 형식(F002)은 바꾸지 않았다.
 - **저장본 `version`을 6으로 올렸다.** 옛 시드로 만든 브라우저 저장본을 버린다.
 - **그림이 아직 없다** (2026-12-13). 그림 서버(FLUX.2-klein-9B)의 장비가 꺼져 있어 묶음 1의 상품 그림과 배너를 만들지 못했다. 그때까지 상품의 `imageUrl`은 전부 `null`(자리 표시)이고 기획전에는 배너가 없다(메인의 배너 영역이 빈다). `SalesRankingTest`의 배너 기대는 시드에서 세도록 고쳐 배너가 생겨도 그대로 통과한다.

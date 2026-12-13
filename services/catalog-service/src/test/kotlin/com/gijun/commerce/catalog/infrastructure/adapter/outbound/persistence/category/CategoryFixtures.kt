@@ -11,6 +11,7 @@ object CategoryFixtures {
     const val TOP = "C0001"
     const val MIDDLE = "C0002"
     const val LEAF = "C0003"
+    const val CREATED_BY = "11111111-1111-4111-8111-111111111111"
 
     fun CategoryTable.active(
         statement: InsertStatement<*>,
@@ -19,6 +20,7 @@ object CategoryFixtures {
         parentId: String?,
         name: String,
         parentDepth: Short? = parentId?.let { (depth - 1).toShort() },
+        createdAt: Instant = CREATED_AT,
     ) {
         statement[this.categoryId] = categoryId
         statement[this.parentId] = parentId
@@ -26,7 +28,10 @@ object CategoryFixtures {
         statement[this.depth] = depth
         statement[this.name] = name
         statement[status] = CategoryStatus.ACTIVE
-        statement[createdAt] = CREATED_AT
+        statement[this.createdAt] = createdAt
+        statement[createdBy] = CREATED_BY
+        statement[updatedAt] = createdAt
+        statement[updatedBy] = CREATED_BY
     }
 
     suspend fun TestDatabase.seedTree() {

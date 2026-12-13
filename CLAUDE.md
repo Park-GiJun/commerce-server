@@ -98,6 +98,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 - 금액 `Money`는 `Long` 원(KRW), 수량 `Quantity`는 `Long` 개다. `Double`/`Float` 금지. 줄 금액은 `Money × Quantity`(안에서 `Math.multiplyExact`)로 계산한다.
 - VO는 JSON · DB에서 감싼 값 그대로다. 표의 `toModel` / `assign`과 웹 DTO의 `from()` / `toCommand()`가 감싸고 푼다.
 - **시각은 UTC `Instant`.** 도메인이 "현재 시각"이 필요하면 `Clock`을 주입받는다. `Instant.now()`를 도메인에서 직접 부르지 않는다.
+- **감사 컬럼(`created_at` · `created_by` · `updated_at` · `updated_by`)은 사람이 직접 만들고 고치는 표에만 둔다** (`category` · `product` · `app_user` · `cart_line` · `promotion` · `exhibition`, ADR-0016 · F001 §5). 이벤트로 바뀌는 표 · 넣기만 하는 표 · 사가 표에는 두지 않는다. 값은 앱이 싣는다: WebAdapter가 `X-User-Id`를 커맨드의 `actorId`(`UserId`)로 넘기고 핸들러가 `Clock` 시각과 함께 적는다. DB 기본값 · 트리거 · 자동 채움을 쓰지 않는다. 행을 고치는 명령은 `updated_*`를 함께 바꾼다.
 - 카드 번호 전체를 저장 · 로그하지 않는다. 끝 네 자리만 남긴다.
 - **이름을 새로 지을 때는 먼저 F001의 용어집을 본다.** 용어집에 없으면 먼저 추가한다.
 

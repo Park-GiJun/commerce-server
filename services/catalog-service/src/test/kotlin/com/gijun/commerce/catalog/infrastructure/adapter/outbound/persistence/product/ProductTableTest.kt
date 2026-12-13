@@ -3,6 +3,7 @@ package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.p
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_BY
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
@@ -11,6 +12,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
@@ -35,6 +37,7 @@ class ProductTableTest :
     FunSpec({
         val createdAt = Instant.parse("2026-12-04T01:00:00Z")
         val publishedAt = Instant.parse("2026-12-04T02:00:00Z")
+        val editor = "22222222-2222-4222-8222-222222222222"
 
         fun ProductTable.draft(
             statement: InsertStatement<*>,
@@ -51,6 +54,9 @@ class ProductTableTest :
             statement[this.price] = price
             statement[status] = ProductStatus.DRAFT
             statement[this.createdAt] = createdAt
+            statement[createdBy] = CREATED_BY
+            statement[updatedAt] = createdAt
+            statement[updatedBy] = CREATED_BY
         }
 
         suspend fun TestDatabase.find(productId: String): ResultRow =
@@ -71,6 +77,9 @@ class ProductTableTest :
                 row[ProductTable.price] shouldBe 12_000L
                 row[ProductTable.status] shouldBe ProductStatus.DRAFT
                 row[ProductTable.createdAt] shouldBe createdAt
+                row[ProductTable.createdBy] shouldBe CREATED_BY
+                row[ProductTable.updatedAt] shouldBe createdAt
+                row[ProductTable.updatedBy] shouldBe CREATED_BY
                 row[ProductTable.publishedAt] shouldBe null
             }
         }
@@ -90,6 +99,43 @@ class ProductTableTest :
                 val row = db.find("P0001")
                 row[ProductTable.status] shouldBe ProductStatus.PUBLISHED
                 row[ProductTable.publishedAt] shouldBe publishedAt
+            }
+        }
+
+        test("고친 시각 · 행위자를 바꿔도 등록 시각 · 행위자는 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.transactions.write { ProductTable.insert { draft(it) } }
+
+                db.transactions.write {
+                    ProductTable.update({ ProductTable.productId eq "P0001" }) {
+                        it[updatedAt] = publishedAt
+                        it[updatedBy] = editor
+                    }
+                } shouldBe 1
+
+                val row = db.find("P0001")
+                row[ProductTable.createdAt] shouldBe createdAt
+                row[ProductTable.createdBy] shouldBe CREATED_BY
+                row[ProductTable.updatedAt] shouldBe publishedAt
+                row[ProductTable.updatedBy] shouldBe editor
+            }
+        }
+
+        test("고친 시각이 등록 시각보다 이르면 chk_product_updated_order 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[updatedAt] = createdAt.minusSeconds(1)
+                    }
+                } shouldBe "chk_product_updated_order"
+                db.transactions.write { ProductTable.insert { draft(it) } }
+                db.violationOf {
+                    ProductTable.update({ ProductTable.productId eq "P0001" }) { it[updatedAt] = createdAt.minusSeconds(1) }
+                } shouldBe "chk_product_updated_order"
             }
         }
 
@@ -296,6 +342,9 @@ class ProductTableTest :
                 draft.imageUrl shouldBe ImageUrl("https://cdn.example.com/mug.webp")
                 draft.status shouldBe ProductStatus.DRAFT
                 draft.createdAt shouldBe createdAt
+                draft.createdBy shouldBe UserId(CREATED_BY)
+                draft.updatedAt shouldBe createdAt
+                draft.updatedBy shouldBe UserId(CREATED_BY)
                 draft.publishedAt shouldBe null
                 draft.isPublished shouldBe false
 
@@ -303,9 +352,14 @@ class ProductTableTest :
                     ProductTable.update({ ProductTable.productId eq "P0001" }) {
                         it[status] = ProductStatus.PUBLISHED
                         it[ProductTable.publishedAt] = publishedAt
+                        it[updatedAt] = publishedAt
+                        it[updatedBy] = editor
                     }
                 }
                 val published = ProductTable.toModel(db.find("P0001"))
+                published.createdBy shouldBe UserId(CREATED_BY)
+                published.updatedAt shouldBe publishedAt
+                published.updatedBy shouldBe UserId(editor)
                 published.status shouldBe ProductStatus.PUBLISHED
                 published.publishedAt shouldBe publishedAt
                 published.isPublished shouldBe true

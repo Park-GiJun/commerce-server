@@ -1,7 +1,7 @@
 # F001. 모의 커머스 핵심 루프
 
 - 상태: Accepted · 2026-12-07
-- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [ADR-0013](../adr/0013-product-image-upload-object-storage.md) · [ADR-0012](../adr/0012-display-service.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](F002-display-main.md) · [M1](../plan/M1-core-loop.md)
+- 관련: [ADR-0002](../adr/0002-discovery-and-config-server.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0008](../adr/0008-kafka-topic-and-group-prefix.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [ADR-0013](../adr/0013-product-image-upload-object-storage.md) · [ADR-0012](../adr/0012-display-service.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [ADR-0016](../adr/0016-audit-columns-on-human-edited-tables.md) · [F002](F002-display-main.md) · [M1](../plan/M1-core-loop.md)
 - 목차: [1 요약](#1-한-줄-요약) · [2 판매 규칙](#2-판매-규칙) · [3 용어](#3-용어) · [4 서비스 경계](#4-서비스-경계) · [5 데이터](#5-데이터) · [6 API](#6-진입점-api-gateway-뒤) · [7 이벤트 계약](#7-이벤트-계약) · [8 흐름](#8-흐름) · [9 불변식](#9-정합성-불변식) · [10 마일스톤](#10-마일스톤) · [11 하지 않는 것](#11-하지-않는-것) · [12 M2로 미룬 것](#12-m2로-미룬-것)
 
 ## 1. 한 줄 요약
@@ -106,6 +106,8 @@
 | 송장 번호 | `tracking_no` (`trackingNo`, `TrackingNo`) | 출고 때 관리자가 넣는 값. 영문 대문자(`A`~`Z`) · 숫자 · 하이픈(`-`)만 1~30자 |
 | 배송 줄 | `shipment_line` (`lines[]`) | 배송 하나가 보내는 상품 · 수량. `order.order.paid.v1`의 주문 줄 사본이다. `shipping`이 갖고 넣은 뒤 바꾸지 않는다 (§5.7) |
 | 배송 완료 | `deliver` | `SHIPPED` → `DELIVERED` |
+| 행위자 | `actor` (`actorId`) | 명령을 보낸 회원. gateway가 넣은 `X-User-Id`의 `UserId`다. 관리자 명령에서는 그 관리자다 (§6) |
+| 감사 컬럼 | `created_at` · `created_by` · `updated_at` · `updated_by` | 행을 만든 시각 · 행위자와 마지막으로 고친 시각 · 행위자. 사람이 직접 만들고 고치는 표에만 둔다 (§5 "감사 컬럼") |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
 **값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
@@ -153,23 +155,44 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 
 동시성은 행 잠금(`SELECT … FOR UPDATE` · `FOR SHARE`)과 조건부 UPDATE로 막는다. 낙관적 잠금용 `version` 컬럼은 두지 않는다.
 
+**감사 컬럼**
+
+사람(관리자 · 회원)의 요청이 직접 만들고 고치는 표에는 감사 컬럼 넷을 둔다: `created_at` · `created_by` · `updated_at` · `updated_by` ([ADR-0016](../adr/0016-audit-columns-on-human-edited-tables.md)).
+
+| 표의 종류 | 표 | 감사 컬럼 |
+|---|---|---|
+| 관리자 · 회원이 직접 만들고 고치는 표 | `category` · `product` · `app_user` · `cart_line` | 넷을 모두 둔다 |
+| 이벤트 소비로 생기고 바뀌는 표 | `stock_item` · `product_copy` · `payable_order` | 더하지 않는다. 표에 적힌 시각만 갖는다 |
+| 넣기만 하는 표 | `stock_event` · `order_event` · `shipment_event` · `outbox` · `processed_event` · `order_line` · `order_shortage` · `reservation_line` · `shipment_line` | 두지 않는다 |
+| 사가가 상태를 옮기는 표 | `orders` · `reservation` · `payment` · `shipment` | 두지 않는다. 바뀐 이유는 흔적 표가 맡는다 (§9-8) |
+
+- `_at`은 UTC 시각이고 `_by`는 행위자의 `UserId`다 (§3). 넷 다 NOT NULL이다. `_by`에는 FK가 없다 (회원은 `commerce_user`에 있다, §4).
+- 행을 만들 때 `updated_at = created_at`, `updated_by = created_by`로 넣는다. 두 짝이 같으면 고친 적이 없는 행이다.
+- 행을 고치는 명령은 모두 `updated_at` · `updated_by`를 그 명령의 시각 · 행위자로 바꾼다. 상태 전이도 같다. 상태 시각(`published_at` · `deactivated_at`)과 그때의 `updated_at`은 같은 값이다.
+- 값은 앱이 넣는다. 시각은 `Clock`, 행위자는 `X-User-Id`다 (§6). DB 기본값 · 트리거를 두지 않는다. DB는 CHECK로 `updated_at >= created_at`을 지킨다.
+- 남는 것은 마지막 변경 한 번이다. 이전 값과 이전 변경자는 남지 않는다.
+- 감사 값은 이벤트 페이로드와 API 응답에 싣지 않는다.
+- 감사 컬럼이 생기기 전에 있던 행과 dev 시드 SQL의 행은 `created_by` · `updated_by`가 nil UUID(`00000000-0000-0000-0000-000000000000`)다. 행위자를 모른다는 뜻이고 앱은 이 값을 넣지 않는다.
+
 ### 5.1 `commerce_user`
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `app_user` | `user_id`, `email`, `password_hash`, `role`, `created_at` | PK `user_id`. `email` UNIQUE(소문자로 정규화). `role IN ('USER','ADMIN')` |
+| `app_user` | `user_id`, `email`, `password_hash`, `role`, `created_at`, `created_by`, `updated_at`, `updated_by` | PK `user_id`. `email` UNIQUE(소문자로 정규화). `role IN ('USER','ADMIN')` |
 
 - 관리자는 설정 `commerce.user.admin-emails`(env)에 있는 이메일로 가입한 회원이다. 가입 때 한 번 정하고 바꾸는 API는 없다.
+- 가입은 토큰 없이 오므로 행위자는 그 요청이 만든 회원 자신이다 (`created_by = updated_by = user_id`). M1에는 회원을 고치는 명령이 없어 `updated_*`는 `created_*`와 같다.
 
 ### 5.2 `commerce_catalog`
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `category` | `category_id`, `parent_id`, `parent_depth`, `depth`, `name`, `status`, `created_at`, `deactivated_at` | PK `category_id`. `depth` 1~3. 상위 분류와 깊이의 짝을 CHECK + 복합 FK로. `name` 1~30자. 같은 상위 분류 아래 `name` UNIQUE. 상태 `ACTIVE` → `INACTIVE`. `INACTIVE`이면 `deactivated_at` NOT NULL |
-| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `image_url`, `status`, `created_at`, `published_at` | PK `product_id`. `name` 1~100자, `description` 0~1,000자. `price > 0`. `image_url`은 NULL이거나 1~2,048자. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
+| `category` | `category_id`, `parent_id`, `parent_depth`, `depth`, `name`, `status`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deactivated_at` | PK `category_id`. `depth` 1~3. 상위 분류와 깊이의 짝을 CHECK + 복합 FK로. `name` 1~30자. 같은 상위 분류 아래 `name` UNIQUE. 상태 `ACTIVE` → `INACTIVE`. `INACTIVE`이면 `deactivated_at` NOT NULL |
+| `product` | `product_id`, `category_id`, `category_depth`, `name`, `description`, `price`, `image_url`, `status`, `created_at`, `created_by`, `updated_at`, `updated_by`, `published_at` | PK `product_id`. `name` 1~100자, `description` 0~1,000자. `price > 0`. `image_url`은 NULL이거나 1~2,048자. 상태 `DRAFT` → `PUBLISHED`. `PUBLISHED`이면 `published_at` NOT NULL. (`category_id`, `category_depth`) FK → `category`, `category_depth = 3` |
 
 - `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
+- 분류 이름 변경 · 비활성화와 상품 공개는 그 행의 `updated_at` · `updated_by`를 바꾼다 (§5 "감사 컬럼"). 이미 비활성인 분류의 비활성화, 이미 공개된 상품의 공개처럼 아무것도 바꾸지 않는 명령은 감사 컬럼도 바꾸지 않는다.
 - 이름과 설명의 길이는 값 타입(`CategoryName` · `ProductName` · `ProductDescription`, §3)이 글자 수로 검증하고 어긋나면 400 `INVALID_REQUEST`다 (§6). DB도 CHECK(`char_length`)로 같은 상한을 지킨다. 설명도 앞뒤 공백을 지운 값으로 저장한다.
 - 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 그대로 퍼진다 (`inventory`는 이름을 갖지 않는다).
 - 대표 이미지(`image_url`)는 `ImageUrl`로 검증한 값이거나 NULL이다. `catalog`는 그 주소의 이미지를 읽거나 확인하지 않는다. 올린 그림의 주소(`/images/uploads/…`)도 밖의 주소와 똑같이 다룬다 ("상품 이미지 올리기"). 이름처럼 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 퍼진다.
@@ -309,10 +332,11 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `cart_line` | `user_id`, `product_id`, `quantity`, `added_at`, `updated_at` | PK (`user_id`, `product_id`). `quantity` 1~99. 회원당 20줄 이하 |
+| `cart_line` | `user_id`, `product_id`, `quantity`, `added_at`, `created_by`, `updated_at`, `updated_by` | PK (`user_id`, `product_id`). `quantity` 1~99. 회원당 20줄 이하 |
 | `product_copy` | `product_id`, `name`, `price`, `image_url`, `published_at` | `catalog.product.published.v1` 사본. `image_url`은 NULL일 수 있다 |
 
 - `updated_at`은 줄을 만들거나 수량을 정할 때마다(`PUT`) `cart`의 `Clock`으로 적는다. 같은 수량으로 다시 담아도 바뀐다. 주문 뒤 장바구니를 비울 때 이 값을 접수 시각과 비교한다 (§8.2).
+- 감사 컬럼의 만든 시각은 `added_at`이다 (`created_at`을 따로 두지 않는다). `created_by` · `updated_by`는 그 장바구니의 회원이다. 줄을 지우면 행이 없어지므로 지운 기록은 남지 않는다.
 - 사본이 없는 상품(공개되지 않았거나 사본이 아직 오지 않았다)을 담으면 404다 (§6).
 - 20줄 상한은 담기 트랜잭션이 지킨다. 새 줄을 넣기 전에 그 회원의 줄을 `FOR UPDATE`로 잠그고, 잠근 뒤의 새 문장으로 줄 수를 센다. 같은 회원의 담기 둘이 같은 줄들을 잠그므로 한쪽이 커밋된 뒤에 다른 쪽이 센다. 20줄이면 422 `CART_LINE_LIMIT`.
 
@@ -421,6 +445,8 @@ stateDiagram-v2
 
 인증이 필요한 요청은 gateway가 JWT를 검증하고 `X-User-Id`를 넣는다. `/api/admin/**`은 gateway가 토큰의 `scope`에 `ADMIN`이 있을 때만 통과시킨다 (ADR-0004). 버전은 헤더 `X-API-Version`(없으면 1, ADR-0006). 쓰기 요청 중 재시도가 돈 · 재고를 바꾸는 것은 `Idempotency-Key` 헤더가 필수다.
 
+감사 컬럼이 있는 표(§5 "감사 컬럼")를 만들거나 고치는 명령은 `X-User-Id`를 행위자로 쓴다. WebAdapter가 헤더를 `UserId`로 만들어 커맨드에 싣고(`actorId`), 핸들러가 `Clock`의 시각과 함께 행에 적는다. `catalog`의 관리자 명령(분류 생성 · 이름 변경 · 비활성화, 상품 등록 · 공개)과 `cart`의 담기가 여기에 든다. 헤더가 없으면 프레임워크의 400이고 `UserId`로 만들 수 없는 값이면 400 `INVALID_REQUEST`다. 가입은 토큰이 없어 새 회원 자신이 행위자다 (§5.1). 상품 이미지 올리기는 표를 건드리지 않아 행위자를 쓰지 않는다.
+
 엔드포인트는 노출 대상에 따라 세 표로 나눈다: 공개 · 관리자 · 서비스 내부. WebAdapter 칸은 그 엔드포인트를 받는 어댑터다. 이름은 `<Agg>[Admin|Internal]{Command|Query}WebAdapter`이고 한 어댑터는 경로 접두어 하나를 가지므로, 같은 애그리거트라도 접두어가 다르면 어댑터가 갈린다.
 
 **공개 API**: gateway를 지난다. 인증은 없음 또는 회원이다.
@@ -454,7 +480,7 @@ stateDiagram-v2
 | `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
 | `POST /api/admin/products/images` (`multipart/form-data`) | catalog | `ProductAdminCommandWebAdapter` | 201 `imageUrl` · `contentType` · `size`. 파일 파트 `file`. JPEG · PNG · WebP, 2MiB까지 (§5.2 "상품 이미지 올리기") |
 | `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택이고 올려 받은 주소나 밖의 주소다) |
-| `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
+| `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` (이미 공개됐으면 아무것도 바꾸지 않고 그대로 200. §8.1) |
 | `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). §5.2 "관리자의 상품 목록". 행에 `status` · `categoryId` · `imageUrl` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
 | `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약. 재고 행이 없으면 404 `PRODUCT_NOT_FOUND` |
@@ -673,6 +699,7 @@ sequenceDiagram
 
 - 분류는 상품보다 먼저 있어야 한다. 대분류부터 차례로 만든다.
 - 등록 뒤 공개 전에 분류가 비활성이 되면 공개는 422 `CATEGORY_INACTIVE`다. 공개된 뒤의 비활성화는 상품에 영향이 없다.
+- 이미 공개된 상품을 다시 공개하면 200 `PUBLISHED`를 그대로 돌려주고 아무것도 바꾸지 않는다. 공개 시각(`published_at`)과 감사 컬럼(`updated_at` · `updated_by`)이 그대로이고 outbox에 적지 않으므로 `catalog.product.published.v1`은 상품마다 한 번만 나간다. 분류를 다시 보지 않으므로 공개 뒤 분류가 비활성이 된 상품도 200이다.
 - 공개되지 않은 상품의 입고는 404다 (`stock_item`이 아직 없다).
 
 ### 8.2 장바구니 → 주문 → 재고 예약 → 결제 → 배송
@@ -810,7 +837,7 @@ sequenceDiagram
 5. **잡은 재고는 반드시 풀리거나 팔린다.** `reservation`은 `RESERVED`에서 `COMMITTED`(결제) 또는 `RELEASED`(취소 · 만료)로 끝난다. `AWAITING_PAYMENT` 주문은 결제되거나 시한 + 유예 뒤 만료된다. DLT로 간 사가 이벤트는 다시 처리해야 끝난다 (§7).
 6. **금액은 계산으로만 정한다.** `line_amount = unit_price × quantity`, `items_amount = Σ line_amount`, `total_amount = items_amount + shipping_fee`. 승인된 결제 금액은 그 주문의 `total_amount`와 같고, 한 주문에 승인된 결제는 많아야 하나다.
 7. **주문 가격은 고정이다.** 주문 줄의 단가는 접수 때 사본의 가격이고, 그 뒤 상품 가격이 바뀌어도 바뀌지 않는다.
-8. **상태는 전이로만 바뀐다.** `orders` · `reservation` · `payment` · `shipment` · 원장 행은 지우지 않는다. 바뀐 이유는 흔적 표 `stock_event` · `order_event` · `shipment_event`에 남긴다. `reservation`의 전이는 `stock_event`(`RESERVE` · `RELEASE` · `COMMIT`, `ref_id = orderId`)가 흔적이고, `payment`는 시도마다 한 행을 넣고 고치지 않으므로 행이 흔적이다. `payable_order`는 사본이라 흔적을 두지 않는다.
+8. **상태는 전이로만 바뀐다.** `orders` · `reservation` · `payment` · `shipment` · 원장 행은 지우지 않는다. 바뀐 이유는 흔적 표 `stock_event` · `order_event` · `shipment_event`에 남긴다. `reservation`의 전이는 `stock_event`(`RESERVE` · `RELEASE` · `COMMIT`, `ref_id = orderId`)가 흔적이고, `payment`는 시도마다 한 행을 넣고 고치지 않으므로 행이 흔적이다. `payable_order`는 사본이라 흔적을 두지 않는다. 사람이 직접 고치는 표(`category` · `product` · `app_user` · `cart_line`)는 흔적 표 대신 감사 컬럼에 마지막 변경의 시각과 행위자를 남긴다 (§5 "감사 컬럼", ADR-0016).
 9. **멱등 ID는 결정적이다.** `eventId`는 §7의 규칙으로 만든다. 재처리 중복은 PK · UNIQUE와 `processed_event`가 흡수하고, 멱등 기록은 도메인 변경과 같은 트랜잭션이다.
 10. **계산 함수는 순수 함수다**: 금액 · 배송비 계산, 재고 예약 판정, 결제 시한 · 만료 판정, 모의 PG 판정. I/O · 시계 · 난수를 직접 부르지 않는다. "현재 시각"은 `Clock` 주입.
 11. **장애 시 건너뛰지 않는다.** DB에 쓰지 못하면 그 레코드를 ack하지 않고 재시도한다. 지연은 허용하되 이벤트 누락은 허용하지 않는다.

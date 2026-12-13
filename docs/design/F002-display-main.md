@@ -97,8 +97,8 @@ DB는 `commerce_display`다. 다른 DB처럼 `processed_event(consumer, event_id
 
 | 표 | 주요 컬럼 | 불변식 |
 |---|---|---|
-| `promotion` | `promotion_id`, `placement`, `title`, `image_url`, `link_url`, `starts_at`, `ends_at`, `display_order`, `status`, `created_at`, `published_at`, `ended_at` | PK `promotion_id`. `placement IN ('STRIP','BANNER')`. `BANNER`이면 `image_url` NOT NULL. `starts_at < ends_at`. `display_order` 0~999. 상태 `DRAFT` → `PUBLISHED` → `ENDED`, `DRAFT` → `ENDED`. 상태와 시각의 짝을 CHECK로 |
-| `exhibition` | `exhibition_id`, `title`, `description`, `starts_at`, `ends_at`, `display_order`, `status`, `created_at`, `published_at`, `ended_at` | PK `exhibition_id`. `starts_at < ends_at`. `display_order` 0~999. 상태와 시각의 짝은 `promotion`과 같다 |
+| `promotion` | `promotion_id`, `placement`, `title`, `image_url`, `link_url`, `starts_at`, `ends_at`, `display_order`, `status`, `created_at`, `created_by`, `updated_at`, `updated_by`, `published_at`, `ended_at` | PK `promotion_id`. `placement IN ('STRIP','BANNER')`. `BANNER`이면 `image_url` NOT NULL. `starts_at < ends_at`. `display_order` 0~999. 상태 `DRAFT` → `PUBLISHED` → `ENDED`, `DRAFT` → `ENDED`. 상태와 시각의 짝을 CHECK로 |
+| `exhibition` | `exhibition_id`, `title`, `description`, `starts_at`, `ends_at`, `display_order`, `status`, `created_at`, `created_by`, `updated_at`, `updated_by`, `published_at`, `ended_at` | PK `exhibition_id`. `starts_at < ends_at`. `display_order` 0~999. 상태와 시각의 짝은 `promotion`과 같다 |
 | `exhibition_product` | `exhibition_id`, `position`, `product_id` | PK (`exhibition_id`, `position`). (`exhibition_id`, `product_id`) UNIQUE. `position` 1~20. FK `exhibition_id` → `exhibition` |
 | `product_copy` | `product_id`, `category_id`, `name`, `price`, `image_url`, `published_at` | PK `product_id`. 공개된 상품의 사본. `catalog.product.published.v1`과 사본 채우기(§5.5)가 쓴다. `category_id` · `image_url`은 NULL일 수 있다 |
 | `product_copy_backfill` | `source`, `next_cursor`, `started_at`, `completed_at` | PK `source`. `source IN ('CATALOG_PRODUCT')`이라 행은 많아야 하나다. `next_cursor`는 NULL(처음부터)이거나 `catalog`가 준 커서 그대로다. `completed_at`이 NOT NULL이면 끝났다 |
@@ -106,6 +106,7 @@ DB는 `commerce_display`다. 다른 DB처럼 `processed_event(consumer, event_id
 | `member_purchase` | `user_id`, `product_id`, `quantity`, `first_paid_at`, `last_paid_at` | PK (`user_id`, `product_id`). `quantity > 0`. `first_paid_at <= last_paid_at` |
 
 - `promotion` · `exhibition` · `exhibition_product` 행은 지우지 않는다 (F001 §9-8). 상태가 바뀐 때는 `published_at` · `ended_at`에 남는다. 내용은 만든 뒤 바뀌지 않으므로 흔적 표를 따로 두지 않는다.
+- `promotion` · `exhibition`은 관리자가 직접 만들고 상태를 바꾸는 표라 감사 컬럼(`created_by` · `updated_at` · `updated_by`)을 둔다. 규칙은 F001 §5 "감사 컬럼"과 같다 ([ADR-0016](../adr/0016-audit-columns-on-human-edited-tables.md)). 만들기 · 공개 · 종료 명령이 `X-User-Id`의 행위자와 `Clock`의 시각을 적는다. `exhibition_product`는 기획전을 만들 때 넣고 고치지 않아 두지 않는다. 이벤트로 바뀌는 `product_copy` · `sales_bucket` · `member_purchase` · `product_copy_backfill`에도 두지 않는다.
 - `sales_bucket`은 창이 지나면 지운다. 창이 지난 버킷은 다시 쓰이지 않는 집계의 조각이다 (§5.3). F001 §5의 "행은 지우지 않는다"는 정본 · 원장 · 흔적 표의 규칙이고(F001 §9-8), 다시 만들 수 있는 집계인 판매 버킷은 그 예외다. `member_purchase` · `product_copy`는 지우지 않고 upsert로 고친다. `product_copy_backfill`은 진행 자리를 적는 운영 기록이고, 다시 채울 때만 지운다 (§5.5).
 - `exhibition_product.product_id`에는 `product_copy`로의 FK를 두지 않는다. 사본은 다시 만들 수 있는 값이라 정본 표가 기대지 않는다. 사본에 있는지는 기획전을 만드는 명령이 확인한다 (§8.1).
 - 인덱스: `promotion (status, placement, display_order, starts_at DESC)`, `exhibition (status, display_order, starts_at DESC)`, `promotion (created_at DESC, promotion_id DESC)`, `exhibition (created_at DESC, exhibition_id DESC)`, `sales_bucket (granularity, bucket_start)`, `product_copy (category_id)`, `member_purchase (user_id, last_paid_at DESC)`.

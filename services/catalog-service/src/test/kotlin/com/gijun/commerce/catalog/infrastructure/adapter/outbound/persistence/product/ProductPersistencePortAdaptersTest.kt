@@ -23,6 +23,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
@@ -313,6 +314,7 @@ class ProductPersistencePortAdaptersTest :
                         price = Money(12_000),
                         imageUrl = ImageUrl("/images/mug.webp"),
                         createdAt = PUBLISHED_AT,
+                        createdBy = UserId(CategoryFixtures.CREATED_BY),
                     )
 
                 db.transactions.write { commandAdapter.insert(product) }
@@ -325,6 +327,32 @@ class ProductPersistencePortAdaptersTest :
                         .map(ProductTable::toModel)
                         .single()
                 } shouldBe product
+            }
+        }
+
+        test("잠그고 읽은 DRAFT 상품을 공개로 바꾸면 상태 · 공개 시각 · 고친 시각 · 고친 행위자만 바뀌고, 이미 공개된 상품은 바꾸지 않는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.insertProduct("P0001", publishedAt = null)
+                val commandAdapter = ProductCommandPersistenceAdapter()
+                val leaf = db.transactions.write { CategoryCommandPersistenceAdapter().findByIdForShare(CategoryId(LEAF)) }!!
+                val publisher = UserId("33333333-3333-4333-8333-333333333333")
+                val draft = db.transactions.write { commandAdapter.findByIdForUpdate(ProductId("P0001")) }!!
+                val published = draft.publish(leaf, PUBLISHED_AT, publisher)
+
+                db.transactions.write { commandAdapter.findByIdForUpdate(ProductId("P9999")) } shouldBe null
+                db.transactions.write { commandAdapter.markPublished(published) } shouldBe true
+                db.transactions.write { commandAdapter.markPublished(published.copy(updatedAt = PUBLISHED_AT.plusSeconds(1))) } shouldBe
+                    false
+
+                db.transactions.write { commandAdapter.findByIdForUpdate(ProductId("P0001")) } shouldBe published
+                published shouldBe
+                    draft.copy(
+                        status = ProductStatus.PUBLISHED,
+                        updatedAt = PUBLISHED_AT,
+                        updatedBy = publisher,
+                        publishedAt = PUBLISHED_AT,
+                    )
             }
         }
 
@@ -353,6 +381,9 @@ class ProductPersistencePortAdaptersTest :
                         imageUrl = null,
                         status = ProductStatus.DRAFT,
                         createdAt = PUBLISHED_AT,
+                        createdBy = UserId(CategoryFixtures.CREATED_BY),
+                        updatedAt = PUBLISHED_AT,
+                        updatedBy = UserId(CategoryFixtures.CREATED_BY),
                         publishedAt = null,
                     )
 
@@ -377,6 +408,7 @@ class ProductPersistencePortAdaptersTest :
                         price = Money(12_000),
                         imageUrl = null,
                         createdAt = PUBLISHED_AT,
+                        createdBy = UserId(CategoryFixtures.CREATED_BY),
                     )
 
                 db.violationOf { commandAdapter.insert(product) } shouldBe "pk_product"

@@ -84,6 +84,8 @@ class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
             CategoryTable.update({ CategoryTable.categoryId eq category.categoryId.value }) {
                 it[name] = category.name.value
                 it[status] = category.status
+                it[updatedAt] = category.updatedAt
+                it[updatedBy] = category.updatedBy.value
                 it[deactivatedAt] = category.deactivatedAt
             }
         }

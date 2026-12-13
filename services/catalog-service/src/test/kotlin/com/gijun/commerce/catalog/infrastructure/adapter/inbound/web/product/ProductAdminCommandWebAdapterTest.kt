@@ -1,8 +1,11 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product
 
 import com.gijun.commerce.catalog.application.dto.command.CreateProductCommand
+import com.gijun.commerce.catalog.application.dto.command.PublishProductCommand
 import com.gijun.commerce.catalog.application.dto.result.CreateProductResult
+import com.gijun.commerce.catalog.application.dto.result.PublishProductResult
 import com.gijun.commerce.catalog.application.port.inbound.CreateProductUseCase
+import com.gijun.commerce.catalog.application.port.inbound.PublishProductUseCase
 import com.gijun.commerce.catalog.domain.category.exception.CategoryInactiveException
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotLeafException
@@ -13,6 +16,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.kernel.exception.DomainException
 import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
@@ -25,6 +29,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @DisplayName("상품 관리자 명령 웹 어댑터")
 class ProductAdminCommandWebAdapterTest :
     FunSpec({
+        val actor = UserId("22222222-2222-4222-8222-222222222222")
         val received = mutableListOf<CreateProductCommand>()
         var failure: DomainException? = null
         val createProduct =
@@ -35,17 +40,25 @@ class ProductAdminCommandWebAdapterTest :
                     return CreateProductResult(ProductId("P0007"), ProductStatus.DRAFT)
                 }
             }
+        val publishProduct =
+            object : PublishProductUseCase {
+                override suspend fun publishProduct(command: PublishProductCommand): PublishProductResult = error("등록 테스트는 공개를 부르지 않는다")
+            }
         val client =
             WebTestClient
-                .bindToController(ProductAdminCommandWebAdapter(createProduct))
+                .bindToController(ProductAdminCommandWebAdapter(createProduct, publishProduct))
                 .controllerAdvice(GlobalExceptionHandler())
                 .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
                 .build()
 
-        fun post(body: String): WebTestClient.ResponseSpec =
+        fun post(
+            body: String,
+            userId: String? = actor.value,
+        ): WebTestClient.ResponseSpec =
             client
                 .post()
                 .uri("/api/admin/products")
+                .apply { userId?.let { header("X-User-Id", it) } }
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .exchange()
@@ -55,7 +68,7 @@ class ProductAdminCommandWebAdapterTest :
             failure = null
         }
 
-        test("POST /api/admin/products 는 201 과 productId · DRAFT 를 주고, 앞뒤 공백을 지운 값을 커맨드로 넘긴다") {
+        test("POST /api/admin/products 는 201 과 productId · DRAFT 를 주고, 앞뒤 공백을 지운 값과 X-User-Id 의 행위자를 커맨드로 넘긴다") {
             post("""{"categoryId":"C0003","name":"  흰 머그컵 ","description":" 350ml ","price":12000,"imageUrl":"/images/mug.webp"}""")
                 .expectStatus()
                 .isCreated
@@ -75,6 +88,7 @@ class ProductAdminCommandWebAdapterTest :
                         ProductDescription("350ml"),
                         Money(12_000),
                         ImageUrl("/images/mug.webp"),
+                        actor,
                     ),
                 )
         }
@@ -83,7 +97,9 @@ class ProductAdminCommandWebAdapterTest :
             post("""{"categoryId":"C0003","name":"흰 머그컵","price":12000}""").expectStatus().isCreated
 
             received shouldContainExactly
-                listOf(CreateProductCommand(CategoryId("C0003"), ProductName("흰 머그컵"), ProductDescription(""), Money(12_000), null))
+                listOf(
+                    CreateProductCommand(CategoryId("C0003"), ProductName("흰 머그컵"), ProductDescription(""), Money(12_000), null, actor),
+                )
         }
 
         test("이름 100자 · 설명 1,000자 · 가격 1원 · imageUrl 2,048자는 경계 안이라 받는다") {
@@ -103,6 +119,7 @@ class ProductAdminCommandWebAdapterTest :
                         ProductDescription(description),
                         Money(1),
                         ImageUrl(imageUrl),
+                        actor,
                     ),
                 )
         }
@@ -152,5 +169,41 @@ class ProductAdminCommandWebAdapterTest :
                     .jsonPath("$.error.code")
                     .isEqualTo(expected.second)
             }
+        }
+
+        test("X-User-Id 헤더가 없으면 프레임워크의 400 이고 UseCase 를 부르지 않는다") {
+            listOf(
+                post("""{"categoryId":"C0003","name":"흰 머그컵","price":12000}""", userId = null),
+            ).forEach { response ->
+                response
+                    .expectStatus()
+                    .isBadRequest
+                    .expectBody()
+                    .jsonPath("$.data")
+                    .doesNotExist()
+                    .jsonPath("$.error.code")
+                    .isEqualTo("BAD_REQUEST")
+            }
+
+            received.shouldBeEmpty()
+        }
+
+        test("X-User-Id 가 UUID 형식이 아니면 400 INVALID_REQUEST 이고 UseCase 를 부르지 않는다") {
+            listOf("user-1", "", "22222222-2222-4222-8222-22222222222").forEach { userId ->
+                listOf(
+                    post("""{"categoryId":"C0003","name":"흰 머그컵","price":12000}""", userId = userId),
+                ).forEach { response ->
+                    response
+                        .expectStatus()
+                        .isBadRequest
+                        .expectBody()
+                        .jsonPath("$.data")
+                        .doesNotExist()
+                        .jsonPath("$.error.code")
+                        .isEqualTo("INVALID_REQUEST")
+                }
+            }
+
+            received.shouldBeEmpty()
         }
     })

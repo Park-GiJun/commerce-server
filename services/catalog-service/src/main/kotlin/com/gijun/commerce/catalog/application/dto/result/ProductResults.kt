@@ -62,3 +62,12 @@ data class CreateProductResult(
         fun from(model: ProductModel): CreateProductResult = CreateProductResult(model.productId, model.status)
     }
 }
+
+data class PublishProductResult(
+    val productId: ProductId,
+    val status: ProductStatus,
+) {
+    companion object {
+        fun from(model: ProductModel): PublishProductResult = PublishProductResult(model.productId, model.status)
+    }
+}

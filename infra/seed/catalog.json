@@ -16,7 +16,7 @@
                   "price": 149000,
                   "stock": 40,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-tkl-linear.webp"
                 },
                 {
                   "slug": "kadenz-full-tactile",
@@ -25,7 +25,7 @@
                   "price": 169000,
                   "stock": 25,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-full-tactile.webp"
                 },
                 {
                   "slug": "metro-full",
@@ -34,7 +34,7 @@
                   "price": 39000,
                   "stock": 80,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/metro-full.webp"
                 }
               ]
             },
@@ -48,7 +48,7 @@
                   "price": 259000,
                   "stock": 14,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-pro-75-wireless.webp"
                 },
                 {
                   "slug": "kadenz-mini-60",
@@ -57,7 +57,7 @@
                   "price": 119000,
                   "stock": 30,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-mini-60.webp"
                 },
                 {
                   "slug": "kadenz-75-wireless-white",
@@ -66,7 +66,7 @@
                   "price": 179000,
                   "stock": 20,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-75-wireless-white.webp"
                 }
               ]
             },
@@ -80,7 +80,7 @@
                   "price": 189000,
                   "stock": 18,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/tenuto-tkl-wireless.webp"
                 },
                 {
                   "slug": "tenuto-75-wireless",
@@ -89,7 +89,7 @@
                   "price": 169000,
                   "stock": 21,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/tenuto-75-wireless.webp"
                 },
                 {
                   "slug": "tenuto-full-wireless",
@@ -98,7 +98,7 @@
                   "price": 209000,
                   "stock": 12,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/tenuto-full-wireless.webp"
                 }
               ]
             }
@@ -117,7 +117,7 @@
                   "price": 119000,
                   "stock": 45,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/akzent-wireless.webp"
                 },
                 {
                   "slug": "akzent-pro-8k",
@@ -126,7 +126,7 @@
                   "price": 189000,
                   "stock": 12,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/akzent-pro-8k.webp"
                 },
                 {
                   "slug": "auftakt-wired",
@@ -135,7 +135,7 @@
                   "price": 29000,
                   "stock": 120,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/auftakt-wired.webp"
                 }
               ]
             },
@@ -149,7 +149,7 @@
                   "price": 129000,
                   "stock": 28,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/synkope-wireless.webp"
                 },
                 {
                   "slug": "synkope-wired",
@@ -158,7 +158,7 @@
                   "price": 69000,
                   "stock": 50,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/synkope-wired.webp"
                 },
                 {
                   "slug": "synkope-pro-wireless",
@@ -167,7 +167,7 @@
                   "price": 179000,
                   "stock": 10,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/synkope-pro-wireless.webp"
                 }
               ]
             }
@@ -186,7 +186,7 @@
                   "price": 19000,
                   "stock": 150,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/fermate-cloth-m.webp"
                 },
                 {
                   "slug": "fermate-cloth-xxl",
@@ -195,7 +195,7 @@
                   "price": 39000,
                   "stock": 90,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/fermate-cloth-xxl.webp"
                 },
                 {
                   "slug": "fermate-cloth-l",
@@ -204,7 +204,7 @@
                   "price": 27000,
                   "stock": 110,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/fermate-cloth-l.webp"
                 }
               ]
             },
@@ -218,7 +218,7 @@
                   "price": 99000,
                   "stock": 8,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/fermate-glass.webp"
                 },
                 {
                   "slug": "fermate-hard",
@@ -227,7 +227,7 @@
                   "price": 35000,
                   "stock": 36,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/fermate-hard.webp"
                 },
                 {
                   "slug": "fermate-glass-white",
@@ -236,7 +236,7 @@
                   "price": 105000,
                   "stock": 5,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/fermate-glass-white.webp"
                 }
               ]
             }
@@ -255,7 +255,7 @@
                   "price": 79000,
                   "stock": 35,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/rondo-wireless.webp"
                 },
                 {
                   "slug": "rondo-pro",
@@ -264,7 +264,7 @@
                   "price": 179000,
                   "stock": 0,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/rondo-pro.webp"
                 },
                 {
                   "slug": "rondo-wired",
@@ -273,7 +273,7 @@
                   "price": 45000,
                   "stock": 60,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/rondo-wired.webp"
                 }
               ]
             },
@@ -287,7 +287,7 @@
                   "price": 59000,
                   "stock": 22,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-pad-12.webp"
                 },
                 {
                   "slug": "kadenz-pad-numpad",
@@ -296,7 +296,7 @@
                   "price": 49000,
                   "stock": 30,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-pad-numpad.webp"
                 },
                 {
                   "slug": "kadenz-pad-left",
@@ -305,7 +305,7 @@
                   "price": 99000,
                   "stock": 15,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/kadenz-pad-left.webp"
                 }
               ]
             }
@@ -329,7 +329,7 @@
                   "price": 189000,
                   "stock": 26,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/resonanz-wireless.webp"
                 },
                 {
                   "slug": "resonanz-pro",
@@ -338,7 +338,7 @@
                   "price": 329000,
                   "stock": 9,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/resonanz-pro.webp"
                 },
                 {
                   "slug": "resonanz-wireless-white",
@@ -347,7 +347,7 @@
                   "price": 189000,
                   "stock": 17,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/resonanz-wireless-white.webp"
                 }
               ]
             },
@@ -361,7 +361,7 @@
                   "price": 59000,
                   "stock": 70,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/oktave-wired.webp"
                 },
                 {
                   "slug": "oktave-usb-71",
@@ -370,7 +370,7 @@
                   "price": 79000,
                   "stock": 44,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/oktave-usb-71.webp"
                 },
                 {
                   "slug": "oktave-wired-white",
@@ -379,7 +379,7 @@
                   "price": 59000,
                   "stock": 52,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/oktave-wired-white.webp"
                 }
               ]
             },
@@ -393,7 +393,7 @@
                   "price": 139000,
                   "stock": 32,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/motiv-wireless.webp"
                 },
                 {
                   "slug": "motiv-wired-usbc",
@@ -402,7 +402,7 @@
                   "price": 39000,
                   "stock": 75,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/motiv-wired-usbc.webp"
                 },
                 {
                   "slug": "motiv-pro-wireless",
@@ -411,7 +411,7 @@
                   "price": 199000,
                   "stock": 11,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/motiv-pro-wireless.webp"
                 }
               ]
             }
@@ -430,7 +430,7 @@
                   "price": 119000,
                   "stock": 20,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/akkord-2ch.webp"
                 },
                 {
                   "slug": "akkord-mini",
@@ -439,7 +439,7 @@
                   "price": 59000,
                   "stock": 46,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/akkord-mini.webp"
                 }
               ]
             },
@@ -453,7 +453,7 @@
                   "price": 149000,
                   "stock": 16,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/akkord-bar.webp"
                 },
                 {
                   "slug": "akkord-bar-pro",
@@ -462,7 +462,7 @@
                   "price": 249000,
                   "stock": 6,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/akkord-bar-pro.webp"
                 }
               ]
             }
@@ -481,7 +481,7 @@
                   "price": 129000,
                   "stock": 24,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/arie-usb.webp"
                 },
                 {
                   "slug": "arie-mini",
@@ -490,7 +490,7 @@
                   "price": 59000,
                   "stock": 48,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/arie-mini.webp"
                 }
               ]
             },
@@ -504,7 +504,7 @@
                   "price": 69000,
                   "stock": 19,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/arie-boom-arm.webp"
                 },
                 {
                   "slug": "arie-pop-filter",
@@ -513,7 +513,7 @@
                   "price": 15000,
                   "stock": 88,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/arie-pop-filter.webp"
                 }
               ]
             }
@@ -532,7 +532,7 @@
                   "price": 89000,
                   "stock": 38,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/blende-fhd.webp"
                 },
                 {
                   "slug": "blende-4k",
@@ -541,7 +541,7 @@
                   "price": 219000,
                   "stock": 7,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/blende-4k.webp"
                 }
               ]
             },
@@ -555,7 +555,7 @@
                   "price": 49000,
                   "stock": 34,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/blende-ring-light.webp"
                 },
                 {
                   "slug": "blende-key-light",
@@ -564,7 +564,7 @@
                   "price": 129000,
                   "stock": 0,
                   "published": false,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/blende-key-light.webp"
                 }
               ]
             }
@@ -588,7 +588,7 @@
                   "price": 39000,
                   "stock": 60,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-keycap-pbt.webp"
                 },
                 {
                   "slug": "coda-switch-linear-36",
@@ -597,7 +597,7 @@
                   "price": 24000,
                   "stock": 85,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-switch-linear-36.webp"
                 }
               ]
             },
@@ -611,7 +611,7 @@
                   "price": 29000,
                   "stock": 55,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-wrist-rest-tkl.webp"
                 },
                 {
                   "slug": "coda-wrist-rest-full",
@@ -620,7 +620,7 @@
                   "price": 33000,
                   "stock": 38,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-wrist-rest-full.webp"
                 }
               ]
             }
@@ -639,7 +639,7 @@
                   "price": 25000,
                   "stock": 40,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-bungee.webp"
                 },
                 {
                   "slug": "coda-grip-tape",
@@ -662,7 +662,7 @@
                   "price": 49000,
                   "stock": 27,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-charge-dock.webp"
                 },
                 {
                   "slug": "coda-charge-stand-rondo",
@@ -671,7 +671,7 @@
                   "price": 39000,
                   "stock": 25,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-charge-stand-rondo.webp"
                 }
               ]
             }
@@ -690,7 +690,7 @@
                   "price": 35000,
                   "stock": 42,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-headset-stand.webp"
                 },
                 {
                   "slug": "coda-headset-hanger",
@@ -699,7 +699,7 @@
                   "price": 15000,
                   "stock": 90,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-headset-hanger.webp"
                 }
               ]
             },
@@ -713,7 +713,7 @@
                   "price": 29000,
                   "stock": 65,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-cable-coiled.webp"
                 },
                 {
                   "slug": "coda-cable-paracord",
@@ -722,7 +722,7 @@
                   "price": 19000,
                   "stock": 70,
                   "published": true,
-                  "imageUrl": null
+                  "imageUrl": "/images/products/coda-cable-paracord.webp"
                 }
               ]
             }

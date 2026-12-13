@@ -10,8 +10,8 @@
 - [x] 3. 묶음 1: 상품 50개 (`catalog.json`, 생성물 `SeedCatalog.kt` · `dev/catalog.sql`) (Claude)
 - [x] 4. 메인 전시를 새 라인업으로: 기획전 다섯 · 띠 둘 · 판매 집계 24줄 (`DemoDisplaySeed`), 저장본 `version` 6 (Claude)
 - [x] 5. 가게 문구(`ShopText` · `DisplayText` · `index.html`), README와 계획의 컨셉 · 개수 문장 (Claude)
-- [ ] 6. 상품 그림 (묶음 1의 49장, 묶음 2의 10장) (`client/web/src/jsMain/resources/images/products/<slug>.webp`)
-- [ ] 7. 배너 그림 세 장 (`images/banners/<name>.webp`)과 기획전의 배너 연결
+- [x] 6. 상품 그림 59장 (묶음 1의 49장, 묶음 2의 10장) (`client/web/src/jsMain/resources/images/products/<slug>.webp`)
+- [x] 7. 배너 그림 세 장 (`images/banners/<name>.webp`)과 기획전의 배너 연결
 - [ ] 8. 묶음 2부터: 라인 안의 변형을 늘린다 (묶음마다 아래 기록에 한 줄)
 
 ## 확인 기준
@@ -30,6 +30,7 @@
 - **묶음 2** (10개, 합쳐 60개, 2026-12-13): 세 번째 바퀴를 앞 소분류부터 `게이밍 이어폰`까지 채웠다. Kadenz 75% 무선 화이트 · Kadenz Pad 왼손 23키 · Tenuto 풀배열 무선 · Synkope Pro 무선 · Fermate 천 패드 L · Fermate 글라스 화이트 · Rondo 유선 · Resonanz 무선 화이트 · Oktave 유선 화이트 · Motiv Pro 무선 이어폰. 다음 묶음은 `PC 스피커`부터 잇는다. 전시는 그대로다.
 - **전시**: 기획전 "Kadenz 출시 기념전"(8개) · "마우스 주간"(8개) · "방송 시작 세트"(8개)가 노출 중이고, "헤드셋 · 이어폰 모음전"은 사흘 뒤 시작, "패드로 즐기는 게임"은 공개 전이다. 띠는 끝난 "Takt가 문을 열었습니다 …"와 노출 중인 "마우스 주간 · Akzent 무선은 한 대만 담아도 배송비가 없습니다"(Akzent 무선 119,000원 ≥ 무료 배송 기준 50,000원). 인기 1위는 `kadenz-tkl-linear`다. 전시 데이터의 형식(F002)은 바꾸지 않았다.
 - **저장본 `version`을 6으로 올렸다.** 옛 시드로 만든 브라우저 저장본을 버린다.
-- **그림이 아직 없다** (2026-12-13). 그림 서버(FLUX.2-klein-9B)의 장비가 꺼져 있어 묶음 1의 상품 그림과 배너를 만들지 못했다. 그때까지 상품의 `imageUrl`은 전부 `null`(자리 표시)이고 기획전에는 배너가 없다(메인의 배너 영역이 빈다). `SalesRankingTest`의 배너 기대는 시드에서 세도록 고쳐 배너가 생겨도 그대로 통과한다.
-- **그림이 없는 동안 `infra/seed/images.sh`는 "폴더가 없다"로 멈춘다.** `images/products` · `images/banners`에 파일이 없어 git에 폴더가 남지 않는다. `./dev up`의 그림 올리기도 같다. 그림이 들어오면 풀린다.
+- **그림** (2026-12-13): 상품 59장과 배너 3장(`kadenz-launch` · `mouse-week` · `stream-setup`)을 FLUX.2-klein-9B(비상업 라이선스)로 만들었다. 상품은 512px을 256px webp(품질 80)로, 배너는 1280×448 webp(품질 82)로 넣었다. 오른쪽에 물건을 두고 왼쪽을 비워 그렸고 제목은 HTML이 얹는다. 상품은 무광 검정에 청록 포인트로 맞췄고 화이트 모델 넷만 흰색이다. 원본 PNG와 프롬프트는 저장소에 두지 않는다.
+- **그림마다 눈으로 보고 12장을 다시 만들었다.** 버튼에 실제 콘솔과 닮은 기호가 나온 게임패드 셋, 이어컵 · 마우스 · 패드에 로고처럼 보이는 무늬가 나온 것(Oktave 둘 · 배너 `mouse-week`), 키캡에 글자가 나온 배너 `kadenz-launch`, 뒤에 모니터가 같이 나온 사운드바, 배열이 이름과 다른 키보드 넷(Metro 풀배열 · Tenuto TKL · Tenuto 풀배열 · Kadenz Pad 왼손). 프롬프트에 실제 브랜드 이름은 넣지 않았다.
+- **그림 서버의 장비가 꺼져 있던 동안**에는 상품의 `imageUrl`을 `null`로 두고 배너 없이 커밋했다(묶음 1 · 2의 커밋). 그 두 커밋에서는 `images/products` · `images/banners` 폴더가 없어 `infra/seed/images.sh`가 멈춘다. `SalesRankingTest`의 배너 기대는 시드에서 세도록 고쳐 두 상태 모두 통과한다.
 - **설계 문서는 고치지 않았다.** F002 §8.1의 예시 문장이 "컴퓨터 주변기기 · 부품 가게라면 … 조립 PC 입문 기획전"이다. 예시일 뿐이라 두었다.

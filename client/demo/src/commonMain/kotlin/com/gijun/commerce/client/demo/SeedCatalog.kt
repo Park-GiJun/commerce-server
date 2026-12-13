@@ -15,27 +15,27 @@ internal object SeedCatalog {
                                         name = "풀배열 · 텐키리스",
                                         products =
                                             listOf(
-                                                SeedProduct("kadenz-tkl-linear", "Takt Kadenz TKL 리니어", "Takt의 주력 기계식 키보드 Kadenz의 텐키리스 모델입니다. 공장 윤활한 리니어 스위치와 핫스왑 기판, 이중사출 PBT 키캡을 썼습니다. 분리형 USB-C 케이블로 잇고 폴링 레이트는 1,000Hz입니다.", 149000, 40, true, null),
-                                                SeedProduct("kadenz-full-tactile", "Takt Kadenz 풀배열 택타일", "숫자 키패드까지 갖춘 Kadenz 풀배열 모델입니다. 걸림이 또렷한 택타일 스위치와 핫스왑 기판을 썼고, 오른쪽 위에 볼륨 다이얼과 미디어 키가 있습니다.", 169000, 25, true, null),
-                                                SeedProduct("metro-full", "Takt Metro 풀배열 멤브레인", "처음 쓰는 게이밍 키보드로 만든 보급 라인 Metro입니다. 조용한 멤브레인 키와 생활 방수, 단색 백라이트를 갖췄고 26키 동시 입력을 지원합니다.", 39000, 80, true, null),
+                                                SeedProduct("kadenz-tkl-linear", "Takt Kadenz TKL 리니어", "Takt의 주력 기계식 키보드 Kadenz의 텐키리스 모델입니다. 공장 윤활한 리니어 스위치와 핫스왑 기판, 이중사출 PBT 키캡을 썼습니다. 분리형 USB-C 케이블로 잇고 폴링 레이트는 1,000Hz입니다.", 149000, 40, true, "/images/products/kadenz-tkl-linear.webp"),
+                                                SeedProduct("kadenz-full-tactile", "Takt Kadenz 풀배열 택타일", "숫자 키패드까지 갖춘 Kadenz 풀배열 모델입니다. 걸림이 또렷한 택타일 스위치와 핫스왑 기판을 썼고, 오른쪽 위에 볼륨 다이얼과 미디어 키가 있습니다.", 169000, 25, true, "/images/products/kadenz-full-tactile.webp"),
+                                                SeedProduct("metro-full", "Takt Metro 풀배열 멤브레인", "처음 쓰는 게이밍 키보드로 만든 보급 라인 Metro입니다. 조용한 멤브레인 키와 생활 방수, 단색 백라이트를 갖췄고 26키 동시 입력을 지원합니다.", 39000, 80, true, "/images/products/metro-full.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "컴팩트 키보드",
                                         products =
                                             listOf(
-                                                SeedProduct("kadenz-pro-75-wireless", "Takt Kadenz Pro 75% 무선", "Kadenz의 고급 모델입니다. 알루미늄 상판의 75% 배열에 자석축을 써서 입력 지점을 0.1mm 단위로 정하고 래피드 트리거를 지원합니다. 2.4GHz · 블루투스 · 유선 세 가지로 잇고 2.4GHz에서 폴링 레이트는 4,000Hz입니다.", 259000, 14, true, null),
-                                                SeedProduct("kadenz-mini-60", "Takt Kadenz Mini 60%", "방향키와 기능 키 줄을 덜어 낸 60% 배열의 Kadenz입니다. 마우스를 넓게 쓰는 낮은 감도 사용자에게 맞습니다. 리니어 스위치와 핫스왑 기판, 분리형 USB-C 케이블을 썼습니다.", 119000, 30, true, null),
-                                                SeedProduct("kadenz-75-wireless-white", "Takt Kadenz 75% 무선 화이트", "Kadenz의 75% 무선 모델을 흰색으로 냈습니다. 공장 윤활한 리니어 스위치와 핫스왑 기판, 흰색 이중사출 PBT 키캡을 썼고 2.4GHz · 블루투스 · 유선으로 잇습니다. 오른쪽 위에 볼륨 다이얼이 있습니다.", 179000, 20, true, null),
+                                                SeedProduct("kadenz-pro-75-wireless", "Takt Kadenz Pro 75% 무선", "Kadenz의 고급 모델입니다. 알루미늄 상판의 75% 배열에 자석축을 써서 입력 지점을 0.1mm 단위로 정하고 래피드 트리거를 지원합니다. 2.4GHz · 블루투스 · 유선 세 가지로 잇고 2.4GHz에서 폴링 레이트는 4,000Hz입니다.", 259000, 14, true, "/images/products/kadenz-pro-75-wireless.webp"),
+                                                SeedProduct("kadenz-mini-60", "Takt Kadenz Mini 60%", "방향키와 기능 키 줄을 덜어 낸 60% 배열의 Kadenz입니다. 마우스를 넓게 쓰는 낮은 감도 사용자에게 맞습니다. 리니어 스위치와 핫스왑 기판, 분리형 USB-C 케이블을 썼습니다.", 119000, 30, true, "/images/products/kadenz-mini-60.webp"),
+                                                SeedProduct("kadenz-75-wireless-white", "Takt Kadenz 75% 무선 화이트", "Kadenz의 75% 무선 모델을 흰색으로 냈습니다. 공장 윤활한 리니어 스위치와 핫스왑 기판, 흰색 이중사출 PBT 키캡을 썼고 2.4GHz · 블루투스 · 유선으로 잇습니다. 오른쪽 위에 볼륨 다이얼이 있습니다.", 179000, 20, true, "/images/products/kadenz-75-wireless-white.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "로우프로파일 키보드",
                                         products =
                                             listOf(
-                                                SeedProduct("tenuto-tkl-wireless", "Takt Tenuto TKL 무선", "높이 18mm의 로우프로파일 라인 Tenuto입니다. 얕은 키 스트로크의 로우프로파일 리니어 스위치와 알루미늄 상판을 썼습니다. 2.4GHz · 블루투스로 잇고 백라이트를 끄면 한 번 충전으로 200시간을 씁니다.", 189000, 18, true, null),
-                                                SeedProduct("tenuto-75-wireless", "Takt Tenuto 75% 무선", "Tenuto의 75% 배열 모델입니다. 방향키와 기능 키 줄을 남기고 폭을 줄였습니다. 로우프로파일 리니어 스위치를 썼고 2.4GHz · 블루투스로 잇습니다. 무게는 480g입니다.", 169000, 21, true, null),
-                                                SeedProduct("tenuto-full-wireless", "Takt Tenuto 풀배열 무선", "숫자 키패드까지 갖춘 Tenuto입니다. 높이 18mm의 알루미늄 상판에 로우프로파일 리니어 스위치를 썼고 2.4GHz · 블루투스로 세 대까지 바꿔 가며 잇습니다.", 209000, 12, true, null),
+                                                SeedProduct("tenuto-tkl-wireless", "Takt Tenuto TKL 무선", "높이 18mm의 로우프로파일 라인 Tenuto입니다. 얕은 키 스트로크의 로우프로파일 리니어 스위치와 알루미늄 상판을 썼습니다. 2.4GHz · 블루투스로 잇고 백라이트를 끄면 한 번 충전으로 200시간을 씁니다.", 189000, 18, true, "/images/products/tenuto-tkl-wireless.webp"),
+                                                SeedProduct("tenuto-75-wireless", "Takt Tenuto 75% 무선", "Tenuto의 75% 배열 모델입니다. 방향키와 기능 키 줄을 남기고 폭을 줄였습니다. 로우프로파일 리니어 스위치를 썼고 2.4GHz · 블루투스로 잇습니다. 무게는 480g입니다.", 169000, 21, true, "/images/products/tenuto-75-wireless.webp"),
+                                                SeedProduct("tenuto-full-wireless", "Takt Tenuto 풀배열 무선", "숫자 키패드까지 갖춘 Tenuto입니다. 높이 18mm의 알루미늄 상판에 로우프로파일 리니어 스위치를 썼고 2.4GHz · 블루투스로 세 대까지 바꿔 가며 잇습니다.", 209000, 12, true, "/images/products/tenuto-full-wireless.webp"),
                                             ),
                                     ),
                                 ),
@@ -48,18 +48,18 @@ internal object SeedCatalog {
                                         name = "대칭형 마우스",
                                         products =
                                             listOf(
-                                                SeedProduct("akzent-wireless", "Takt Akzent 무선", "58g의 초경량 대칭형 마우스 Akzent입니다. 26,000DPI 광학 센서와 광 스위치를 썼고 2.4GHz 무선에서 폴링 레이트는 1,000Hz입니다. 한 번 충전으로 90시간을 씁니다.", 119000, 45, true, null),
-                                                SeedProduct("akzent-pro-8k", "Takt Akzent Pro 무선 8K", "Akzent의 대회용 모델입니다. 무게를 49g까지 줄이고 폴링 레이트 8,000Hz 동글을 함께 넣었습니다. 35,000DPI 센서와 광 스위치, PTFE 피트를 썼습니다.", 189000, 12, true, null),
-                                                SeedProduct("auftakt-wired", "Takt Auftakt 유선", "보급 라인 Auftakt의 유선 대칭형 마우스입니다. 12,000DPI 센서와 버튼 여섯 개, 부드러운 파라코드 케이블을 갖췄고 무게는 69g입니다.", 29000, 120, true, null),
+                                                SeedProduct("akzent-wireless", "Takt Akzent 무선", "58g의 초경량 대칭형 마우스 Akzent입니다. 26,000DPI 광학 센서와 광 스위치를 썼고 2.4GHz 무선에서 폴링 레이트는 1,000Hz입니다. 한 번 충전으로 90시간을 씁니다.", 119000, 45, true, "/images/products/akzent-wireless.webp"),
+                                                SeedProduct("akzent-pro-8k", "Takt Akzent Pro 무선 8K", "Akzent의 대회용 모델입니다. 무게를 49g까지 줄이고 폴링 레이트 8,000Hz 동글을 함께 넣었습니다. 35,000DPI 센서와 광 스위치, PTFE 피트를 썼습니다.", 189000, 12, true, "/images/products/akzent-pro-8k.webp"),
+                                                SeedProduct("auftakt-wired", "Takt Auftakt 유선", "보급 라인 Auftakt의 유선 대칭형 마우스입니다. 12,000DPI 센서와 버튼 여섯 개, 부드러운 파라코드 케이블을 갖췄고 무게는 69g입니다.", 29000, 120, true, "/images/products/auftakt-wired.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "인체공학 마우스",
                                         products =
                                             listOf(
-                                                SeedProduct("synkope-wireless", "Takt Synkope 무선", "오른손에 맞춘 인체공학 라인 Synkope입니다. 엄지 받침과 사이드 버튼 다섯 개, 틸트 휠이 있고 26,000DPI 센서를 썼습니다. 2.4GHz · 블루투스로 잇습니다.", 129000, 28, true, null),
-                                                SeedProduct("synkope-wired", "Takt Synkope 유선", "Synkope의 유선 모델입니다. 같은 오른손 인체공학 셸에 20,000DPI 센서와 파라코드 케이블을 달았습니다. 배터리가 없어 82g입니다.", 69000, 50, true, null),
-                                                SeedProduct("synkope-pro-wireless", "Takt Synkope Pro 무선", "Synkope의 고급 모델입니다. 같은 오른손 셸에서 무게를 63g까지 줄이고 35,000DPI 센서와 광 스위치를 넣었습니다. 폴링 레이트는 4,000Hz이고 한 번 충전으로 95시간을 씁니다.", 179000, 10, true, null),
+                                                SeedProduct("synkope-wireless", "Takt Synkope 무선", "오른손에 맞춘 인체공학 라인 Synkope입니다. 엄지 받침과 사이드 버튼 다섯 개, 틸트 휠이 있고 26,000DPI 센서를 썼습니다. 2.4GHz · 블루투스로 잇습니다.", 129000, 28, true, "/images/products/synkope-wireless.webp"),
+                                                SeedProduct("synkope-wired", "Takt Synkope 유선", "Synkope의 유선 모델입니다. 같은 오른손 인체공학 셸에 20,000DPI 센서와 파라코드 케이블을 달았습니다. 배터리가 없어 82g입니다.", 69000, 50, true, "/images/products/synkope-wired.webp"),
+                                                SeedProduct("synkope-pro-wireless", "Takt Synkope Pro 무선", "Synkope의 고급 모델입니다. 같은 오른손 셸에서 무게를 63g까지 줄이고 35,000DPI 센서와 광 스위치를 넣었습니다. 폴링 레이트는 4,000Hz이고 한 번 충전으로 95시간을 씁니다.", 179000, 10, true, "/images/products/synkope-pro-wireless.webp"),
                                             ),
                                     ),
                                 ),
@@ -72,18 +72,18 @@ internal object SeedCatalog {
                                         name = "천 패드",
                                         products =
                                             listOf(
-                                                SeedProduct("fermate-cloth-m", "Takt Fermate 천 패드 M", "마우스패드 라인 Fermate의 360×300mm 천 패드입니다. 미끄러짐과 멈춤의 균형을 잡은 표면에 두께 3mm, 가장자리는 박음질로 마감했습니다.", 19000, 150, true, null),
-                                                SeedProduct("fermate-cloth-xxl", "Takt Fermate 천 패드 XXL", "키보드까지 올리는 940×410mm 장패드입니다. M과 같은 표면이고 두께는 4mm, 바닥은 미끄럼 방지 고무입니다.", 39000, 90, true, null),
-                                                SeedProduct("fermate-cloth-l", "Takt Fermate 천 패드 L", "450×400mm의 천 패드입니다. M과 같은 표면이고 낮은 감도로 넓게 움직이는 사용자에게 맞습니다. 두께 3mm, 가장자리는 박음질로 마감했습니다.", 27000, 110, true, null),
+                                                SeedProduct("fermate-cloth-m", "Takt Fermate 천 패드 M", "마우스패드 라인 Fermate의 360×300mm 천 패드입니다. 미끄러짐과 멈춤의 균형을 잡은 표면에 두께 3mm, 가장자리는 박음질로 마감했습니다.", 19000, 150, true, "/images/products/fermate-cloth-m.webp"),
+                                                SeedProduct("fermate-cloth-xxl", "Takt Fermate 천 패드 XXL", "키보드까지 올리는 940×410mm 장패드입니다. M과 같은 표면이고 두께는 4mm, 바닥은 미끄럼 방지 고무입니다.", 39000, 90, true, "/images/products/fermate-cloth-xxl.webp"),
+                                                SeedProduct("fermate-cloth-l", "Takt Fermate 천 패드 L", "450×400mm의 천 패드입니다. M과 같은 표면이고 낮은 감도로 넓게 움직이는 사용자에게 맞습니다. 두께 3mm, 가장자리는 박음질로 마감했습니다.", 27000, 110, true, "/images/products/fermate-cloth-l.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "하드 · 유리 패드",
                                         products =
                                             listOf(
-                                                SeedProduct("fermate-glass", "Takt Fermate 글라스", "미세하게 식각한 강화유리 패드입니다. 490×420mm, 두께 3.5mm이고 표면이 닳지 않아 미끄러짐이 일정합니다. PTFE 피트와 함께 쓰는 것을 권합니다.", 99000, 8, true, null),
-                                                SeedProduct("fermate-hard", "Takt Fermate 하드 패드", "미세한 요철을 낸 폴리카보네이트 하드 패드입니다. 450×400mm, 두께 2mm이고 천 패드보다 빠르게 미끄러집니다. 물로 닦아 씁니다.", 35000, 36, true, null),
-                                                SeedProduct("fermate-glass-white", "Takt Fermate 글라스 화이트", "Fermate 글라스의 흰색 모델입니다. 490×420mm, 두께 3.5mm의 식각 강화유리이고 바닥 전체가 미끄럼 방지 실리콘입니다.", 105000, 5, true, null),
+                                                SeedProduct("fermate-glass", "Takt Fermate 글라스", "미세하게 식각한 강화유리 패드입니다. 490×420mm, 두께 3.5mm이고 표면이 닳지 않아 미끄러짐이 일정합니다. PTFE 피트와 함께 쓰는 것을 권합니다.", 99000, 8, true, "/images/products/fermate-glass.webp"),
+                                                SeedProduct("fermate-hard", "Takt Fermate 하드 패드", "미세한 요철을 낸 폴리카보네이트 하드 패드입니다. 450×400mm, 두께 2mm이고 천 패드보다 빠르게 미끄러집니다. 물로 닦아 씁니다.", 35000, 36, true, "/images/products/fermate-hard.webp"),
+                                                SeedProduct("fermate-glass-white", "Takt Fermate 글라스 화이트", "Fermate 글라스의 흰색 모델입니다. 490×420mm, 두께 3.5mm의 식각 강화유리이고 바닥 전체가 미끄럼 방지 실리콘입니다.", 105000, 5, true, "/images/products/fermate-glass-white.webp"),
                                             ),
                                     ),
                                 ),
@@ -96,18 +96,18 @@ internal object SeedCatalog {
                                         name = "게임패드",
                                         products =
                                             listOf(
-                                                SeedProduct("rondo-wireless", "Takt Rondo 무선", "PC와 모바일에 쓰는 무선 게임패드 Rondo입니다. 홀 효과 스틱이라 쏠림이 생기지 않고, 2.4GHz · 블루투스 · 유선으로 잇습니다. 한 번 충전으로 30시간을 씁니다.", 79000, 35, true, null),
-                                                SeedProduct("rondo-pro", "Takt Rondo Pro 무선", "Rondo의 고급 모델입니다. 홀 효과 스틱과 트리거, 뒷면 패들 네 개, 트리거 스톱을 갖췄고 충전 거치대가 들어 있습니다. 폴링 레이트는 1,000Hz입니다.", 179000, 0, true, null),
-                                                SeedProduct("rondo-wired", "Takt Rondo 유선", "Rondo의 유선 모델입니다. 같은 홀 효과 스틱을 쓰고 배터리가 없어 가볍습니다. 분리형 USB-C 케이블 3m가 들어 있고 폴링 레이트는 1,000Hz입니다.", 45000, 60, true, null),
+                                                SeedProduct("rondo-wireless", "Takt Rondo 무선", "PC와 모바일에 쓰는 무선 게임패드 Rondo입니다. 홀 효과 스틱이라 쏠림이 생기지 않고, 2.4GHz · 블루투스 · 유선으로 잇습니다. 한 번 충전으로 30시간을 씁니다.", 79000, 35, true, "/images/products/rondo-wireless.webp"),
+                                                SeedProduct("rondo-pro", "Takt Rondo Pro 무선", "Rondo의 고급 모델입니다. 홀 효과 스틱과 트리거, 뒷면 패들 네 개, 트리거 스톱을 갖췄고 충전 거치대가 들어 있습니다. 폴링 레이트는 1,000Hz입니다.", 179000, 0, true, "/images/products/rondo-pro.webp"),
+                                                SeedProduct("rondo-wired", "Takt Rondo 유선", "Rondo의 유선 모델입니다. 같은 홀 효과 스틱을 쓰고 배터리가 없어 가볍습니다. 분리형 USB-C 케이블 3m가 들어 있고 폴링 레이트는 1,000Hz입니다.", 45000, 60, true, "/images/products/rondo-wired.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "키패드 · 매크로 패드",
                                         products =
                                             listOf(
-                                                SeedProduct("kadenz-pad-12", "Takt Kadenz Pad 12키", "Kadenz와 같은 스위치를 쓴 12키 매크로 패드입니다. 다이얼 두 개와 핫스왑 기판을 갖췄고 키마다 매크로와 레이어를 정합니다.", 59000, 22, true, null),
-                                                SeedProduct("kadenz-pad-numpad", "Takt Kadenz Pad 넘버 17키", "텐키리스와 컴팩트 키보드 옆에 두는 17키 숫자 패드입니다. Kadenz와 같은 스위치와 핫스왑 기판을 썼고 USB-C로 잇습니다. 키보드의 왼쪽에 두고 쓸 수도 있습니다.", 49000, 30, true, null),
-                                                SeedProduct("kadenz-pad-left", "Takt Kadenz Pad 왼손 23키", "왼손만으로 조작하는 게이밍 키패드입니다. Kadenz와 같은 스위치의 23키에 엄지 스틱과 손목 받침을 붙였습니다. 키마다 매크로와 레이어를 정합니다.", 99000, 15, true, null),
+                                                SeedProduct("kadenz-pad-12", "Takt Kadenz Pad 12키", "Kadenz와 같은 스위치를 쓴 12키 매크로 패드입니다. 다이얼 두 개와 핫스왑 기판을 갖췄고 키마다 매크로와 레이어를 정합니다.", 59000, 22, true, "/images/products/kadenz-pad-12.webp"),
+                                                SeedProduct("kadenz-pad-numpad", "Takt Kadenz Pad 넘버 17키", "텐키리스와 컴팩트 키보드 옆에 두는 17키 숫자 패드입니다. Kadenz와 같은 스위치와 핫스왑 기판을 썼고 USB-C로 잇습니다. 키보드의 왼쪽에 두고 쓸 수도 있습니다.", 49000, 30, true, "/images/products/kadenz-pad-numpad.webp"),
+                                                SeedProduct("kadenz-pad-left", "Takt Kadenz Pad 왼손 23키", "왼손만으로 조작하는 게이밍 키패드입니다. Kadenz와 같은 스위치의 23키에 엄지 스틱과 손목 받침을 붙였습니다. 키마다 매크로와 레이어를 정합니다.", 99000, 15, true, "/images/products/kadenz-pad-left.webp"),
                                             ),
                                     ),
                                 ),
@@ -126,27 +126,27 @@ internal object SeedCatalog {
                                         name = "무선 헤드셋",
                                         products =
                                             listOf(
-                                                SeedProduct("resonanz-wireless", "Takt Resonanz 무선", "Takt의 주력 헤드셋 Resonanz입니다. 50mm 드라이버와 분리형 단일 지향성 마이크를 썼고 2.4GHz · 블루투스를 동시에 잇습니다. 무게 290g, 한 번 충전으로 70시간을 씁니다.", 189000, 26, true, null),
-                                                SeedProduct("resonanz-pro", "Takt Resonanz Pro 무선 ANC", "Resonanz의 고급 모델입니다. 능동 소음 차단과 주변 소리 듣기, 교체형 배터리 두 개와 충전 베이스를 갖췄습니다. 2.4GHz · 블루투스 · 3.5mm 유선으로 잇습니다.", 329000, 9, true, null),
-                                                SeedProduct("resonanz-wireless-white", "Takt Resonanz 무선 화이트", "Resonanz 무선을 흰색으로 냈습니다. 50mm 드라이버와 분리형 마이크, 2.4GHz · 블루투스 동시 연결은 같고 이어 쿠션은 회색 패브릭입니다.", 189000, 17, true, null),
+                                                SeedProduct("resonanz-wireless", "Takt Resonanz 무선", "Takt의 주력 헤드셋 Resonanz입니다. 50mm 드라이버와 분리형 단일 지향성 마이크를 썼고 2.4GHz · 블루투스를 동시에 잇습니다. 무게 290g, 한 번 충전으로 70시간을 씁니다.", 189000, 26, true, "/images/products/resonanz-wireless.webp"),
+                                                SeedProduct("resonanz-pro", "Takt Resonanz Pro 무선 ANC", "Resonanz의 고급 모델입니다. 능동 소음 차단과 주변 소리 듣기, 교체형 배터리 두 개와 충전 베이스를 갖췄습니다. 2.4GHz · 블루투스 · 3.5mm 유선으로 잇습니다.", 329000, 9, true, "/images/products/resonanz-pro.webp"),
+                                                SeedProduct("resonanz-wireless-white", "Takt Resonanz 무선 화이트", "Resonanz 무선을 흰색으로 냈습니다. 50mm 드라이버와 분리형 마이크, 2.4GHz · 블루투스 동시 연결은 같고 이어 쿠션은 회색 패브릭입니다.", 189000, 17, true, "/images/products/resonanz-wireless-white.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "유선 헤드셋",
                                         products =
                                             listOf(
-                                                SeedProduct("oktave-wired", "Takt Oktave 유선", "보급 라인 Oktave의 3.5mm 유선 헤드셋입니다. 40mm 드라이버와 접이식 마이크를 썼고 무게는 240g입니다. PC와 콘솔, 휴대 기기에 그대로 꽂아 씁니다.", 59000, 70, true, null),
-                                                SeedProduct("oktave-usb-71", "Takt Oktave USB 7.1", "USB 사운드 카드가 들어 있는 Oktave입니다. 가상 7.1 채널과 마이크 소음 억제를 지원하고 케이블의 리모컨으로 음량과 마이크를 조절합니다.", 79000, 44, true, null),
-                                                SeedProduct("oktave-wired-white", "Takt Oktave 유선 화이트", "Oktave 유선의 흰색 모델입니다. 40mm 드라이버와 접이식 마이크, 3.5mm 단자는 같습니다.", 59000, 52, true, null),
+                                                SeedProduct("oktave-wired", "Takt Oktave 유선", "보급 라인 Oktave의 3.5mm 유선 헤드셋입니다. 40mm 드라이버와 접이식 마이크를 썼고 무게는 240g입니다. PC와 콘솔, 휴대 기기에 그대로 꽂아 씁니다.", 59000, 70, true, "/images/products/oktave-wired.webp"),
+                                                SeedProduct("oktave-usb-71", "Takt Oktave USB 7.1", "USB 사운드 카드가 들어 있는 Oktave입니다. 가상 7.1 채널과 마이크 소음 억제를 지원하고 케이블의 리모컨으로 음량과 마이크를 조절합니다.", 79000, 44, true, "/images/products/oktave-usb-71.webp"),
+                                                SeedProduct("oktave-wired-white", "Takt Oktave 유선 화이트", "Oktave 유선의 흰색 모델입니다. 40mm 드라이버와 접이식 마이크, 3.5mm 단자는 같습니다.", 59000, 52, true, "/images/products/oktave-wired-white.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "게이밍 이어폰",
                                         products =
                                             listOf(
-                                                SeedProduct("motiv-wireless", "Takt Motiv 무선 이어폰", "지연이 낮은 2.4GHz USB-C 동글을 함께 넣은 무선 이어폰 Motiv입니다. 블루투스로도 잇고 능동 소음 차단을 지원합니다. 케이스를 포함해 30시간을 씁니다.", 139000, 32, true, null),
-                                                SeedProduct("motiv-wired-usbc", "Takt Motiv 유선 USB-C", "USB-C에 바로 꽂는 유선 이어폰입니다. 10mm 드라이버와 케이블의 마이크 · 리모컨을 갖췄고 지연이 없습니다. 휴대용 게임기와 휴대 기기에 맞습니다.", 39000, 75, true, null),
-                                                SeedProduct("motiv-pro-wireless", "Takt Motiv Pro 무선 이어폰", "Motiv의 고급 모델입니다. 드라이버를 둘로 나눠 넣었고 능동 소음 차단이 귀 모양에 맞춰 조절됩니다. 2.4GHz 동글과 블루투스를 동시에 잇고 케이스는 무선 충전을 지원합니다.", 199000, 11, true, null),
+                                                SeedProduct("motiv-wireless", "Takt Motiv 무선 이어폰", "지연이 낮은 2.4GHz USB-C 동글을 함께 넣은 무선 이어폰 Motiv입니다. 블루투스로도 잇고 능동 소음 차단을 지원합니다. 케이스를 포함해 30시간을 씁니다.", 139000, 32, true, "/images/products/motiv-wireless.webp"),
+                                                SeedProduct("motiv-wired-usbc", "Takt Motiv 유선 USB-C", "USB-C에 바로 꽂는 유선 이어폰입니다. 10mm 드라이버와 케이블의 마이크 · 리모컨을 갖췄고 지연이 없습니다. 휴대용 게임기와 휴대 기기에 맞습니다.", 39000, 75, true, "/images/products/motiv-wired-usbc.webp"),
+                                                SeedProduct("motiv-pro-wireless", "Takt Motiv Pro 무선 이어폰", "Motiv의 고급 모델입니다. 드라이버를 둘로 나눠 넣었고 능동 소음 차단이 귀 모양에 맞춰 조절됩니다. 2.4GHz 동글과 블루투스를 동시에 잇고 케이스는 무선 충전을 지원합니다.", 199000, 11, true, "/images/products/motiv-pro-wireless.webp"),
                                             ),
                                     ),
                                 ),
@@ -159,16 +159,16 @@ internal object SeedCatalog {
                                         name = "PC 스피커",
                                         products =
                                             listOf(
-                                                SeedProduct("akkord-2ch", "Takt Akkord 2.0", "책상 위에 두는 2채널 스피커 Akkord입니다. 3인치 풀레인지 드라이버와 뒷면 패시브 라디에이터를 썼고 USB-C · 블루투스 · 3.5mm로 잇습니다.", 119000, 20, true, null),
-                                                SeedProduct("akkord-mini", "Takt Akkord Mini 2.0", "한 손에 들어오는 작은 2채널 스피커입니다. 2인치 드라이버를 썼고 USB-C 케이블 하나로 전원과 소리를 잇습니다. 앞면 다이얼로 음량을 조절합니다.", 59000, 46, true, null),
+                                                SeedProduct("akkord-2ch", "Takt Akkord 2.0", "책상 위에 두는 2채널 스피커 Akkord입니다. 3인치 풀레인지 드라이버와 뒷면 패시브 라디에이터를 썼고 USB-C · 블루투스 · 3.5mm로 잇습니다.", 119000, 20, true, "/images/products/akkord-2ch.webp"),
+                                                SeedProduct("akkord-mini", "Takt Akkord Mini 2.0", "한 손에 들어오는 작은 2채널 스피커입니다. 2인치 드라이버를 썼고 USB-C 케이블 하나로 전원과 소리를 잇습니다. 앞면 다이얼로 음량을 조절합니다.", 59000, 46, true, "/images/products/akkord-mini.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "사운드바",
                                         products =
                                             listOf(
-                                                SeedProduct("akkord-bar", "Takt Akkord Bar", "모니터 아래에 놓는 길이 500mm의 사운드바입니다. 풀레인지 드라이버 두 개와 패시브 라디에이터 두 개를 썼고 USB-C 케이블 하나로 전원과 소리를 잇습니다.", 149000, 16, true, null),
-                                                SeedProduct("akkord-bar-pro", "Takt Akkord Bar Pro", "무선 서브우퍼가 딸린 Akkord Bar의 고급 모델입니다. 길이 600mm에 드라이버 네 개를 넣었고 USB-C · 블루투스 · 광 입력으로 잇습니다.", 249000, 6, true, null),
+                                                SeedProduct("akkord-bar", "Takt Akkord Bar", "모니터 아래에 놓는 길이 500mm의 사운드바입니다. 풀레인지 드라이버 두 개와 패시브 라디에이터 두 개를 썼고 USB-C 케이블 하나로 전원과 소리를 잇습니다.", 149000, 16, true, "/images/products/akkord-bar.webp"),
+                                                SeedProduct("akkord-bar-pro", "Takt Akkord Bar Pro", "무선 서브우퍼가 딸린 Akkord Bar의 고급 모델입니다. 길이 600mm에 드라이버 네 개를 넣었고 USB-C · 블루투스 · 광 입력으로 잇습니다.", 249000, 6, true, "/images/products/akkord-bar-pro.webp"),
                                             ),
                                     ),
                                 ),
@@ -181,16 +181,16 @@ internal object SeedCatalog {
                                         name = "USB 마이크",
                                         products =
                                             listOf(
-                                                SeedProduct("arie-usb", "Takt Arie USB", "방송과 음성 대화에 쓰는 USB 콘덴서 마이크 Arie입니다. 단일 지향성 캡슐에 24비트 96kHz로 녹음하고, 터치 음소거와 게인 다이얼, 헤드폰 모니터 단자가 있습니다.", 129000, 24, true, null),
-                                                SeedProduct("arie-mini", "Takt Arie Mini", "책상을 덜 차지하는 작은 Arie입니다. 단일 지향성 캡슐과 터치 음소거를 갖췄고 기울기를 조절하는 받침대가 달려 있습니다.", 59000, 48, true, null),
+                                                SeedProduct("arie-usb", "Takt Arie USB", "방송과 음성 대화에 쓰는 USB 콘덴서 마이크 Arie입니다. 단일 지향성 캡슐에 24비트 96kHz로 녹음하고, 터치 음소거와 게인 다이얼, 헤드폰 모니터 단자가 있습니다.", 129000, 24, true, "/images/products/arie-usb.webp"),
+                                                SeedProduct("arie-mini", "Takt Arie Mini", "책상을 덜 차지하는 작은 Arie입니다. 단일 지향성 캡슐과 터치 음소거를 갖췄고 기울기를 조절하는 받침대가 달려 있습니다.", 59000, 48, true, "/images/products/arie-mini.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "마이크 암 · 액세서리",
                                         products =
                                             listOf(
-                                                SeedProduct("arie-boom-arm", "Takt Arie 붐 암", "모니터 아래로 낮게 지나가는 로우프로파일 붐 암입니다. 책상에 클램프로 고정하고 케이블을 암 안쪽 홈에 숨깁니다. 1kg까지 버팁니다.", 69000, 19, true, null),
-                                                SeedProduct("arie-pop-filter", "Takt Arie 팝 필터", "Arie USB와 Arie Mini에 끼우는 이중 메시 팝 필터입니다. 파열음을 줄이고 도구 없이 끼웠다 뺍니다.", 15000, 88, true, null),
+                                                SeedProduct("arie-boom-arm", "Takt Arie 붐 암", "모니터 아래로 낮게 지나가는 로우프로파일 붐 암입니다. 책상에 클램프로 고정하고 케이블을 암 안쪽 홈에 숨깁니다. 1kg까지 버팁니다.", 69000, 19, true, "/images/products/arie-boom-arm.webp"),
+                                                SeedProduct("arie-pop-filter", "Takt Arie 팝 필터", "Arie USB와 Arie Mini에 끼우는 이중 메시 팝 필터입니다. 파열음을 줄이고 도구 없이 끼웠다 뺍니다.", 15000, 88, true, "/images/products/arie-pop-filter.webp"),
                                             ),
                                     ),
                                 ),
@@ -203,16 +203,16 @@ internal object SeedCatalog {
                                         name = "웹캠",
                                         products =
                                             listOf(
-                                                SeedProduct("blende-fhd", "Takt Blende FHD 60", "1080p 60프레임으로 찍는 웹캠 Blende입니다. 자동 초점과 물리 가림막, 소음 억제 마이크 두 개를 갖췄고 모니터 위나 삼각대에 답니다.", 89000, 38, true, null),
-                                                SeedProduct("blende-4k", "Takt Blende Pro 4K", "Blende의 고급 모델입니다. 1/1.8인치 센서로 4K 30프레임 · 1080p 60프레임을 찍고 어두운 방에서도 노이즈가 적습니다. HDR과 물리 가림막을 갖췄습니다.", 219000, 7, true, null),
+                                                SeedProduct("blende-fhd", "Takt Blende FHD 60", "1080p 60프레임으로 찍는 웹캠 Blende입니다. 자동 초점과 물리 가림막, 소음 억제 마이크 두 개를 갖췄고 모니터 위나 삼각대에 답니다.", 89000, 38, true, "/images/products/blende-fhd.webp"),
+                                                SeedProduct("blende-4k", "Takt Blende Pro 4K", "Blende의 고급 모델입니다. 1/1.8인치 센서로 4K 30프레임 · 1080p 60프레임을 찍고 어두운 방에서도 노이즈가 적습니다. HDR과 물리 가림막을 갖췄습니다.", 219000, 7, true, "/images/products/blende-4k.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "방송 조명",
                                         products =
                                             listOf(
-                                                SeedProduct("blende-ring-light", "Takt Blende 링 라이트", "웹캠을 가운데에 두고 쓰는 지름 25cm의 링 라이트입니다. 밝기 열 단계, 색온도 세 단계를 조절하고 USB로 전원을 받습니다. 책상 삼각대가 들어 있습니다.", 49000, 34, true, null),
-                                                SeedProduct("blende-key-light", "Takt Blende 키 라이트", "얼굴을 고르게 비추는 방송용 LED 패널입니다. 밝기는 1,400루멘까지, 색온도는 2,900K에서 7,000K까지 조절하고 책상 클램프 폴이 들어 있습니다.", 129000, 0, false, null),
+                                                SeedProduct("blende-ring-light", "Takt Blende 링 라이트", "웹캠을 가운데에 두고 쓰는 지름 25cm의 링 라이트입니다. 밝기 열 단계, 색온도 세 단계를 조절하고 USB로 전원을 받습니다. 책상 삼각대가 들어 있습니다.", 49000, 34, true, "/images/products/blende-ring-light.webp"),
+                                                SeedProduct("blende-key-light", "Takt Blende 키 라이트", "얼굴을 고르게 비추는 방송용 LED 패널입니다. 밝기는 1,400루멘까지, 색온도는 2,900K에서 7,000K까지 조절하고 책상 클램프 폴이 들어 있습니다.", 129000, 0, false, "/images/products/blende-key-light.webp"),
                                             ),
                                     ),
                                 ),
@@ -231,16 +231,16 @@ internal object SeedCatalog {
                                         name = "키캡 · 스위치",
                                         products =
                                             listOf(
-                                                SeedProduct("coda-keycap-pbt", "Takt Coda PBT 키캡 세트", "액세서리 라인 Coda의 이중사출 PBT 키캡 세트입니다. 134키 구성이라 60%부터 풀배열까지 맞고 백라이트가 글자로 비칩니다.", 39000, 60, true, null),
-                                                SeedProduct("coda-switch-linear-36", "Takt Coda 리니어 스위치 36개", "Kadenz에 들어가는 것과 같은 공장 윤활 리니어 스위치 36개입니다. 5핀이고 핫스왑 기판에 그대로 꽂습니다. 입력 압력은 45g입니다.", 24000, 85, true, null),
+                                                SeedProduct("coda-keycap-pbt", "Takt Coda PBT 키캡 세트", "액세서리 라인 Coda의 이중사출 PBT 키캡 세트입니다. 134키 구성이라 60%부터 풀배열까지 맞고 백라이트가 글자로 비칩니다.", 39000, 60, true, "/images/products/coda-keycap-pbt.webp"),
+                                                SeedProduct("coda-switch-linear-36", "Takt Coda 리니어 스위치 36개", "Kadenz에 들어가는 것과 같은 공장 윤활 리니어 스위치 36개입니다. 5핀이고 핫스왑 기판에 그대로 꽂습니다. 입력 압력은 45g입니다.", 24000, 85, true, "/images/products/coda-switch-linear-36.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "손목 받침",
                                         products =
                                             listOf(
-                                                SeedProduct("coda-wrist-rest-tkl", "Takt Coda 손목 받침 TKL", "텐키리스 키보드 폭에 맞춘 메모리폼 손목 받침입니다. 겉은 인조 가죽이고 바닥은 미끄럼 방지 고무입니다.", 29000, 55, true, null),
-                                                SeedProduct("coda-wrist-rest-full", "Takt Coda 손목 받침 풀배열", "풀배열 키보드 폭에 맞춘 메모리폼 손목 받침입니다. TKL 모델과 같은 소재이고 길이는 440mm입니다.", 33000, 38, true, null),
+                                                SeedProduct("coda-wrist-rest-tkl", "Takt Coda 손목 받침 TKL", "텐키리스 키보드 폭에 맞춘 메모리폼 손목 받침입니다. 겉은 인조 가죽이고 바닥은 미끄럼 방지 고무입니다.", 29000, 55, true, "/images/products/coda-wrist-rest-tkl.webp"),
+                                                SeedProduct("coda-wrist-rest-full", "Takt Coda 손목 받침 풀배열", "풀배열 키보드 폭에 맞춘 메모리폼 손목 받침입니다. TKL 모델과 같은 소재이고 길이는 440mm입니다.", 33000, 38, true, "/images/products/coda-wrist-rest-full.webp"),
                                             ),
                                     ),
                                 ),
@@ -253,7 +253,7 @@ internal object SeedCatalog {
                                         name = "마우스 번지 · 그립",
                                         products =
                                             listOf(
-                                                SeedProduct("coda-bungee", "Takt Coda 마우스 번지", "유선 마우스의 케이블을 들어 올려 끌림을 없애는 번지입니다. 무게추가 든 받침과 스프링 암으로 케이블을 잡습니다.", 25000, 40, true, null),
+                                                SeedProduct("coda-bungee", "Takt Coda 마우스 번지", "유선 마우스의 케이블을 들어 올려 끌림을 없애는 번지입니다. 무게추가 든 받침과 스프링 암으로 케이블을 잡습니다.", 25000, 40, true, "/images/products/coda-bungee.webp"),
                                                 SeedProduct("coda-grip-tape", "Takt Coda 그립 테이프", "Akzent와 Synkope의 모양에 맞춰 잘라 둔 미끄럼 방지 그립 테이프입니다. 두께 0.5mm이고 떼어도 자국이 남지 않습니다.", 9900, 200, true, null),
                                             ),
                                     ),
@@ -261,8 +261,8 @@ internal object SeedCatalog {
                                         name = "충전 독",
                                         products =
                                             listOf(
-                                                SeedProduct("coda-charge-dock", "Takt Coda 무선 충전 독", "Akzent와 Synkope 무선 모델을 올려 두면 충전되는 자석식 독입니다. 2.4GHz 동글을 독에 꽂아 수신 거리를 줄일 수 있습니다.", 49000, 27, true, null),
-                                                SeedProduct("coda-charge-stand-rondo", "Takt Coda 충전 스탠드 Rondo", "Rondo 무선 게임패드를 세워 두면 충전되는 스탠드입니다. 접점이 자석이라 올려 두기만 하면 붙습니다. Rondo Pro에는 같은 스탠드가 들어 있습니다.", 39000, 25, true, null),
+                                                SeedProduct("coda-charge-dock", "Takt Coda 무선 충전 독", "Akzent와 Synkope 무선 모델을 올려 두면 충전되는 자석식 독입니다. 2.4GHz 동글을 독에 꽂아 수신 거리를 줄일 수 있습니다.", 49000, 27, true, "/images/products/coda-charge-dock.webp"),
+                                                SeedProduct("coda-charge-stand-rondo", "Takt Coda 충전 스탠드 Rondo", "Rondo 무선 게임패드를 세워 두면 충전되는 스탠드입니다. 접점이 자석이라 올려 두기만 하면 붙습니다. Rondo Pro에는 같은 스탠드가 들어 있습니다.", 39000, 25, true, "/images/products/coda-charge-stand-rondo.webp"),
                                             ),
                                     ),
                                 ),
@@ -275,16 +275,16 @@ internal object SeedCatalog {
                                         name = "헤드셋 스탠드",
                                         products =
                                             listOf(
-                                                SeedProduct("coda-headset-stand", "Takt Coda 헤드셋 스탠드", "알루미늄 기둥에 무게추 받침을 단 헤드셋 스탠드입니다. 받침에 USB-A 단자 두 개가 있어 동글이나 충전 케이블을 꽂습니다.", 35000, 42, true, null),
-                                                SeedProduct("coda-headset-hanger", "Takt Coda 헤드셋 행어", "책상 상판에 클램프로 물리는 헤드셋 걸이입니다. 두께 40mm까지의 상판에 맞고 걸이가 돌아가 책상 아래로 넣어 둘 수 있습니다.", 15000, 90, true, null),
+                                                SeedProduct("coda-headset-stand", "Takt Coda 헤드셋 스탠드", "알루미늄 기둥에 무게추 받침을 단 헤드셋 스탠드입니다. 받침에 USB-A 단자 두 개가 있어 동글이나 충전 케이블을 꽂습니다.", 35000, 42, true, "/images/products/coda-headset-stand.webp"),
+                                                SeedProduct("coda-headset-hanger", "Takt Coda 헤드셋 행어", "책상 상판에 클램프로 물리는 헤드셋 걸이입니다. 두께 40mm까지의 상판에 맞고 걸이가 돌아가 책상 아래로 넣어 둘 수 있습니다.", 15000, 90, true, "/images/products/coda-headset-hanger.webp"),
                                             ),
                                     ),
                                     SeedCategory(
                                         name = "케이블",
                                         products =
                                             listOf(
-                                                SeedProduct("coda-cable-coiled", "Takt Coda 코일 케이블 USB-C", "키보드에 쓰는 코일형 USB-C 케이블입니다. 길이 1.5m이고 가운데 금속 커넥터를 돌려 분리합니다. 겉은 직조 슬리브입니다.", 29000, 65, true, null),
-                                                SeedProduct("coda-cable-paracord", "Takt Coda 파라코드 마우스 케이블", "유선 마우스의 케이블을 가볍게 바꾸는 파라코드 USB-C 케이블입니다. 길이 1.8m이고 Auftakt와 Synkope 유선에 맞습니다.", 19000, 70, true, null),
+                                                SeedProduct("coda-cable-coiled", "Takt Coda 코일 케이블 USB-C", "키보드에 쓰는 코일형 USB-C 케이블입니다. 길이 1.5m이고 가운데 금속 커넥터를 돌려 분리합니다. 겉은 직조 슬리브입니다.", 29000, 65, true, "/images/products/coda-cable-coiled.webp"),
+                                                SeedProduct("coda-cable-paracord", "Takt Coda 파라코드 마우스 케이블", "유선 마우스의 케이블을 가볍게 바꾸는 파라코드 USB-C 케이블입니다. 길이 1.8m이고 Auftakt와 Synkope 유선에 맞습니다.", 19000, 70, true, "/images/products/coda-cable-paracord.webp"),
                                             ),
                                     ),
                                 ),

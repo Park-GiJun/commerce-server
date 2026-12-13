@@ -63,6 +63,7 @@ internal object DemoDisplaySeed {
                         "coda-wrist-rest-tkl",
                         "coda-cable-coiled",
                     ),
+                banner = "kadenz-launch",
             ),
             SeedExhibition(
                 title = "마우스 주간",
@@ -82,6 +83,7 @@ internal object DemoDisplaySeed {
                         "fermate-glass",
                         "coda-bungee",
                     ),
+                banner = "mouse-week",
             ),
             SeedExhibition(
                 title = "방송 시작 세트",
@@ -101,6 +103,7 @@ internal object DemoDisplaySeed {
                         "arie-mini",
                         "oktave-usb-71",
                     ),
+                banner = "stream-setup",
             ),
             SeedExhibition(
                 title = "헤드셋 · 이어폰 모음전",

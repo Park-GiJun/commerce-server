@@ -1,15 +1,19 @@
 package com.gijun.commerce.catalog.application.handler
 
 import com.gijun.commerce.catalog.application.dto.condition.AdminProductListCondition
+import com.gijun.commerce.catalog.application.dto.condition.PublishedProductScanCondition
 import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
 import com.gijun.commerce.catalog.application.dto.query.ListAdminProductsQuery
+import com.gijun.commerce.catalog.application.dto.query.ListInternalProductsQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
 import com.gijun.commerce.catalog.application.dto.result.AdminProductPageResult
+import com.gijun.commerce.catalog.application.dto.result.InternalProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductResult
 import com.gijun.commerce.catalog.application.port.inbound.GetProductUseCase
 import com.gijun.commerce.catalog.application.port.inbound.ListAdminProductsUseCase
+import com.gijun.commerce.catalog.application.port.inbound.ListInternalProductsUseCase
 import com.gijun.commerce.catalog.application.port.inbound.SearchProductsUseCase
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
@@ -25,7 +29,8 @@ class ProductQueryHandler(
     private val categories: CategoryQueryPersistencePort,
 ) : SearchProductsUseCase,
     GetProductUseCase,
-    ListAdminProductsUseCase {
+    ListAdminProductsUseCase,
+    ListInternalProductsUseCase {
     override suspend fun searchProducts(query: SearchProductsQuery): ProductPageResult {
         val rows =
             transactions.query {
@@ -62,5 +67,13 @@ class ProductQueryHandler(
                 )
             }
         return AdminProductPageResult.of(rows, query.size)
+    }
+
+    override suspend fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult {
+        val rows =
+            transactions.read {
+                products.findPublishedInOrder(PublishedProductScanCondition(cursor = query.cursor, limit = query.size.value + 1))
+            }
+        return InternalProductPageResult.of(rows, query.size)
     }
 }

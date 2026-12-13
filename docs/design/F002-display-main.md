@@ -266,6 +266,25 @@ stateDiagram-v2
 | `GET /api/admin/display/exhibitions?status=&size=&cursor=` | `ExhibitionAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (§5.2 "관리자의 목록") |
 | `GET /api/admin/display/exhibitions/{exhibitionId}` | `ExhibitionAdminQueryWebAdapter` | 200 상태와 상관없이 기획전과 상품 전부 |
 
+**응답의 모양**
+
+본문의 틀(`data` · `error`)은 F001 §6 "응답 본문"과 같다. 아래는 `data` 안의 필드다.
+
+| 대상 | 필드 |
+|---|---|
+| 공개 조회의 행사 (`strip` · `banners[]`의 행) | `promotionId` · `title` · `imageUrl`(없으면 `null`) · `linkUrl`(없으면 `null`) · `startsAt` · `endsAt` |
+| 공개 조회의 기획전 (목록의 행 · 상세) | `exhibitionId` · `title` · `description` · `startsAt` · `endsAt` · `products[]`. 목록은 앞 4개, 상세는 전부다 |
+| 상품 행 (`products[]`) | `productId` · `name` · `price` · `imageUrl`(없으면 `null`) · `categoryId`(없으면 `null`). 사본의 값이다 (§5.5) |
+| 관리자의 행사 (목록의 행, 생성 · 공개 · 종료의 응답) | `promotionId` · `placement` · `title` · `imageUrl` · `linkUrl` · `startsAt` · `endsAt` · `displayOrder` · `status` · `visible` · `publishedAt`(없으면 `null`) · `endedAt`(없으면 `null`) |
+| 관리자의 기획전 (목록의 행, 상세, 생성 · 공개 · 종료의 응답) | `exhibitionId` · `title` · `description` · `startsAt` · `endsAt` · `displayOrder` · `status` · `visible` · `productCount` · `products[]` · `publishedAt`(없으면 `null`) · `endedAt`(없으면 `null`) |
+
+- 기간은 `startsAt` · `endsAt` 두 필드다. 시각은 모두 ISO-8601 UTC 문자열이다.
+- `promotionId` · `exhibitionId`는 서비스가 만든 UUID다 (§3). 순번이 아니므로 관리자 목록에서 만든 시각이 같은 행은 ID의 문자열 순서로 가른다 (§5.2 "관리자의 목록").
+- 관리자의 생성 · 공개 · 종료 응답은 관리자 목록의 행과 같은 모양이다. 위 표의 "201 `promotionId` · `DRAFT`" · "200 `PUBLISHED`"는 그 가운데 요지다.
+- 관리자의 기획전에서 `products[]`는 생성 응답과 상세에서만 채운다. 목록의 행과 공개 · 종료의 응답은 빈 배열이고 개수는 `productCount`로 준다.
+- 공개 조회의 기획전에서 사본이 없는 상품은 건너뛴다. 생성 때 사본을 확인하고 사본을 지우지 않으므로 생기지 않는 경우이고, 조회가 그 때문에 실패하지 않게 한다 (§5.2).
+- 관리자 목록의 커서는 목록마다 다르다. 행사 목록의 커서를 기획전 목록에 보내면(또는 그 반대) 풀 수 없는 커서이고 400 `INVALID_REQUEST`다.
+
 **서비스 내부 조회**
 
 `display`가 여는 내부 조회는 없다. `display`가 부르는 내부 조회가 하나 있고 `catalog`가 연다. gateway에 열지 않는다 (F001 §6 "서비스 내부 조회").

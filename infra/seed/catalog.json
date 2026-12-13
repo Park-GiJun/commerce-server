@@ -470,6 +470,15 @@
                   "stock": 52,
                   "published": true,
                   "imageUrl": "/images/products/oktave-wired-white.webp"
+                },
+                {
+                  "slug": "oktave-usb-71-white",
+                  "name": "Takt Oktave USB 7.1 화이트",
+                  "description": "Oktave USB 7.1의 흰색 모델입니다. USB 사운드 카드와 가상 7.1 채널, 마이크 소음 억제, 케이블의 리모컨은 같습니다.",
+                  "price": 79000,
+                  "stock": 31,
+                  "published": true,
+                  "imageUrl": "/images/products/oktave-usb-71-white.webp"
                 }
               ]
             },
@@ -502,6 +511,15 @@
                   "stock": 11,
                   "published": true,
                   "imageUrl": "/images/products/motiv-pro-wireless.webp"
+                },
+                {
+                  "slug": "motiv-wireless-white",
+                  "name": "Takt Motiv 무선 이어폰 화이트",
+                  "description": "Motiv 무선 이어폰의 흰색 모델입니다. 2.4GHz USB-C 동글과 블루투스, 능동 소음 차단, 케이스를 포함한 30시간 배터리는 같습니다.",
+                  "price": 139000,
+                  "stock": 23,
+                  "published": true,
+                  "imageUrl": "/images/products/motiv-wireless-white.webp"
                 }
               ]
             }
@@ -539,6 +557,15 @@
                   "stock": 14,
                   "published": true,
                   "imageUrl": "/images/products/akkord-2ch-white.webp"
+                },
+                {
+                  "slug": "akkord-21",
+                  "name": "Takt Akkord 2.1",
+                  "description": "Akkord 2.0에 5.25인치 서브우퍼를 더한 2.1채널 구성입니다. 서브우퍼는 책상 아래에 두고 음량과 저음은 오른쪽 스피커의 다이얼로 조절합니다. USB-C · 블루투스 · 3.5mm로 잇습니다.",
+                  "price": 189000,
+                  "stock": 11,
+                  "published": true,
+                  "imageUrl": "/images/products/akkord-21.webp"
                 }
               ]
             },
@@ -571,6 +598,15 @@
                   "stock": 28,
                   "published": true,
                   "imageUrl": "/images/products/akkord-bar-mini.webp"
+                },
+                {
+                  "slug": "akkord-bar-white",
+                  "name": "Takt Akkord Bar 화이트",
+                  "description": "Akkord Bar의 흰색 모델입니다. 길이 500mm, 풀레인지 드라이버 둘과 패시브 라디에이터 둘, USB-C 케이블 하나로 잇는 것은 같고 그릴은 회색 패브릭입니다.",
+                  "price": 149000,
+                  "stock": 13,
+                  "published": true,
+                  "imageUrl": "/images/products/akkord-bar-white.webp"
                 }
               ]
             }
@@ -608,6 +644,15 @@
                   "stock": 8,
                   "published": true,
                   "imageUrl": "/images/products/arie-pro.webp"
+                },
+                {
+                  "slug": "arie-usb-white",
+                  "name": "Takt Arie USB 화이트",
+                  "description": "Arie USB의 흰색 모델입니다. 단일 지향성 캡슐과 24비트 96kHz 녹음, 터치 음소거와 게인 다이얼, 헤드폰 모니터 단자는 같습니다.",
+                  "price": 129000,
+                  "stock": 16,
+                  "published": true,
+                  "imageUrl": "/images/products/arie-usb-white.webp"
                 }
               ]
             },
@@ -640,6 +685,15 @@
                   "stock": 36,
                   "published": true,
                   "imageUrl": "/images/products/arie-shock-mount.webp"
+                },
+                {
+                  "slug": "arie-desk-stand",
+                  "name": "Takt Arie 데스크 스탠드",
+                  "description": "무게추가 든 받침과 높이를 조절하는 기둥으로 된 마이크 스탠드입니다. 붐 암을 달기 어려운 책상에서 Arie를 입 높이까지 올립니다. 표준 나사를 씁니다.",
+                  "price": 29000,
+                  "stock": 44,
+                  "published": true,
+                  "imageUrl": "/images/products/arie-desk-stand.webp"
                 }
               ]
             }
@@ -677,6 +731,15 @@
                   "stock": 62,
                   "published": true,
                   "imageUrl": "/images/products/blende-mini.webp"
+                },
+                {
+                  "slug": "blende-fhd-white",
+                  "name": "Takt Blende FHD 60 화이트",
+                  "description": "Blende FHD 60의 흰색 모델입니다. 1080p 60프레임, 자동 초점, 물리 가림막, 마이크 두 개는 같습니다.",
+                  "price": 89000,
+                  "stock": 27,
+                  "published": true,
+                  "imageUrl": "/images/products/blende-fhd-white.webp"
                 }
               ]
             },
@@ -709,6 +772,15 @@
                   "stock": 40,
                   "published": true,
                   "imageUrl": "/images/products/blende-light-bar.webp"
+                },
+                {
+                  "slug": "blende-light-strip",
+                  "name": "Takt Blende 라이트 스트립 2m",
+                  "description": "모니터나 책상 뒤에 붙이는 길이 2m의 LED 스트립입니다. 색과 밝기를 리모컨으로 고르고 USB로 전원을 받습니다. 가위로 잘라 길이를 맞춥니다.",
+                  "price": 35000,
+                  "stock": 66,
+                  "published": true,
+                  "imageUrl": "/images/products/blende-light-strip.webp"
                 }
               ]
             }
@@ -751,6 +823,15 @@
                   "stock": 72,
                   "published": true,
                   "imageUrl": "/images/products/coda-switch-tactile-36.webp"
+                },
+                {
+                  "slug": "coda-keycap-pbt-white",
+                  "name": "Takt Coda PBT 키캡 세트 화이트",
+                  "description": "Coda PBT 키캡 세트의 흰색 구성입니다. 134키 이중사출이고 60%부터 풀배열까지 맞습니다. 글자는 회색입니다.",
+                  "price": 39000,
+                  "stock": 35,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-keycap-pbt-white.webp"
                 }
               ]
             },
@@ -783,6 +864,15 @@
                   "stock": 95,
                   "published": true,
                   "imageUrl": "/images/products/coda-wrist-rest-mouse.webp"
+                },
+                {
+                  "slug": "coda-wrist-rest-75",
+                  "name": "Takt Coda 손목 받침 75%",
+                  "description": "75%와 60% 키보드 폭에 맞춘 메모리폼 손목 받침입니다. 길이 320mm이고 소재는 TKL 모델과 같습니다.",
+                  "price": 27000,
+                  "stock": 41,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-wrist-rest-75.webp"
                 }
               ]
             }
@@ -820,6 +910,15 @@
                   "stock": 130,
                   "published": true,
                   "imageUrl": "/images/products/coda-ptfe-feet.webp"
+                },
+                {
+                  "slug": "coda-bungee-white",
+                  "name": "Takt Coda 마우스 번지 화이트",
+                  "description": "마우스 번지의 흰색 모델입니다. 무게추 받침과 스프링 암은 같습니다.",
+                  "price": 25000,
+                  "stock": 22,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-bungee-white.webp"
                 }
               ]
             },
@@ -852,6 +951,15 @@
                   "stock": 18,
                   "published": true,
                   "imageUrl": "/images/products/coda-charge-dock-duo.webp"
+                },
+                {
+                  "slug": "coda-charge-dock-white",
+                  "name": "Takt Coda 무선 충전 독 화이트",
+                  "description": "무선 충전 독의 흰색 모델입니다. 자석 접점과 동글을 꽂는 USB 단자는 같습니다.",
+                  "price": 49000,
+                  "stock": 19,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-charge-dock-white.webp"
                 }
               ]
             }
@@ -889,6 +997,15 @@
                   "stock": 24,
                   "published": true,
                   "imageUrl": "/images/products/coda-headset-stand-white.webp"
+                },
+                {
+                  "slug": "coda-headset-stand-dual",
+                  "name": "Takt Coda 듀얼 헤드셋 스탠드",
+                  "description": "헤드셋 두 개를 양쪽에 거는 스탠드입니다. 알루미늄 기둥 위에 걸이가 좌우로 나 있고 받침에 USB-A 단자 두 개가 있습니다.",
+                  "price": 45000,
+                  "stock": 17,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-headset-stand-dual.webp"
                 }
               ]
             },
@@ -921,6 +1038,15 @@
                   "stock": 48,
                   "published": true,
                   "imageUrl": "/images/products/coda-cable-coiled-white.webp"
+                },
+                {
+                  "slug": "coda-cable-usbc-2m",
+                  "name": "Takt Coda USB-C 케이블 2m",
+                  "description": "충전과 데이터에 함께 쓰는 길이 2m의 직조 USB-C 케이블입니다. 60W까지 충전하고 Takt의 무선 제품 전부에 맞습니다.",
+                  "price": 15000,
+                  "stock": 140,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-cable-usbc-2m.webp"
                 }
               ]
             }

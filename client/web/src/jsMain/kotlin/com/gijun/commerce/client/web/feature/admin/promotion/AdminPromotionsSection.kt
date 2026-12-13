@@ -34,8 +34,8 @@ import org.jetbrains.compose.web.dom.Div
 
 @Composable
 fun AdminPromotionsSection() {
-    if (!Backend.DEMO_MODE) {
-        DisplayUnconnected(DisplayText.UNCONNECTED_ADMIN_BODY, toProducts = false)
+    if (!Backend.DISPLAY_ADMIN) {
+        DisplayUnconnected(DisplayText.UNCONNECTED_ADMIN_BODY, toProducts = false, title = DisplayText.UNCONNECTED_ADMIN_TITLE)
         return
     }
     DemoAdminPromotionsSection()

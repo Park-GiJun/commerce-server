@@ -32,6 +32,7 @@ kotlin {
 }
 
 val seedFile = rootDir.resolve("../infra/seed/catalog.json")
+val displaySeedFile = rootDir.resolve("../infra/seed/display.json")
 val seedSource = layout.projectDirectory.file("src/commonMain/kotlin/com/gijun/commerce/client/demo/SeedCatalog.kt")
 
 fun kotlinString(value: Any?): String =
@@ -106,5 +107,7 @@ tasks.register("generateSeed") {
 
 tasks.named<Test>("jvmTest") {
     inputs.file(seedFile)
+    inputs.file(displaySeedFile)
     systemProperty("commerce.seed.file", seedFile.absolutePath)
+    systemProperty("commerce.display.seed.file", displaySeedFile.absolutePath)
 }

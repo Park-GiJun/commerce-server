@@ -7,7 +7,9 @@ import com.gijun.commerce.client.core.api.SupportApi
 import com.gijun.commerce.client.core.api.UnconnectedDisplayApi
 import com.gijun.commerce.client.core.gateway.BackendMode
 import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
+import com.gijun.commerce.client.core.gateway.GatewayDisplayApi
 import com.gijun.commerce.client.core.gateway.MixedCommerceApi
+import com.gijun.commerce.client.core.gateway.MixedDisplayApi
 import com.gijun.commerce.client.demo.DemoCommerceApi
 import com.gijun.commerce.client.demo.DemoSupportApi
 import com.gijun.commerce.client.web.platform.BrowserClock
@@ -36,7 +38,14 @@ object Backend {
             BackendMode.MIXED -> MixedCommerceApi(GatewayCommerceApi(FetchTransport), demo)
         }
 
-    val display: DisplayApi = if (DEMO_MODE) demo else UnconnectedDisplayApi
+    val DISPLAY_ADMIN: Boolean = mode == BackendMode.DEMO
+
+    val display: DisplayApi =
+        when (mode) {
+            BackendMode.DEMO -> demo
+            BackendMode.GATEWAY -> UnconnectedDisplayApi
+            BackendMode.MIXED -> MixedDisplayApi(GatewayDisplayApi(FetchTransport), demo)
+        }
 
     val support: SupportApi = DemoSupportApi
 

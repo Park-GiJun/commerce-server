@@ -34,6 +34,7 @@ internal object DemoDisplaySeed {
     private const val BANNER_PATH = "/images/banners/"
     private const val BANNER_EXTENSION = ".webp"
     private const val STARTED_DAYS_AGO = 1
+    const val STRIP_STARTS_IN_DAYS = -STARTED_DAYS_AGO
     private const val WEEKLY_FIRST_HOURS_AGO = 3
     private const val WEEKLY_STEP_HOURS = 25
     private const val WEEKLY_SPREAD_HOURS = 7

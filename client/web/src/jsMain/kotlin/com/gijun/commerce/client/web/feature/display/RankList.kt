@@ -12,8 +12,11 @@ import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 @Composable
-fun RealtimeList(ranked: List<RankedProduct>) {
-    Ol({ classes("rank-list") }) {
+fun RankList(
+    ranked: List<RankedProduct>,
+    vararg classNames: String,
+) {
+    Ol({ classes("rank-list", *classNames) }) {
         ranked.forEach { row ->
             Li {
                 AppLink(Route.productUrl(row.product.productId), "rank-row") {

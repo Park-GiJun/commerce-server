@@ -13,15 +13,15 @@
         -v app_password="$DB_PASSWORD" -f infra/init-databases.sql
    ```
 
-2. 마이그레이션 (일곱 database에 **`commerce_app`으로**, 아직 적용하지 않은 `V*.sql`만 번호 순으로):
+2. 마이그레이션 (여덟 database에 **`commerce_app`으로**, 아직 적용하지 않은 `V*.sql`만 번호 순으로):
 
    ```
-   bash infra/db/migrate.sh --env-file <env 파일> --network <망> migrate            # 일곱 database 모두
+   bash infra/db/migrate.sh --env-file <env 파일> --network <망> migrate            # 여덟 database 모두
    bash infra/db/migrate.sh --env-file <env 파일> --network <망> migrate order      # 하나만
    bash infra/db/migrate.sh --env-file <env 파일> --network <망> info               # 이력 · 대기 중
    ```
 
-   주소와 자격증명은 앱과 같은 env(`DB_USERNAME` · `DB_PASSWORD` · `USER_DB` … `SHIPPING_DB`, `host:port/database`)에서 읽는다. `--network`는 그 host에 닿는 docker 망이다. admin으로 적용하면 표 소유자가 admin이 되어 앱이 `permission denied`로 실패하므로 `DB_USERNAME`은 `commerce_app`이어야 한다.
+   주소와 자격증명은 앱과 같은 env(`DB_USERNAME` · `DB_PASSWORD` · `USER_DB` … `DISPLAY_DB`, `host:port/database`)에서 읽는다. `--network`는 그 host에 닿는 docker 망이다. admin으로 적용하면 표 소유자가 admin이 되어 앱이 `permission denied`로 실패하므로 `DB_USERNAME`은 `commerce_app`이어야 한다.
 
 ## 홈서버 (공유 `infra-postgres`)
 
@@ -65,3 +65,4 @@ checkout은 `~/deploy-src/commerce-server`(git clone)다. 거기서 한다.
 | `commerce_order` | order-service | `order/V*.sql` |
 | `commerce_payment` | payment-service | `payment/V*.sql` |
 | `commerce_shipping` | shipping-service | `shipping/V*.sql` |
+| `commerce_display` | display-service | `display/V*.sql` |

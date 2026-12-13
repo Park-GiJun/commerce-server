@@ -2,12 +2,12 @@
 # infra/db/<svc>/V*.sql 을 database 마다 Flyway 컨테이너로 적용한다 (ADR-0007). 서비스는 스키마를 올리지 않는다.
 #
 # 앱 롤(DB_USERNAME, commerce_app)로 적용한다. admin 으로 적용하면 표 소유자가 admin 이 되어 앱이 permission denied 로 실패한다.
-# 주소는 앱과 같은 env(USER_DB · CATALOG_DB · INVENTORY_DB · CART_DB · ORDER_DB · PAYMENT_DB · SHIPPING_DB, host:port/database)에서 읽는다.
+# 주소는 앱과 같은 env(USER_DB · CATALOG_DB · INVENTORY_DB · CART_DB · ORDER_DB · PAYMENT_DB · SHIPPING_DB · DISPLAY_DB, host:port/database)에서 읽는다.
 # Flyway 컨테이너가 DB 에 닿도록 --network 로 DB 가 있는 docker 망을 준다.
 #
 # 사용:
 #   bash infra/db/migrate.sh [--env-file F] [--network N] [--host H:P] <명령> [인자]
-#     migrate [svc…]          아직 적용하지 않은 V*.sql 을 번호 순으로 적용한다 (svc 를 빼면 일곱 database 모두)
+#     migrate [svc…]          아직 적용하지 않은 V*.sql 을 번호 순으로 적용한다 (svc 를 빼면 여덟 database 모두)
 #     info [svc…]             적용 이력과 대기 중인 마이그레이션
 #     validate [svc…]         적용한 파일이 바뀌지 않았는지 확인한다
 #     baseline <svc> <버전>   손으로 이미 적용한 database 에 한 번만. <버전>까지 적용된 것으로 기록한다 (infra/db/README.md)
@@ -18,7 +18,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FLYWAY_IMAGE="${FLYWAY_IMAGE:-flyway/flyway:11.20.3-alpine}"
-SERVICES=(user catalog inventory cart order payment shipping)
+SERVICES=(user catalog inventory cart order payment shipping display)
 
 die() { echo "migrate: $*" >&2; exit 1; }
 

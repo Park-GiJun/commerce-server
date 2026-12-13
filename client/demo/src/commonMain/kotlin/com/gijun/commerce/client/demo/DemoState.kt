@@ -14,7 +14,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class DemoState(
-    val version: Int = VERSION,
     val categorySeq: Long = 0,
     val productSeq: Long = 0,
     val uuidSeq: Long = 0,

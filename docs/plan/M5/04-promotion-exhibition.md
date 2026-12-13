@@ -16,11 +16,11 @@
 
 ## F002에 없어서 정한 것
 
-아래는 F002 §6 "응답의 모양"에 옮겨 적었다. 관리자 응답의 `createdAt`만 옮기지 않았다 ([M5 "알려진 남은 일"](../M5-display.md)).
+아래는 F002 §6 "응답의 모양"에 옮겨 적었다. 이 단계에서 관리자 응답에 실었던 `createdAt`은 감사 값이라 응답에서 뺐다 (ADR-0016, F002 §6).
 
 - **응답의 기간은 `startsAt` · `endsAt` 두 필드다.** 시각은 ISO-8601 UTC 문자열이다.
 - **공개 조회의 상품 행은 `productId` · `name` · `price` · `imageUrl` · `categoryId`다.** 사본의 값이다 (F002 §5.5).
-- **관리자의 생성 · 공개 · 종료 응답은 관리자 목록의 행과 같은 모양이다.** `promotionId`(`exhibitionId`) · `status`에 더해 `visible` · 기간 · `displayOrder` · `createdAt` · `publishedAt` · `endedAt`을 준다. 기획전은 `productCount`를 주고, 상품 배열은 생성 응답과 관리자 상세에서만 채운다.
+- **관리자의 생성 · 공개 · 종료 응답은 관리자 목록의 행과 같은 모양이다.** `promotionId`(`exhibitionId`) · `status`에 더해 `visible` · 기간 · `displayOrder` · `publishedAt` · `endedAt`을 준다. 기획전은 `productCount`를 주고, 상품 배열은 생성 응답과 관리자 상세에서만 채운다.
 - **관리자 목록의 커서는 목록마다 다르다.** 행사 목록의 커서를 기획전 목록에 넣으면 400 `INVALID_REQUEST`다.
 - **ID는 어댑터가 만든 UUID다.** 순번이 아니므로 관리자 목록의 동률은 ID의 문자열 순서로 가른다.
 - **목록의 기획전에서 사본이 없는 상품은 건너뛴다.** 생성 때 사본을 확인하고 사본을 지우지 않으므로 생기지 않는 경우이고, 조회가 그 때문에 실패하지 않게 한다.

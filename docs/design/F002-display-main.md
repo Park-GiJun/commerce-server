@@ -280,6 +280,7 @@ stateDiagram-v2
 
 - 기간은 `startsAt` · `endsAt` 두 필드다. 시각은 모두 ISO-8601 UTC 문자열이다.
 - `promotionId` · `exhibitionId`는 서비스가 만든 UUID다 (§3). 순번이 아니므로 관리자 목록에서 만든 시각이 같은 행은 ID의 문자열 순서로 가른다 (§5.2 "관리자의 목록").
+- 관리자의 응답도 감사 값(`created_at` · `created_by` · `updated_at` · `updated_by`)을 싣지 않는다 (F001 §5 "감사 컬럼", [ADR-0016](../adr/0016-audit-columns-on-human-edited-tables.md)). 관리자 목록의 순서를 정하는 만든 시각(`created_at`)은 커서 안에만 들어 있다 (§5.2 "관리자의 목록", F001 §6의 관리자 상품 목록과 같다). 상태 시각 `publishedAt` · `endedAt`은 감사 값이 아니라 싣는다.
 - 관리자의 생성 · 공개 · 종료 응답은 관리자 목록의 행과 같은 모양이다. 위 표의 "201 `promotionId` · `DRAFT`" · "200 `PUBLISHED`"는 그 가운데 요지다.
 - 관리자의 기획전에서 `products[]`는 생성 응답과 상세에서만 채운다. 목록의 행과 공개 · 종료의 응답은 빈 배열이고 개수는 `productCount`로 준다.
 - 공개 조회의 기획전에서 사본이 없는 상품은 건너뛴다. 생성 때 사본을 확인하고 사본을 지우지 않으므로 생기지 않는 경우이고, 조회가 그 때문에 실패하지 않게 한다 (§5.2).

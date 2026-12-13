@@ -38,6 +38,7 @@
 | 11 | [M4/11-shared-api-contract.md](M4/11-shared-api-contract.md) | 공개 API 계약을 `libs/api`의 소스 한 벌로 옮긴다(ADR-0015): 골격 → 이름(경로 · 에러코드 · 와이어 enum) → 값 타입 → DTO → 문서. 서버의 `libs` · `catalog`와 `client/contract` · `core`를 함께 고친다 | 06의 조회(단계 1~4). 06의 남은 단계(5~8)는 이 단계의 3 뒤에 DTO를 `libs/api`에 만들며 간다 |
 | 12 | [M4/12-takt-lineup.md](M4/12-takt-lineup.md) | 가게 컨셉을 게이밍 주변기기 브랜드 Takt로: 라인업과 분류 나무, 상품 묶음, 메인 전시 · 문구 · 그림 | 08 · 09 · 10 |
 | 13 | [M4/13-main-layout.md](M4/13-main-layout.md) | 메인 화면의 배치: 기획전을 제목 탭으로 하나만 펴 보이고, 인기상품을 상단 분류 줄의 순위 띠로 옮긴다 | 08 · 12 |
+| 14 | [M4/14-support-pages.md](M4/14-support-pages.md) | 고객 지원 화면: 공지사항(목록 · 상세) · 자주 묻는 질문(분류 · 찾기 · 펼침) · 고객센터, 꼬리말의 링크. 포트 `SupportApi`와 고정 시드. 백엔드는 없다 | 04 · 12 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 

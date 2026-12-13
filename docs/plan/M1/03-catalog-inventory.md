@@ -20,7 +20,7 @@
     - `toModel` / `assign`, 이미 만든 명령 넷(분류 생성 · 이름 변경 · 비활성화, 상품 등록)의 커맨드 · 핸들러 · 테스트
     - 이미 비활성인 분류의 비활성화는 감사 컬럼을 바꾸지 않는다
   - [x] 상품 공개 `POST /api/admin/products/{productId}/publish` (`PublishProductUseCase` · `ProductMessagePort`), `product.published` outbox. `published_at`과 `updated_at`은 같은 시각이고 `updated_by`는 행위자다. 페이로드에는 감사 값을 싣지 않는다
-- [ ] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`
+- [x] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`
 - [ ] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
 - [ ] 9. inventory: 재고 행 만들기(`product.published` 소비), 입고, 재고 조회
 - [ ] 10. gateway: `/api/admin/categories/**` 라우트, 관리자 목록의 `GET` 확인 ([M1 계획](../M1-core-loop.md) "03의 gateway · 경로 할 일")
@@ -72,3 +72,18 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
 - 오류: 없는 상품은 404 `PRODUCT_NOT_FOUND`, 비활성 분류는 422 `CATEGORY_INACTIVE`. 틀린 `productId` · `X-User-Id`는 400 `INVALID_REQUEST`.
 - **F001에 없어서 정했고 F001에 반영한 것** (§6의 공개 행 · §8.1 · §5.2): 이미 공개된 상품의 공개는 200 `PUBLISHED`를 그대로 돌려주고 아무것도 바꾸지 않는다 (공개 시각 · 감사 컬럼 · outbox 모두). 분류를 다시 보지 않으므로 공개 뒤 분류가 비활성이 된 상품도 200이다. 근거는 §5.2의 "아무것도 바꾸지 않는 명령은 감사 컬럼도 바꾸지 않는다", 분류 비활성화의 "이미 비활성이면 그대로 200", §8.1의 "공개된 뒤의 비활성화는 상품에 영향이 없다", `eventId`가 상품마다 하나(`product-published:<productId>`)라는 점이다. 409로 거절하려면 새 오류 코드가 필요해 고르지 않았다. 사용자가 이 동작을 그대로 받아들였다.
 - 확인: `./gradlew :services:catalog-service:spotlessApply :services:catalog-service:test` 통과(212개, 전에는 191개). `libs/**`는 고치지 않아 `:libs:contracts:test` · `:libs:shared:test`는 돌리지 않았고, `:platform:api-gateway:test` · 다른 서비스 · 콘솔도 돌리지 않았다. 띄워서 Kafka까지 나가는지는 보지 않았다 (relay는 `libs/shared`의 테스트가 본다).
+
+### 7. catalog 관리자 조회 (2026-12-13)
+
+- `GET /api/admin/categories` → `CategoryAdminQueryWebAdapter` → `GetAdminCategoryTreeUseCase`(`CategoryQueryHandler`). `GET /api/admin/products?status=&size=&cursor=` → `ProductAdminQueryWebAdapter` → `ListAdminProductsUseCase`(`ProductQueryHandler`). 둘 다 `query { }`로 읽고 `X-User-Id`를 받지 않는다.
+- 분류 나무는 공개 나무와 같은 칸에 `status`(`ACTIVE` · `INACTIVE`)가 더해진다. 형제 순서는 공개 나무와 같다 (`created_at` 오름차순, 동률이면 `category_id` 오름차순). 결과는 `AdminCategoryNodeResult`, 포트는 `CategoryQueryPersistencePort.findAll()`이다.
+- 상품 목록은 `created_at` 내림차순 · 동률이면 `product_id` 내림차순의 keyset이다. 커서는 `AdminProductCursor(createdAt, productId)`이고 `AdminProductCursorCodec`이 `CREATED|<등록 시각>|<상품 ID>`를 base64url로 싣는다. `size + 1`행을 읽어 한 행이 남으면 `nextCursor`를 준다. 조건은 `AdminProductListCondition(status, cursor, limit)`, 포트는 `ProductQueryPersistencePort.findAll(condition)`이다. `size`(1~50, 기본 20)는 공개 목록의 `PageSize`를 그대로 쓴다.
+- 틀린 `status`(모르는 값 · 소문자 · 빈 값) · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다. 공개 목록의 커서는 머리말이 달라 풀 수 없는 커서다.
+- `infra/db/catalog/V8__product_admin_list_index.sql`: `idx_product_created_latest` = `product (created_at DESC, product_id DESC)`. 부분 인덱스가 아니다. **운영 DB에는 아직 적용하지 않았다** (V7까지 적용돼 있다).
+- **F001에 없어서 정한 것** (F001에는 아직 반영하지 않았다):
+  - 관리자 상품 목록의 행은 공개 목록의 행(`productId` · `categoryId` · `name` · `price` · `imageUrl` · `publishedAt`)에 `status`를 더한 것이다. `publishedAt`은 `DRAFT`이면 `null`이다. 설명은 싣지 않는다 (공개 목록과 같다). 정렬 값인 `created_at`은 감사 값이라 싣지 않았다 (ADR-0016).
+  - 관리자 분류 나무의 분류에는 `status`만 더했다. 비활성 시각 · 감사 값은 싣지 않는다.
+  - 커서는 `status`를 담지 않는다. 다른 `status`로 받은 커서를 보내도 400이 아니고, 그 자리 뒤의 행을 새 `status`로 걸러 준다. 순서가 `status`와 무관해 커서의 뜻이 달라지지 않기 때문이다 (공개 목록의 `sort`는 순서를 바꾸므로 커서에 담는다).
+  - 받지 않는 쿼리(`categoryId` · `q` · `sort`)가 와도 오류가 아니고 무시한다.
+- gateway는 고치지 않았다 (단계 10). 읽어 본 결과: `config-repo/api-gateway.yml`의 catalog 라우트가 `/api/admin/products/**`를 넘기므로 `GET /api/admin/products`는 지금도 catalog로 간다. `/api/admin/categories/**`는 어느 라우트에도 없어 `GET /api/admin/categories`는 gateway에서 404다 (같은 경로의 명령 셋도 마찬가지). `SecurityConfig`는 `/api/admin/**`에 `SCOPE_ADMIN`을 요구하므로 인증 쪽은 더할 것이 없다.
+- 확인: `./gradlew spotlessApply` 뒤 `./gradlew :services:catalog-service:test` 통과(235개, 전에는 212개). 쿼리 · 순서 · 페이지는 진짜 PostgreSQL에서 봤다 (`CatalogAdminQueryHandlerTest`: 비활성 분류와 상태, `DRAFT` 포함, `status` 거르기, 등록 시각 · 상품 번호 순서, 여러 `size`로 끝까지 읽어 겹침 · 빠짐 없음, 페이지 사이의 공개 · 등록). `libs/**`는 고치지 않아 `:libs:*:test`는 돌리지 않았고, `:platform:api-gateway:test` · 다른 서비스 · 콘솔도 돌리지 않았다. 띄워서 gateway를 거치는 호출과 인덱스를 실제로 타는지(`EXPLAIN`)는 보지 않았다.

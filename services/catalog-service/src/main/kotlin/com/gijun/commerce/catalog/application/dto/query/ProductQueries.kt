@@ -1,6 +1,8 @@
 package com.gijun.commerce.catalog.application.dto.query
 
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
+import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
+import com.gijun.commerce.catalog.domain.product.vo.AdminProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
@@ -22,3 +24,9 @@ data class SearchProductsQuery(
         require(cursor == null || cursor.sort == sort) { "커서의 정렬이 요청의 정렬과 다르다" }
     }
 }
+
+data class ListAdminProductsQuery(
+    val status: ProductStatus? = null,
+    val size: PageSize = PageSize.DEFAULT,
+    val cursor: AdminProductCursor? = null,
+)

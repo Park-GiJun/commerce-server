@@ -1,10 +1,15 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product.dto
 
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
+import com.gijun.commerce.catalog.application.dto.query.ListAdminProductsQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
+import com.gijun.commerce.catalog.application.dto.result.AdminProductPageResult
+import com.gijun.commerce.catalog.application.dto.result.AdminProductResult
 import com.gijun.commerce.catalog.application.dto.result.ProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductResult
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
+import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
+import com.gijun.commerce.catalog.domain.product.service.AdminProductCursorCodec
 import com.gijun.commerce.catalog.domain.product.service.ProductCursorCodec
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
@@ -91,6 +96,55 @@ data class ProductDetailResponse(
                 price = result.price.value,
                 imageUrl = result.imageUrl?.value,
                 publishedAt = result.publishedAt,
+            )
+    }
+}
+
+data class AdminProductListRequest(
+    val status: String?,
+    val size: String?,
+    val cursor: String?,
+) {
+    fun toQuery(): ListAdminProductsQuery =
+        ListAdminProductsQuery(
+            status = requestValue("status") { status?.let(ProductStatus::valueOf) },
+            size = requestValue("size") { size?.let { PageSize(it.toInt()) } ?: PageSize.DEFAULT },
+            cursor = requestValue("cursor") { cursor?.let(AdminProductCursorCodec::decode) },
+        )
+}
+
+data class AdminProductSummaryResponse(
+    val productId: String,
+    val categoryId: String,
+    val name: String,
+    val price: Long,
+    val imageUrl: String?,
+    val status: String,
+    val publishedAt: Instant?,
+) {
+    companion object {
+        fun from(result: AdminProductResult): AdminProductSummaryResponse =
+            AdminProductSummaryResponse(
+                productId = result.productId.value,
+                categoryId = result.categoryId.value,
+                name = result.name.value,
+                price = result.price.value,
+                imageUrl = result.imageUrl?.value,
+                status = result.status.name,
+                publishedAt = result.publishedAt,
+            )
+    }
+}
+
+data class AdminProductPageResponse(
+    val items: List<AdminProductSummaryResponse>,
+    val nextCursor: String?,
+) {
+    companion object {
+        fun from(result: AdminProductPageResult): AdminProductPageResponse =
+            AdminProductPageResponse(
+                items = result.items.map(AdminProductSummaryResponse::from),
+                nextCursor = result.nextCursor?.let(AdminProductCursorCodec::encode),
             )
     }
 }

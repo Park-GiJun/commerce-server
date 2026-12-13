@@ -18,6 +18,7 @@ object ProductFixtures {
         publishedAt: Instant? = PUBLISHED_AT,
         imageUrl: String? = null,
         description: String = "설명 $productId",
+        createdAt: Instant = CREATED_AT,
     ) {
         transactions.write {
             ProductTable.insert {
@@ -29,9 +30,9 @@ object ProductFixtures {
                 it[ProductTable.price] = price
                 it[ProductTable.imageUrl] = imageUrl
                 it[status] = if (publishedAt == null) ProductStatus.DRAFT else ProductStatus.PUBLISHED
-                it[createdAt] = CREATED_AT
+                it[ProductTable.createdAt] = createdAt
                 it[createdBy] = CategoryFixtures.CREATED_BY
-                it[updatedAt] = publishedAt ?: CREATED_AT
+                it[updatedAt] = publishedAt ?: createdAt
                 it[updatedBy] = CategoryFixtures.CREATED_BY
                 it[ProductTable.publishedAt] = publishedAt
             }

@@ -1,11 +1,15 @@
 package com.gijun.commerce.catalog.application.handler
 
+import com.gijun.commerce.catalog.application.dto.condition.AdminProductListCondition
 import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
+import com.gijun.commerce.catalog.application.dto.query.ListAdminProductsQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
+import com.gijun.commerce.catalog.application.dto.result.AdminProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductResult
 import com.gijun.commerce.catalog.application.port.inbound.GetProductUseCase
+import com.gijun.commerce.catalog.application.port.inbound.ListAdminProductsUseCase
 import com.gijun.commerce.catalog.application.port.inbound.SearchProductsUseCase
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
@@ -20,7 +24,8 @@ class ProductQueryHandler(
     private val products: ProductQueryPersistencePort,
     private val categories: CategoryQueryPersistencePort,
 ) : SearchProductsUseCase,
-    GetProductUseCase {
+    GetProductUseCase,
+    ListAdminProductsUseCase {
     override suspend fun searchProducts(query: SearchProductsQuery): ProductPageResult {
         val rows =
             transactions.query {
@@ -43,5 +48,19 @@ class ProductQueryHandler(
             transactions.query { products.findPublishedById(query.productId) }
                 ?: throw ProductNotFoundException(query.productId.value)
         return ProductResult.from(product)
+    }
+
+    override suspend fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult {
+        val rows =
+            transactions.query {
+                products.findAll(
+                    AdminProductListCondition(
+                        status = query.status,
+                        cursor = query.cursor,
+                        limit = query.size.value + 1,
+                    ),
+                )
+            }
+        return AdminProductPageResult.of(rows, query.size)
     }
 }

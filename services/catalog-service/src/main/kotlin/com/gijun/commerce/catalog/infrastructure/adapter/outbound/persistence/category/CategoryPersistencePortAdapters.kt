@@ -27,6 +27,13 @@ import org.springframework.stereotype.Component
 
 @Component
 class CategoryQueryPersistenceAdapter : CategoryQueryPersistencePort {
+    override suspend fun findAll(): List<CategoryModel> =
+        CategoryTable
+            .selectAll()
+            .orderBy(CategoryTable.createdAt to SortOrder.ASC, CategoryTable.categoryId to SortOrder.ASC)
+            .map(CategoryTable::toModel)
+            .toList()
+
     override suspend fun findAllActive(): List<CategoryModel> =
         CategoryTable
             .selectAll()

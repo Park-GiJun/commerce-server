@@ -163,9 +163,9 @@ class SalesRankingTest : FunSpec() {
             promotions.banners.map { it.title } shouldBe bannered.map { it.title }
             promotions.banners.all { it.imageUrl != null && it.linkUrl != null } shouldBe true
             val exhibitions = shop.exhibitions()
-            exhibitions.map { it.title } shouldBe listOf("Kadenz 출시 기념전", "마우스 주간", "방송 시작 세트")
+            exhibitions.map { it.title } shouldBe listOf("Kadenz 출시 기념전", "마우스 주간", "방송 시작 세트", "화이트 에디션")
             exhibitions.all { it.products.size == DisplayRules.EXHIBITION_PREVIEW_PRODUCTS } shouldBe true
-            shop.exhibition(exhibitions.first().exhibitionId).products.size shouldBe 8
+            shop.exhibition(exhibitions.first().exhibitionId).products.size shouldBe 12
             shop.popularRanking().size shouldBe DisplayRules.RANKING_SIZE_DEFAULT
             shop.popularRanking().first().product.name shouldBe "Takt Kadenz TKL 리니어"
             (shop.realtimeRanking().size >= 5) shouldBe true

@@ -17,7 +17,7 @@
 - [ ] 1c. catalog의 V 파일을 Flyway 경로로 적용해 확인한다. 그 전에는 테스트(embedded-postgres)로만 확인했다
   - [x] 홈서버: `infra/db/migrate.sh migrate`로 `commerce_catalog`에 V8까지 적용돼 있다
   - [ ] 로컬: `./dev migrate`
-- [ ] 2. user: `app_user` (감사 컬럼 포함, 단계 9). 할 일은 [02](02-user.md) 단계 1에 풀어 적었다
+- [x] 2. user: `app_user` (감사 컬럼 포함, 단계 9). `V2__app_user.sql` · `UserTable` · `UserTableTest`가 PR #70으로 들어왔다. Flyway 경로로 적용하는 일(로컬 · 홈서버)은 [02](02-user.md) 단계 1에 남아 있다
 - [ ] 3. inventory: `stock_item` · `reservation` · `reservation_line` · `stock_event` (`version` 컬럼은 없다, F001 §5)
 - [ ] 4. cart: `cart_line`(`added_at` · `updated_at`, 감사 컬럼 `created_by` · `updated_by` 포함, 단계 9) · `product_copy`
 - [ ] 5. order: `orders` · `order_line` · `order_event` · `product_copy` (`version` 컬럼은 없다, F001 §5). `order_event.event_type`의 값 목록과 `detail`의 내용을 정해 F001 §5.5에 적는다
@@ -35,7 +35,7 @@
     - 행이 있는 환경(로컬 dev 시드, 홈서버)에서도 돌아야 한다: nullable로 더하고 → `updated_at = created_at`, `created_by = updated_by =` nil UUID로 채우고 → NOT NULL과 CHECK `updated_at >= created_at`을 건다
     - `CategoryTable` · `ProductTable`에 세 컬럼, `CategoryTableTest` · `ProductTableTest`에 왕복과 CHECK 거절. `CategoryFixtures` 등 테스트 시드가 값을 채운다
     - `infra/seed/dev/generate.mjs`가 감사 컬럼을 채워 `catalog.sql`을 다시 만든다 (`updated_at`은 등록 시각, 공개된 상품은 공개 시각. `_by`는 nil UUID)
-  - [ ] user: `app_user`(단계 2). 처음 만드는 V 파일에 넣는다
+  - [x] user: `app_user`(단계 2). 처음 만드는 V 파일(`V2__app_user.sql`)에 넣었다
   - [ ] cart: `cart_line`(단계 4). 처음 만드는 V 파일에 넣는다. `created_at`을 따로 두지 않고 `added_at`을 쓴다
   - inventory · order · payment · shipping의 표(단계 3 · 5 · 6 · 7)에는 두지 않는다
 

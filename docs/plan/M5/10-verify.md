@@ -1,6 +1,6 @@
 # M5-10. 콘솔 잇기 · 처음 데이터 · 배포 등록 · 확인
 
-> 근거: [F002 §6](../../design/F002-display-main.md) · [00 결정 6~8](00-decisions.md) · [ADR-0009](../../adr/0009-homeserver-deploy.md). 선행: [04](04-promotion-exhibition.md) · [06](06-product-copy.md).
+> 근거: [F002 §6](../../design/F002-display-main.md) · [00 결정 6~8](00-decisions.md) · [ADR-0009](../../adr/0009-homeserver-deploy-registry-images.md). 선행: [04](04-promotion-exhibition.md) · [06](06-product-copy.md).
 > 끝나면: 운영 콘솔의 메인이 이벤트(띠 · 배너)와 기획전을 gateway 경유로 `display-service`의 DB에서 읽는다.
 
 순서는 앞부분(1~3) → 07 · 08 · 09 → 나머지(4~)다 ([00](00-decisions.md)).

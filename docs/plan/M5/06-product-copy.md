@@ -24,6 +24,7 @@
 ## 확인하지 못한 것
 
 - 서비스를 띄워 보지 않았다. `@KafkaListener` · 로드밸런스 필터 · `commerce.display.*` 바인딩은 Config Server · Eureka · Kafka · DB가 있어야 뜬다. 로컬 `./dev up` 뒤 `display-service`를 띄워 확인한다: `catalog`에서 상품을 공개하면 `product_copy`에 행이 생기고, `product_copy_backfill.completed_at`이 찬다.
+- 그 뒤 홈서버에서 떴다: 설정 바인딩 · 컨슈머 그룹 배정 · 로드밸런스 조회가 돌았고 사본 채우기가 끝났다 ([10](10-verify.md) "홈서버 적용"). 로컬에서 띄우는 것과, 리스너가 실제 레코드를 받아 사본을 고치는 것은 아직 보지 못했다.
 
 ## 확인 기준
 

@@ -1,6 +1,6 @@
 # M4-06. gateway에 붙이기: `CommerceApi`의 HTTP 구현
 
-> 근거: [F001 §6](../../design/F001-core-commerce-loop.md) · [ADR-0011](../../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../../adr/0006-api-version-by-header.md) · [ADR-0004](../../adr/0004-jwt-at-gateway.md). 선행: 04 · 05, M1의 해당 API.
+> 근거: [F001 §6](../../design/F001-core-commerce-loop.md) · [ADR-0011](../../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../../adr/0006-api-version-by-header.md) · [ADR-0004](../../adr/0004-jwt-es256-gateway-verification.md). 선행: 04 · 05, M1의 해당 API.
 > 끝나면: 같은 화면이 gateway를 거쳐 한 바퀴 돈다. 화면 코드는 고치지 않는다.
 
 ## 단계
@@ -44,4 +44,5 @@ cd client
 | 상품 그림 | 그림 파일이 콘솔에 있으면 보이고 없으면 자리 표시다. 시드의 `imageUrl`은 `/images/products/<slug>.webp`다 |
 
 - 목록 행에는 `description`이 없다 (F001 §6). 화면 모델의 `Product.description`은 목록에서 빈 글자이고 상세에서만 채워진다.
+- `mixed` 모드(운영 콘솔의 기본)에서는 위의 조회 셋에 더해 이벤트 · 기획전의 공개 조회가 gateway로 간다 ([M4-07](07-deploy.md) · [M5-10](../M5/10-verify.md)). 나머지는 더미다.
 - 개발 서버는 `/api`를 gateway로 넘긴다. 브라우저는 같은 출처로 부르므로 gateway에 CORS 설정이 필요 없다.

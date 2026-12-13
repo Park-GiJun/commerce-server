@@ -1,6 +1,6 @@
 # M4. 콘솔: 더미 백엔드로 화면을 먼저 만들고 gateway에 붙인다
 
-> 상태: 진행 중 (00 · 01 · 02 · 03 · 04 · 05 · 08 · 09) · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
+> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
 
 ## 목표
 
@@ -18,7 +18,7 @@
 - [ ] 화면이 F001 §6의 오류를 사람이 읽는 문구로 보여 준다 (`core`의 `ErrorText`). 화면 코드에 경로 · 에러코드 · enum 이름을 문자열로 쓰지 않는다.
 - [ ] 768px 이하에서 모든 화면을 쓸 수 있고, 키보드만으로 주문 한 바퀴를 돈다.
 - [ ] `CommerceApi`의 HTTP 구현으로 바꿔 gateway 경유로 같은 한 바퀴가 돈다. 화면 코드는 고치지 않는다.
-- [ ] 콘솔이 홈서버에 떠 있다.
+- [x] 콘솔이 홈서버에 떠 있다 (`https://sub.gijun.net`, [M4-07](M4/07-deploy.md) 기록).
 
 ## 단계
 
@@ -57,7 +57,7 @@
 ## 먼저 정할 설계 (코드보다 문서)
 
 - **단계 06 전에**: 응답 본문의 모양. F001 §6은 응답의 요지만 적었다. `core`의 화면 모델은 그때까지 클라이언트의 가정이다 (ADR-0011 결과). 토큰을 싣는 요청 헤더도 `contract`에 아직 없다. 모양을 두는 곳(`libs/api`의 공유 DTO)과 서버 · 콘솔이 그것을 맞추는 방법은 [ADR-0015](../adr/0015-shared-api-contract-source.md)가 정했고, 옮기는 일은 단계 11이다.
-- **단계 07 전에**: 콘솔의 배포 구조. 콘솔 컨테이너를 따로 둘지, 공개 주소 `sub.gijun.net`을 콘솔이 받고 `/api/`만 gateway로 넘길지를 정해 ADR-0009를 고치거나 새 ADR로 적는다.
+- **단계 07 전에** 정할 것(콘솔의 배포 구조)은 정했다: 콘솔 컨테이너를 따로 두고, 공개 주소 `sub.gijun.net`을 콘솔이 받아 `/api/**`는 gateway로 `/images/**`는 이미지 저장소로 넘긴다 ([ADR-0009](../adr/0009-homeserver-deploy-registry-images.md), [M4-07](M4/07-deploy.md)).
 
 ## M4에서 하지 않는 것
 

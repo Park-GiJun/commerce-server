@@ -9,7 +9,7 @@
 - [x] 2. 값의 종류: `DisplayStatus`(`domain/display/enums`) · `PromotionPlacement` · `BucketGranularity` · `BackfillSource`. `VARCHAR` + `enumerationByName`
 - [x] 3. Exposed 표: `PromotionTable` · `ExhibitionTable` · `ExhibitionProductTable` · `ProductCopyTable` · `ProductCopyBackfillTable` · `SalesBucketTable` · `MemberPurchaseTable`
 - [x] 4. 왕복 테스트: `PromotionTableTest` · `ExhibitionTableTest` · `ProductCopyTableTest` · `SalesBucketTableTest`. 제약 이름으로 본다
-- [ ] 5. 표의 `toModel` · `assign`은 모델이 생기는 단계에서 더한다: 행사 · 기획전 · 상품 사본은 04에서 더했다. 채우기 기록 06, 판매 07
+- [ ] 5. 표의 `toModel` · `assign`은 모델이 생기는 단계에서 더한다: 행사 · 기획전 · 상품 사본은 04에서, 채우기 기록은 06에서 더했다. 판매 07
 
 ## F002에 없어서 정한 것
 

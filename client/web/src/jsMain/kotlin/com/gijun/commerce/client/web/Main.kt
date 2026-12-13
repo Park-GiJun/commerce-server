@@ -16,6 +16,10 @@ import com.gijun.commerce.client.web.feature.display.ExhibitionPage
 import com.gijun.commerce.client.web.feature.display.MainPage
 import com.gijun.commerce.client.web.feature.order.OrderDetailPage
 import com.gijun.commerce.client.web.feature.order.OrdersPage
+import com.gijun.commerce.client.web.feature.support.FaqPage
+import com.gijun.commerce.client.web.feature.support.NoticePage
+import com.gijun.commerce.client.web.feature.support.NoticesPage
+import com.gijun.commerce.client.web.feature.support.SupportPage
 import com.gijun.commerce.client.web.shell.Shell
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
@@ -64,6 +68,10 @@ private fun Page(route: Route) {
         Route.Orders -> OrdersPage()
         is Route.Order -> OrderDetailPage(route.orderId)
         Route.Login -> LoginPage()
+        Route.Notices -> NoticesPage()
+        is Route.Notice -> NoticePage(route.noticeId)
+        Route.Faq -> FaqPage()
+        Route.Support -> SupportPage()
         is Route.Admin -> AdminPage(route.section)
         is Route.NotFound -> {
             PageHeader("없는 화면", route.path)

@@ -22,11 +22,9 @@ import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.IconButton
 import kotlinx.browser.document
 import org.jetbrains.compose.web.dom.Div
-import org.jetbrains.compose.web.dom.Footer
 import org.jetbrains.compose.web.dom.Header
 import org.jetbrains.compose.web.dom.Main
 import org.jetbrains.compose.web.dom.Nav
-import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLElement
@@ -148,11 +146,7 @@ fun Shell(
         }) {
             Div({ classes("page") }) { content() }
         }
-        Footer({ classes("shell-foot") }) {
-            P({ classes("shell-note") }) {
-                Text(ShopText.FOOT_NOTE)
-            }
-        }
+        ShellFoot(route)
     }
 }
 

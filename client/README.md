@@ -28,8 +28,8 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText`), `CommerceApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
-| `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`). 아래 "더미 백엔드" |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`), 고객 지원의 더미 `DemoSupportApi`와 글(`DemoSupportSeed`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`feature`), 셸(`shell`), 디자인 시스템 부품(`ui`), 공통 상태의 껍데기(`app`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원. 아래 "구조" |
 
 공통 모듈이 jvm으로도 컴파일되므로 `kotlinx.browser` · `kotlin.js.*` · `java.*`를 `contract` · `core` · `demo`에 쓰면 빌드가 깨진다.
@@ -54,8 +54,12 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/admin/promotions` | 관리자 · 이벤트 | 관리자 | 알림 띠 · 배너의 표(`?status=`). 초안으로 만들기, 공개, 종료(초안은 버리기). 고치는 기능은 없다 |
 | `/admin/exhibitions` | 관리자 · 기획전 | 관리자 | 기획전의 표(`?status=`)와 상품 보기. 상품을 골라 순서를 정해 초안으로 만들기, 공개, 종료 |
 | `/login` | 로그인 (더미) | - | 이메일 형식만 본다. `admin@example.com`이면 관리자다 |
+| `/support` | 고객센터 | 없어도 됨 | 바로 가기(주문 내역 · 배송 조회, 자주 묻는 질문, 공지사항), 가장 많이 묻는 질문 5개, 최근 공지 4개, 문의 안내(가상의 운영 시간 · 연락처). 문의를 쓰는 기능은 없다 |
+| `/notices` | 공지사항 | 없어도 됨 | 분류 꼬리표 · 제목 · 날짜의 목록. 중요 공지가 먼저, 그다음 최근 것부터 |
+| `/notices/{noticeId}` | 공지 상세 | 없어도 됨 | 제목 · 분류 · 날짜 · 본문. 없는 번호면 안내가 나온다 |
+| `/faq` | 자주 묻는 질문 | 없어도 됨 | 분류 칩(`?category=`)과 찾기(`?q=`, 질문 · 답에서 낱말이 모두 든 것), 펼치는 질문 목록 |
 
-목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면으로 갔다가 보던 주소로 돌아온다. 주문 내역 · 관리자의 상품 · 배송 주소의 `?status=`가 상태 필터다.
+목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면으로 갔다가 보던 주소로 돌아온다. 고객센터 · 공지사항 · 자주 묻는 질문은 꼬리말의 링크로 들어간다. 주문 내역 · 관리자의 상품 · 배송 주소의 `?status=`가 상태 필터다.
 
 주문 상세는 `PENDING`이면 재고 예약 결과가 올 때까지, 시한이 지난 결제 대기면 만료될 때까지 다시 조회한다. 카드 번호는 입력 칸에만 있고 응답을 받으면 지운다.
 
@@ -72,9 +76,24 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - 공개 상품의 `imageUrl`은 `web`의 `/images/products/<slug>.webp`를 가리키고, 한 상품(Takt Coda 그립 테이프)은 이미지가 없다. 재고 0인 상품(Takt Rondo Pro 무선)은 주문이 거절되고, 카드 끝자리 `0000` · `9999`는 결제가 거절된다.
 - 규칙 테스트는 가게 데이터가 아니라 테스트 전용 작은 카탈로그(`FixtureCatalog`)에서 돈다. 가게 데이터를 고쳐도 규칙 테스트가 깨지지 않는다. 가게 데이터는 `SeedCatalogTest`가 따로 본다.
 - **전시(F002)**: `DemoCommerceApi`는 전시 포트 `DisplayApi`(F002 §6의 공개 · 관리자 API)도 구현한다. 이벤트(문서 · 코드의 "행사" `promotion`) · 기획전은 `DRAFT → PUBLISHED → ENDED`로만 바뀌고, 공개 상태이면서 기간 안일 때만 보인다. 결제가 승인되면 그 주문의 줄이 분 · 시 버킷과 회원의 구매 이력에 들어가고, 실시간랭킹(분 버킷 60개) · 인기상품(시 버킷 168개) · 맞춤상품이 거기서 나온다. 전시 시드(`DemoDisplaySeed`)는 기획전 일곱(노출 중 넷 · 시작 전 둘 · 초안 하나) · 배너 넷 · 띠 둘 · 지난 7일의 판매다. 배너 그림은 `web`의 `images/banners/<이름>.webp`(1280×448)다. 시드의 내용이나 저장본의 모양을 바꾸면 `DemoState.VERSION`을 올려 브라우저의 옛 저장본을 버린다. 버전은 `DemoStore`가 저장본의 `version` 칸에 항상 적고, 읽을 때 그 칸이 지금 값과 같을 때만 받는다(칸이 없는 저장본도 버린다). 규칙과 테스트의 짝은 [M4-08](../docs/plan/M4/08-main-display.md)이다. gateway 모드에서는 전시가 아직 연결되지 않아 메인 · 기획전 상세 · 관리자의 이벤트 · 기획전이 안내를 놓고, 메인의 안내에서 전체 상품(`/products`)과 분류로 간다.
+- **고객 지원(공지사항 · 자주 묻는 질문)**: 포트는 `SupportApi`(`notices` · `notice` · `faqs`)이고 구현은 `DemoSupportApi` 하나다. 글은 고정 시드 `DemoSupportSeed`(공지 7 · 질문 24)이고 `DemoState`에 넣지 않아 저장본의 `version`과 무관하다. 이 영역을 가진 백엔드가 없어 **모드와 무관하게**(`demo` · `mixed` · `gateway`) 같은 글을 보여 준다. 글에 나오는 배송비 · 무료 배송 기준 · 결제 시한 · 유예 · 모의 결제의 카드 끝자리 · 장바구니 한도는 `CommerceRules`의 값으로 적는다. 글은 가게가 실제로 하는 것(F001 §2)과 맞아야 하고, 판매 규칙이 바뀌면 함께 고친다. 실제로 있는 것처럼 보이는 전화번호 · 주소 · 링크는 적지 않는다 (`SupportSeedTest`). 기록은 [M4-13](../docs/plan/M4/13-support-pages.md)이다.
 - **관리자 호출은 `ADMIN`만 받는다.** 아니면 403이다. 관리자의 상품 · 배송 목록은 생성 내림차순이고 `status` · `size` · `cursor`를 받는다.
 - **상품 이미지 올리기(ADR-0013)**: `uploadProductImage`는 형식(JPEG · PNG · WebP, 앞 바이트로 판정)과 크기(2MiB까지)를 보고 `/images/uploads/<UUID>.<확장자>`를 돌려준다. 그림은 `localStorage`의 `commerce-demo-upload:<주소>`에 두고, `web`의 `Backend.imageSrc`가 object URL로 바꿔 보여 준다. 규칙과 가정은 [M4-10](../docs/plan/M4/10-product-image-upload.md)이다.
 - 저장본을 지우려면 `localStorage`의 `commerce-demo-state`를 지운다. 코드에서는 `Backend.resetDemo()`.
+
+## 콘솔만의 용어
+
+F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 옮기게 되면 설계 문서의 용어집에 먼저 올린다.
+
+| 용어 | 코드 | 뜻 |
+|---|---|---|
+| 고객 지원 | `support` | 공지사항 · 자주 묻는 질문 · 고객센터를 묶어 부르는 말. 포트 `SupportApi`, 영역 `feature/support` |
+| 공지사항 · 공지 | `notice` | 가게가 올리는 소식 한 건. 번호(`noticeId`, `N` + 숫자 네 자리 이상) · 분류 · 제목 · 본문 문단 · 올린 시각 · 중요 여부 |
+| 공지 분류 | `NoticeCategory` | 안내(`SERVICE`) · 주문 · 결제(`ORDER`) · 배송(`SHIPPING`) · 상품(`PRODUCT`) |
+| 중요 공지 | `pinned` | 목록의 맨 위에 고정하는 공지 |
+| 자주 묻는 질문 | `faq` | 질문 하나와 답. 번호(`faqId`) · 분류 · 질문 · 답의 문단. 시드에 적힌 순서가 많이 묻는 순서다 |
+| 질문 분류 | `FaqCategory` | 주문 · 결제(`ORDER_PAYMENT`) · 배송(`SHIPPING`) · 취소 · 반품(`CANCEL_RETURN`) · 회원(`MEMBER`) · 제품 · 보증(`PRODUCT_WARRANTY`) |
+| 고객센터 | `Route.Support` | 자주 묻는 질문 · 공지 · 문의 안내를 모은 화면. 문의를 받는 창구가 아니다 |
 
 ## 구조
 
@@ -84,9 +103,9 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 |---|---|---|
 | `Main.kt` | 진입점. 테마 · 라우터를 시작하고, 라우트를 화면에 잇는다 (로그인 · 관리자 확인, 없는 화면) | 전부 |
 | `platform/` | 브라우저 어댑터: `BrowserStorage` · `BrowserClock` · `FetchTransport` · `ImageFiles`, 시각 포맷, `StateFlow` → Compose 상태 | 없음 |
-| `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`)만 부른다 | `platform` |
+| `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
 | `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
-| `shell/` | 셸: `Shell`(상단 바) · `SearchBox` · `CategoryBar` | `platform`, `app`, `ui` |
+| `shell/` | 셸: `Shell`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
 | `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `QuantityStepper` · `Breadcrumb` · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
 
@@ -98,6 +117,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
 | `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderCard` · `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` · `OrderStatusBadge` |
 | `feature/auth` | `LoginPage` | - |
+| `feature/support` | `SupportPage` · `NoticesPage` · `NoticePage` · `FaqPage` | `SupportCrumbs` · `SupportShortcuts` · `SupportContact` · `NoticeList` · `NoticeCategoryBadge` · `FaqList` · `FaqSearch` |
 | `feature/admin` | `AdminPage` | `AdminLayout` · `PanelHint`. 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `category`만 표 대신 나무 목록(`CategoryTreeList` · `CategoryRow`, 행의 동작을 묶은 `CategoryActions`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
 
 정적 자원은 `web/src/jsMain/resources`에 있다.
@@ -119,6 +139,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`shell/Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.
 - 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이다. 768px 이하에서는 메뉴를 접고 상단 바의 버튼으로 펴며, 검색창은 상단 바의 둘째 줄로 내려간다.
 - 강조색은 앱 변수 `--cm-accent*`이고 `styles.css` 맨 위에서 디자인 시스템의 brand 토큰(`--ds-color-brand-*`)을 가리킨다.
+- 자주 묻는 질문의 펼침은 질문마다 제목(`h2`, 고객센터의 카드 안에서는 `h3`) 안의 버튼이다. 버튼이 `aria-expanded` · `aria-controls`를 갖고 답은 `role="region"`으로 그 버튼을 가리킨다. 여러 개를 함께 펼칠 수 있고 Enter · Space로 여닫는다.
 - 상품 이미지는 `Thumb`가 그린다. 주소가 없거나 읽지 못하면 같은 자리에 아이콘을 놓는다. 이미지는 장식이라 `alt`를 비운다 (이름이 바로 옆에 있다).
 
 ## 디자인 시스템 버전 올리기

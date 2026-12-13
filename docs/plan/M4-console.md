@@ -37,6 +37,7 @@
 | 10 | [M4/10-product-image-upload.md](M4/10-product-image-upload.md) | 상품 이미지 올리기(ADR-0013): 등록 폼의 파일 올리기를 더미로, 올리는 API의 계약과 포트, 로컬 이미지 저장소 · 시드 그림 올리기 · 운영 설정, 메인 배너 그림 | 05 · 08 · 09 |
 | 11 | [M4/11-shared-api-contract.md](M4/11-shared-api-contract.md) | 공개 API 계약을 `libs/api`의 소스 한 벌로 옮긴다(ADR-0015): 골격 → 이름(경로 · 에러코드 · 와이어 enum) → 값 타입 → DTO → 문서. 서버의 `libs` · `catalog`와 `client/contract` · `core`를 함께 고친다 | 06의 조회(단계 1~4). 06의 남은 단계(5~8)는 이 단계의 3 뒤에 DTO를 `libs/api`에 만들며 간다 |
 | 12 | [M4/12-takt-lineup.md](M4/12-takt-lineup.md) | 가게 컨셉을 게이밍 주변기기 브랜드 Takt로: 라인업과 분류 나무, 상품 묶음, 메인 전시 · 문구 · 그림 | 08 · 09 · 10 |
+| 13 | [M4/13-support-pages.md](M4/13-support-pages.md) | 고객 지원 화면: 공지사항(목록 · 상세) · 자주 묻는 질문(분류 · 찾기 · 펼침) · 고객센터, 꼬리말의 링크. 포트 `SupportApi`와 고정 시드. 백엔드는 없다 | 04 · 12 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 

@@ -32,7 +32,7 @@ internal data class DemoState(
     val purchases: List<PurchaseRecord> = emptyList(),
 ) {
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
     }
 }
 

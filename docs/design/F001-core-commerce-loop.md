@@ -192,7 +192,7 @@ DB는 서비스마다 하나다 (`commerce_<svc>`). 모든 DB에 `processed_even
 
 - `product_id`는 `catalog`가 시퀀스로 매긴다 (`P0001` …). `category_id`도 시퀀스로 매긴다 (`C0001` …).
 - `category`는 지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다 (분류 이동은 없다). 바뀌는 것은 `name`과 `status`뿐이다.
-- 분류 이름 변경 · 비활성화와 상품 공개는 그 행의 `updated_at` · `updated_by`를 바꾼다 (§5 "감사 컬럼"). 이미 비활성인 분류의 비활성화처럼 아무것도 바꾸지 않는 명령은 감사 컬럼도 바꾸지 않는다.
+- 분류 이름 변경 · 비활성화와 상품 공개는 그 행의 `updated_at` · `updated_by`를 바꾼다 (§5 "감사 컬럼"). 이미 비활성인 분류의 비활성화, 이미 공개된 상품의 공개처럼 아무것도 바꾸지 않는 명령은 감사 컬럼도 바꾸지 않는다.
 - 이름과 설명의 길이는 값 타입(`CategoryName` · `ProductName` · `ProductDescription`, §3)이 글자 수로 검증하고 어긋나면 400 `INVALID_REQUEST`다 (§6). DB도 CHECK(`char_length`)로 같은 상한을 지킨다. 설명도 앞뒤 공백을 지운 값으로 저장한다.
 - 상품 이름은 앞뒤 공백을 지운 값으로 저장한다. 앱이 지운 값을 넣고, DB도 CHECK `name = btrim(name, …)`로 앞뒤에 ASCII 공백류가 없는 이름만 받는다. 이름은 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 그대로 퍼진다 (`inventory`는 이름을 갖지 않는다).
 - 대표 이미지(`image_url`)는 `ImageUrl`로 검증한 값이거나 NULL이다. `catalog`는 그 주소의 이미지를 읽거나 확인하지 않는다. 올린 그림의 주소(`/images/uploads/…`)도 밖의 주소와 똑같이 다룬다 ("상품 이미지 올리기"). 이름처럼 `catalog.product.published.v1`으로 `cart` · `order`의 사본에 퍼진다.
@@ -480,7 +480,7 @@ stateDiagram-v2
 | `GET /api/admin/categories` | catalog | `CategoryAdminQueryWebAdapter` | 200 비활성을 포함한 분류의 나무 |
 | `POST /api/admin/products/images` (`multipart/form-data`) | catalog | `ProductAdminCommandWebAdapter` | 201 `imageUrl` · `contentType` · `size`. 파일 파트 `file`. JPEG · PNG · WebP, 2MiB까지 (§5.2 "상품 이미지 올리기") |
 | `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택이고 올려 받은 주소나 밖의 주소다) |
-| `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` |
+| `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` (이미 공개됐으면 아무것도 바꾸지 않고 그대로 200. §8.1) |
 | `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). §5.2 "관리자의 상품 목록". 행에 `status` · `categoryId` · `imageUrl` |
 | `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
 | `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약. 재고 행이 없으면 404 `PRODUCT_NOT_FOUND` |
@@ -699,6 +699,7 @@ sequenceDiagram
 
 - 분류는 상품보다 먼저 있어야 한다. 대분류부터 차례로 만든다.
 - 등록 뒤 공개 전에 분류가 비활성이 되면 공개는 422 `CATEGORY_INACTIVE`다. 공개된 뒤의 비활성화는 상품에 영향이 없다.
+- 이미 공개된 상품을 다시 공개하면 200 `PUBLISHED`를 그대로 돌려주고 아무것도 바꾸지 않는다. 공개 시각(`published_at`)과 감사 컬럼(`updated_at` · `updated_by`)이 그대로이고 outbox에 적지 않으므로 `catalog.product.published.v1`은 상품마다 한 번만 나간다. 분류를 다시 보지 않으므로 공개 뒤 분류가 비활성이 된 상품도 200이다.
 - 공개되지 않은 상품의 입고는 404다 (`stock_item`이 아직 없다).
 
 ### 8.2 장바구니 → 주문 → 재고 예약 → 결제 → 배송

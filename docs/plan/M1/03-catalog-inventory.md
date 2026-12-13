@@ -80,7 +80,7 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
 - 상품 목록은 `created_at` 내림차순 · 동률이면 `product_id` 내림차순의 keyset이다. 커서는 `AdminProductCursor(createdAt, productId)`이고 `AdminProductCursorCodec`이 `CREATED|<등록 시각>|<상품 ID>`를 base64url로 싣는다. `size + 1`행을 읽어 한 행이 남으면 `nextCursor`를 준다. 조건은 `AdminProductListCondition(status, cursor, limit)`, 포트는 `ProductQueryPersistencePort.findAll(condition)`이다. `size`(1~50, 기본 20)는 공개 목록의 `PageSize`를 그대로 쓴다.
 - 틀린 `status`(모르는 값 · 소문자 · 빈 값) · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다. 공개 목록의 커서는 머리말이 달라 풀 수 없는 커서다.
 - `infra/db/catalog/V8__product_admin_list_index.sql`: `idx_product_created_latest` = `product (created_at DESC, product_id DESC)`. 부분 인덱스가 아니다. **운영 DB에는 아직 적용하지 않았다** (V7까지 적용돼 있다).
-- **F001에 없어서 정한 것** (F001에는 아직 반영하지 않았다):
+- **F001에 없어서 정했고 F001에 반영한 것** (§5.2 "관리자의 상품 목록" · §6 "`catalog` 관리자 조회의 응답"). 사용자가 이 동작을 그대로 받아들였다:
   - 관리자 상품 목록의 행은 공개 목록의 행(`productId` · `categoryId` · `name` · `price` · `imageUrl` · `publishedAt`)에 `status`를 더한 것이다. `publishedAt`은 `DRAFT`이면 `null`이다. 설명은 싣지 않는다 (공개 목록과 같다). 정렬 값인 `created_at`은 감사 값이라 싣지 않았다 (ADR-0016).
   - 관리자 분류 나무의 분류에는 `status`만 더했다. 비활성 시각 · 감사 값은 싣지 않는다.
   - 커서는 `status`를 담지 않는다. 다른 `status`로 받은 커서를 보내도 400이 아니고, 그 자리 뒤의 행을 새 `status`로 걸러 준다. 순서가 `status`와 무관해 커서의 뜻이 달라지지 않기 때문이다 (공개 목록의 `sort`는 순서를 바꾸므로 커서에 담는다).

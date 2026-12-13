@@ -167,11 +167,12 @@ services/<svc>/   com.gijun.commerce.<svc>/
 │   ├─ dto/command · dto/query · dto/result · dto/condition
 │   ├─ handler/<Agg>CommandHandler.kt · <Agg>QueryHandler.kt
 │   ├─ port/inbound/<Agg>CommandUseCases.kt · <Agg>QueryUseCases.kt
-│   └─ port/outbound/{persistence, message, cache, client, storage}/
+│   └─ port/outbound/{persistence, message, cache, client, storage, security}/
 └─ infrastructure/adapter/
     ├─ inbound/web/<aggregate>/<Agg>[Admin|Internal]{Command|Query}WebAdapter.kt + dto/
     ├─ inbound/message/         Kafka 리스너
-    └─ outbound/{persistence/<aggregate>/(<Agg>Table · <Agg>PersistencePortAdapters), message, cache, client, storage}
+    ├─ inbound/job/             기동 때 · 주기로 도는 작업 (예: display의 사본 채우기 `ProductCopyBackfillRunner`)
+    └─ outbound/{persistence/<aggregate>/(<Agg>Table · <Agg>PersistencePortAdapters), message, cache, client, storage, security}
 ```
 
 - 패키지 경로는 전부 소문자 한 단어(복합어는 붙여 쓴다). 애그리거트 디렉터리는 단수. 방향 패키지는 **`inbound` / `outbound`**.
@@ -180,7 +181,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - `Admin` 어댑터의 경로는 `/api/admin`으로, `Internal` 어댑터의 경로는 `/internal`로 시작하고, 그 밖의 어댑터는 둘 다로 시작하지 않는다. internal은 조회만 있으므로(규칙 1) `*InternalCommandWebAdapter`는 없다.
 - `*CommandWebAdapter`는 command UseCase만, `*QueryWebAdapter`는 query UseCase만 의존한다. 이름과 경로, internal command 금지, command/query 의존 분리는 `<Svc>ArchitectureTest`로 강제한다.
 - **인바운드 포트는 1 UseCase = 1 메서드.** 한 핸들러가 command UseCase와 query UseCase를 함께 구현하지 않는다.
-- 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`, 오브젝트 저장소 `Storage`(ADR-0013).
+- 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`, 오브젝트 저장소 `Storage`(ADR-0013), 해시 · 서명 `Security`(ADR-0004).
 - `dto/condition`은 아웃바운드 persistence 포트가 받는 조회 조건(`<Agg>Conditions.kt`)이다. 인바운드 UseCase의 입력인 `dto/query`와 섞지 않는다.
 - 응답 DTO는 도메인 모델을 그대로 직렬화하지 않는다. 매핑은 DTO companion의 `from()`, 요청 쪽은 `toCommand()` / `toQuery()`.
 - **포트, 핸들러, WebAdapter는 전부 `suspend fun`** 이다. Kafka 리스너만 예외로 일반 함수 + `runBlocking` 경계.

@@ -152,7 +152,15 @@ abstract class ServiceArchitectureSpec(
         }
 
         test("아웃바운드 포트 이름은 인프라 접미사로 끝난다") {
-            val suffixes = mapOf("persistence" to "Persistence", "message" to "Message", "cache" to "Cache", "client" to "Client")
+            val suffixes =
+                mapOf(
+                    "persistence" to "Persistence",
+                    "message" to "Message",
+                    "cache" to "Cache",
+                    "client" to "Client",
+                    "storage" to "Storage",
+                    "security" to "Security",
+                )
             outboundPorts
                 .interfaces()
                 .filterNot { it.hasSealedModifier }

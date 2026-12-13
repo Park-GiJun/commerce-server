@@ -1,6 +1,6 @@
 # M5. 전시: display-service로 메인 화면의 다섯 영역을 채운다
 
-> 상태: 계획 · 작성: 2026-12-08 · 근거: [F002](../design/F002-display-main.md) · [ADR-0012](../adr/0012-display-service.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [F001 §4 · §6 · §7](../design/F001-core-commerce-loop.md). 선행: M1 (상품 공개 · 주문 · 결제가 돌아 `product.published` · `order.paid`가 나온다)
+> 상태: 진행 중 · 작성: 2026-12-08 · 근거: [F002](../design/F002-display-main.md) · [ADR-0012](../adr/0012-display-service.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md) · [F001 §4 · §6 · §7](../design/F001-core-commerce-loop.md). 선행: M1 (상품 공개 · 주문 · 결제가 돌아 `product.published` · `order.paid`가 나온다)
 
 ## 목표
 
@@ -28,29 +28,31 @@
 
 | # | 파일 | 범위 | 서비스 |
 |---|---|---|---|
-| 00 | M5/00-decisions.md | 아래 "먼저 정할 설계"에 남은 항목을 정해 F002 · ADR에 적는다 | 문서 |
-| 01 | M5/01-scaffold.md | 모듈 `services/display`(포트 19624, 패키지 `com.gijun.commerce.display`), `DisplayArchitectureTest`, `config-repo/display-service.yml`, gateway 라우트 · 공개 경로, `DISPLAY_DB` · `DISPLAY_DB_READ`, `infra/init-databases.sql` · `infra/db/display/V1__init.sql`, compose · `deploy.sh` · Jenkins, `KafkaTopicsConfig`, `order.paid`의 보존 90일. 아래 "01의 문서 · 설정 할 일" · "01의 토픽 보존 할 일" | display · platform · infra · contracts |
+| 00 | M5/00-decisions.md | 만드는 순서와 그 때문에 옮긴 할 일을 정한다. 아래 "먼저 정할 설계"에 남은 항목은 그 단계 전에 정해 F002 · ADR에 적는다 | 문서 |
+| 01 | M5/01-scaffold.md | 모듈 `services/display`(포트 19624, 패키지 `com.gijun.commerce.display`), `DisplayArchitectureTest`, `config-repo/display-service.yml`, gateway 라우트 · 공개 경로, `DISPLAY_DB` · `DISPLAY_DB_READ`, `infra/init-databases.sql` · `infra/db/display/V1__init.sql`, `KafkaTopicsConfig`. 아래 "01의 문서 · 설정 할 일" | display · platform · infra |
 | 02 | M5/02-contracts.md | `CategoryId`를 `libs/contracts/vo`로, `ProductPublishedV1.categoryId`가 실려 있는지 확인 (M1에서 싣는다). 필드가 없는 레코드를 `null`로 읽는 테스트 | contracts · catalog |
 | 03 | M5/03-tables.md | 표 일곱(F002 §5.1, 채우기 기록 `product_copy_backfill` 포함): 마이그레이션 · Exposed `object` · 왕복 테스트 | display |
 | 04 | M5/04-promotion-exhibition.md | 행사 · 기획전: 값 타입, 상태 전이, 노출 판정(`isVisible`), 관리자 API · 공개 조회, `DisplayErrorCode` | display |
 | 05 | M5/05-catalog-internal-query.md | `catalog`의 내부 조회 `GET /internal/products?size=&cursor=`(F002 §6): `ProductInternalQueryWebAdapter`, query UseCase · 핸들러(`read { }`), 공개 순 keyset 쿼리와 커서, `CatalogArchitectureTest`. 아래 "05의 catalog 할 일" | catalog |
 | 06 | M5/06-product-copy.md | 상품 사본: `product.published` 리스너(upsert), `catalog` 조회 클라이언트(`@HttpExchange` + `lb://catalog-service` + timeout), 사본 채우기 작업(기동 때 시작, 페이지 · 진행 자리 한 트랜잭션, 실패하면 같은 커서로 재시도, F002 §5.5) | display |
-| 07 | M5/07-sales.md | `order.paid` 리스너 → 판매 버킷 · 구매 이력 (`bucketsOf`, 쓰는 순서, 멱등) | display |
+| 07 | M5/07-sales.md | `order.paid` 리스너 → 판매 버킷 · 구매 이력 (`bucketsOf`, 쓰는 순서, 멱등), `order.paid`의 보존 90일. 아래 "07의 토픽 보존 할 일" | display · contracts · infra |
 | 08 | M5/08-ranking.md | 순위 조회 둘(`windowOf`, 동률 규칙), 버킷 정리(`sweepCutoff`, 주기 설정) | display |
 | 09 | M5/09-recommendation.md | 맞춤상품(`recommend`), 회원용 조회 | display |
-| 10 | M5/10-verify.md | 감사 쿼리, 다시 만들기 · 다시 채우기 절차, 콘솔의 HTTP 구현에 전시 API를 잇는다, 한 바퀴 확인 | 전부 |
+| 10 | M5/10-verify.md | 콘솔의 HTTP 구현에 전시 API를 잇는다, 처음 데이터(`infra/seed/display.json`), 홈서버 배포 등록(compose · `deploy.sh`), 감사 쿼리, 다시 만들기 · 다시 채우기 절차, 한 바퀴 확인 | 전부 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
+
+순서는 01 → 03 → 04 → 05 → 06 → 10의 앞부분(행사 · 기획전을 콘솔에 잇기 · 처음 데이터 · 배포 등록) → 07 → 08 → 09 → 10의 나머지다 ([00](M5/00-decisions.md)). 02는 M1에서 끝났다.
 
 **01의 문서 · 설정 할 일** (서비스가 실제로 여덟이 되는 때 맞추는 것)
 
 - `CLAUDE.md`: "모듈과 포트" 표의 `display-service` 행에서 "M5 예정" 표시를 뗀다. 지금의 사실을 적은 숫자("인프라"의 "DB 7개")를 8개로 맞춘다. 서비스 목록 · 패키지 루트 · 에러코드 enum · DB URL 환경변수 · 불변식 3의 소유자는 이미 `display`를 담고 있다.
 - ADR-0006(버전 설정이 있는 서비스 수) · ADR-0007(database 수) · ADR-0010(풀 수 8 × 5 = 40) · `config-repo/application.yml`의 풀 주석 · `infra/db/README.md`의 database 수.
 - gateway `SecurityConfig`: `GET /api/display/**`를 `permitAll`에 더하되 `/api/display/recommendations/**`는 인증을 요구한다 (더 좁은 규칙을 먼저 둔다). `config-repo/api-gateway.yml`에 display 라우트(`/api/display/**` · `/api/admin/display/**`).
-- `display`는 토픽을 만들지 않는다. `CommerceTopics`의 토픽 목록과 파티션 수는 그대로다. 바뀌는 것은 `order.paid`의 보존 하나다 (아래 "01의 토픽 보존 할 일").
-- `config-repo/display-service.yml`: `commerce.display.copy-backfill-page-size`(50) · `copy-backfill-retry-interval`(30초) · `catalog-client-timeout`(3초) · `bucket-sweep-interval`(10분). `catalog`의 주소는 적지 않는다 (`lb://catalog-service`).
+- `display`는 토픽을 만들지 않는다. `CommerceTopics`의 토픽 목록과 파티션 수는 그대로다. 바뀌는 것은 `order.paid`의 보존 하나다 (아래 "07의 토픽 보존 할 일").
+- `config-repo/display-service.yml`: `commerce.display.copy-backfill-page-size`(50) · `copy-backfill-retry-interval`(30초) · `catalog-client-timeout`(3초). `bucket-sweep-interval`(10분)은 08에서 더한다. `catalog`의 주소는 적지 않는다 (`lb://catalog-service`).
 
-**01의 토픽 보존 할 일** (`order.order.paid.v1`만 90일, F002 §7 "토픽의 보존")
+**07의 토픽 보존 할 일** (`order.order.paid.v1`만 90일, F002 §7 "토픽의 보존")
 
 - `libs/contracts`의 `CommerceTopics`: 토픽별 보존을 파티션 수(`PARTITIONS`)와 같은 자리에 둔다. 적지 않은 토픽은 기본 7일이고 `order.paid`만 90일이다. DLT는 원본의 보존을 따르지 않고 기본이다.
 - `:libs:contracts:generateTopics`와 `infra/kafka/topics.txt`: 줄의 형식에 보존을 더한다 (`<토픽> <파티션 수> <보존 ms>`). `TopicsFileTest`가 보존의 어긋남도 잡는다.

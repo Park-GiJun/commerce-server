@@ -38,10 +38,10 @@
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다. 각 단계는 그 서비스의 `<Svc>ErrorCode`, outbox relay · 멱등 소비 배선, 범위에 든 조회 API, `Idempotency-Key` 요청의 멱등 규칙(F001 §6 멱등 표)을 포함한다. F001 §6이 status만 정한 오류는 `<Svc>ErrorCode`를 만드는 단계에서 코드 이름을 짓고 F001 §6 오류 표에 더한다.
 
-**03의 gateway · 경로 할 일** (코드가 문서를 따라와야 하는 것)
+**03의 gateway · 경로 할 일** (코드가 문서를 따라와야 하는 것. 네 줄 가운데 첫 리스너의 DLT 줄만 남았다. 나머지 셋의 진행은 [03](M1/03-catalog-inventory.md) 단계 5 · 6 · 10)
 
-- `platform/api-gateway`의 `SecurityConfig`: `GET /api/categories`를 `permitAll`에 더한다 (ADR-0004). 지금 공개는 `POST /api/auth/signup` · `POST /api/auth/login`과 `GET /api/products/**`다.
-- `config-repo/api-gateway.yml`: catalog 라우트의 `Path`에 `/api/categories/**` · `/api/admin/categories/**`를 더한다. 지금은 `/api/products/**` · `/api/admin/products/**`뿐이다.
+- `platform/api-gateway`의 `SecurityConfig`: `GET /api/categories`를 `permitAll`에 둔다 (ADR-0004).
+- `config-repo/api-gateway.yml`: catalog 라우트의 `Path`에 `/api/categories/**` · `/api/admin/categories/**`를 둔다.
 - 첫 리스너(`inventory`의 `product.published`)를 만들 때 envelope 역직렬화 실패가 바로 DLT로 가게 한다 (F001 §7 DLT). 지금 `libs/shared`의 오류 처리는 `NonRetryableRecordException`만 재시도에서 빼고, `ContractJson.readEnvelope`의 Jackson 예외는 5번 재시도한 뒤 DLT로 간다. 읽기 실패를 `ContractViolationException`으로 감싼다.
 - `CategoryAdminCommandWebAdapter`의 경로는 `/api/admin/categories`다 (F001 §6 관리자 API 표). `Admin` 어댑터의 경로는 `/api/admin`으로 시작해야 하고 `CatalogArchitectureTest`가 이것을 본다.
 

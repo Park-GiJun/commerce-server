@@ -23,6 +23,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
@@ -313,6 +314,7 @@ class ProductPersistencePortAdaptersTest :
                         price = Money(12_000),
                         imageUrl = ImageUrl("/images/mug.webp"),
                         createdAt = PUBLISHED_AT,
+                        createdBy = UserId(CategoryFixtures.CREATED_BY),
                     )
 
                 db.transactions.write { commandAdapter.insert(product) }
@@ -353,6 +355,9 @@ class ProductPersistencePortAdaptersTest :
                         imageUrl = null,
                         status = ProductStatus.DRAFT,
                         createdAt = PUBLISHED_AT,
+                        createdBy = UserId(CategoryFixtures.CREATED_BY),
+                        updatedAt = PUBLISHED_AT,
+                        updatedBy = UserId(CategoryFixtures.CREATED_BY),
                         publishedAt = null,
                     )
 
@@ -377,6 +382,7 @@ class ProductPersistencePortAdaptersTest :
                         price = Money(12_000),
                         imageUrl = null,
                         createdAt = PUBLISHED_AT,
+                        createdBy = UserId(CategoryFixtures.CREATED_BY),
                     )
 
                 db.violationOf { commandAdapter.insert(product) } shouldBe "pk_product"

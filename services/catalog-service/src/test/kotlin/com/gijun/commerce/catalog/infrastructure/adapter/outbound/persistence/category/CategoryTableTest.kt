@@ -2,11 +2,14 @@ package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.c
 
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_AT
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_BY
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.active
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
+import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
@@ -28,6 +31,7 @@ private object RawCategoryTable : Table("category") {
 class CategoryTableTest :
     FunSpec({
         val deactivatedAt = CREATED_AT.plusSeconds(3_600)
+        val editor = "22222222-2222-4222-8222-222222222222"
 
         suspend fun TestDatabase.find(categoryId: String): ResultRow =
             transactions.read { CategoryTable.selectAll().where { CategoryTable.categoryId eq categoryId }.single() }
@@ -43,6 +47,9 @@ class CategoryTableTest :
                 top[CategoryTable.name] shouldBe "주방"
                 top[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
                 top[CategoryTable.createdAt] shouldBe CREATED_AT
+                top[CategoryTable.createdBy] shouldBe CREATED_BY
+                top[CategoryTable.updatedAt] shouldBe CREATED_AT
+                top[CategoryTable.updatedBy] shouldBe CREATED_BY
                 top[CategoryTable.deactivatedAt] shouldBe null
 
                 val middle = db.find(MIDDLE)
@@ -55,6 +62,66 @@ class CategoryTableTest :
                 leaf[CategoryTable.parentDepth] shouldBe 2.toShort()
                 leaf[CategoryTable.depth] shouldBe 3.toShort()
                 leaf[CategoryTable.name] shouldBe "머그컵"
+            }
+        }
+
+        test("고친 시각 · 행위자를 바꿔도 만든 시각 · 행위자는 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.transactions.write {
+                    CategoryTable.update({ CategoryTable.categoryId eq LEAF }) {
+                        it[name] = "찻잔"
+                        it[updatedAt] = deactivatedAt
+                        it[updatedBy] = editor
+                    }
+                } shouldBe 1
+
+                val row = db.find(LEAF)
+                row[CategoryTable.createdAt] shouldBe CREATED_AT
+                row[CategoryTable.createdBy] shouldBe CREATED_BY
+                row[CategoryTable.updatedAt] shouldBe deactivatedAt
+                row[CategoryTable.updatedBy] shouldBe editor
+            }
+        }
+
+        test("고친 시각이 만든 시각보다 이르면 chk_category_updated_order 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                db.violationOf {
+                    CategoryTable.insert {
+                        active(it, "C0010", 1, null, "가전")
+                        it[updatedAt] = CREATED_AT.minusSeconds(1)
+                    }
+                } shouldBe "chk_category_updated_order"
+                db.violationOf {
+                    CategoryTable.update({ CategoryTable.categoryId eq LEAF }) { it[updatedAt] = CREATED_AT.minusSeconds(1) }
+                } shouldBe "chk_category_updated_order"
+            }
+        }
+
+        test("읽은 행을 모델로 바꾸면 감사 값이 그대로다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.transactions.write {
+                    CategoryTable.update({ CategoryTable.categoryId eq LEAF }) {
+                        it[status] = CategoryStatus.INACTIVE
+                        it[CategoryTable.deactivatedAt] = deactivatedAt
+                        it[updatedAt] = deactivatedAt
+                        it[updatedBy] = editor
+                    }
+                }
+
+                val leaf = CategoryTable.toModel(db.find(LEAF))
+
+                leaf.categoryId shouldBe CategoryId(LEAF)
+                leaf.createdAt shouldBe CREATED_AT
+                leaf.createdBy shouldBe UserId(CREATED_BY)
+                leaf.updatedAt shouldBe deactivatedAt
+                leaf.updatedBy shouldBe UserId(editor)
+                leaf.deactivatedAt shouldBe deactivatedAt
+                leaf.isActive shouldBe false
             }
         }
 

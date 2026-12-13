@@ -8,25 +8,31 @@ import com.gijun.commerce.catalog.application.dto.result.RenameCategoryResult
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.catalog.shared.web.common.requestValue
 import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.UserId
 
 data class CreateCategoryRequest(
     val parentId: String? = null,
     val name: String? = null,
 ) {
-    fun toCommand(): CreateCategoryCommand =
+    fun toCommand(actorId: UserId): CreateCategoryCommand =
         CreateCategoryCommand(
             parentId = requestValue("parentId") { parentId?.let(::CategoryId) },
             name = requestValue("name") { CategoryName.of(requireNotNull(name) { "분류 이름이 없다" }) },
+            actorId = actorId,
         )
 }
 
 data class RenameCategoryRequest(
     val name: String? = null,
 ) {
-    fun toCommand(categoryId: String): RenameCategoryCommand =
+    fun toCommand(
+        categoryId: String,
+        actorId: UserId,
+    ): RenameCategoryCommand =
         RenameCategoryCommand(
             categoryId = requestValue("categoryId") { CategoryId(categoryId) },
             newName = requestValue("name") { CategoryName.of(requireNotNull(name) { "분류 이름이 없다" }) },
+            actorId = actorId,
         )
 }
 

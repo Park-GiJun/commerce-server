@@ -21,6 +21,7 @@ import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
@@ -44,13 +45,25 @@ private class RecordingTransactions : TransactionPort {
 }
 
 private val createdAt = Instant.parse("2026-12-04T00:00:00Z")
+private val actor = UserId("11111111-1111-4111-8111-111111111111")
 
 private fun category(
     id: String,
     depth: Int,
     parentId: String?,
     name: String,
-) = CategoryModel(CategoryId(id), parentId?.let(::CategoryId), depth, CategoryName(name), CategoryStatus.ACTIVE, createdAt, null)
+) = CategoryModel(
+    categoryId = CategoryId(id),
+    parentId = parentId?.let(::CategoryId),
+    depth = depth,
+    name = CategoryName(name),
+    status = CategoryStatus.ACTIVE,
+    createdAt = createdAt,
+    createdBy = actor,
+    updatedAt = createdAt,
+    updatedBy = actor,
+    deactivatedAt = null,
+)
 
 private fun product(
     number: Int,
@@ -65,6 +78,9 @@ private fun product(
     imageUrl = null,
     status = if (publishedAt == null) ProductStatus.DRAFT else ProductStatus.PUBLISHED,
     createdAt = createdAt,
+    createdBy = actor,
+    updatedAt = publishedAt ?: createdAt,
+    updatedBy = actor,
     publishedAt = publishedAt,
 )
 

@@ -12,12 +12,14 @@ import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundExce
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryCommandPersistenceAdapter
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_AT
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_BY
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryTable
 import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
@@ -35,6 +37,8 @@ import org.jetbrains.exposed.v1.r2dbc.update
 class CategoryCommandHandlerTest :
     FunSpec({
         val now = CREATED_AT.plusSeconds(60)
+        val actor = UserId("22222222-2222-4222-8222-222222222222")
+        val other = UserId("33333333-3333-4333-8333-333333333333")
 
         fun TestDatabase.handler() =
             CategoryCommandHandler(transactions, CategoryCommandPersistenceAdapter(), Clock.fixed(now, ZoneOffset.UTC))
@@ -42,12 +46,12 @@ class CategoryCommandHandlerTest :
         fun command(
             parentId: String?,
             name: String,
-        ) = CreateCategoryCommand(parentId?.let(::CategoryId), CategoryName(name))
+        ) = CreateCategoryCommand(parentId?.let(::CategoryId), CategoryName(name), actor)
 
         fun rename(
             categoryId: String,
             name: String,
-        ) = RenameCategoryCommand(CategoryId(categoryId), CategoryName(name))
+        ) = RenameCategoryCommand(CategoryId(categoryId), CategoryName(name), actor)
 
         suspend fun TestDatabase.find(categoryId: CategoryId): ResultRow =
             transactions.read { CategoryTable.selectAll().where { CategoryTable.categoryId eq categoryId.value }.single() }
@@ -68,7 +72,7 @@ class CategoryCommandHandlerTest :
             }
         }
 
-        test("상위 분류 없이 만들면 대분류이고, 그 아래로 중분류 · 소분류를 차례로 만든다") {
+        test("상위 분류 없이 만들면 대분류이고, 그 아래로 중분류 · 소분류를 차례로 만든다. 만든 · 고친 시각과 행위자는 명령의 것이다") {
             TestDatabase.migrated("catalog").use { db ->
                 val handler = db.handler()
 
@@ -84,6 +88,9 @@ class CategoryCommandHandlerTest :
                 topRow[CategoryTable.name] shouldBe "주방"
                 topRow[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
                 topRow[CategoryTable.createdAt] shouldBe now
+                topRow[CategoryTable.createdBy] shouldBe actor.value
+                topRow[CategoryTable.updatedAt] shouldBe now
+                topRow[CategoryTable.updatedBy] shouldBe actor.value
                 topRow[CategoryTable.deactivatedAt] shouldBe null
                 val middleRow = db.find(middle)
                 middleRow[CategoryTable.parentId] shouldBe top.value
@@ -92,6 +99,8 @@ class CategoryCommandHandlerTest :
                 leafRow[CategoryTable.parentId] shouldBe middle.value
                 leafRow[CategoryTable.parentDepth] shouldBe 2.toShort()
                 leafRow[CategoryTable.depth] shouldBe 3.toShort()
+                leafRow[CategoryTable.createdBy] shouldBe actor.value
+                leafRow[CategoryTable.updatedBy] shouldBe actor.value
             }
         }
 
@@ -165,7 +174,7 @@ class CategoryCommandHandlerTest :
             }
         }
 
-        test("이름을 바꾸면 이름만 바뀌고 나머지 칸은 그대로다") {
+        test("이름을 바꾸면 이름과 고친 시각 · 행위자만 바뀌고 만든 시각 · 행위자와 나머지 칸은 그대로다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
 
@@ -176,6 +185,9 @@ class CategoryCommandHandlerTest :
                 row[CategoryTable.parentId] shouldBe MIDDLE
                 row[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
                 row[CategoryTable.createdAt] shouldBe CREATED_AT
+                row[CategoryTable.createdBy] shouldBe CREATED_BY
+                row[CategoryTable.updatedAt] shouldBe now
+                row[CategoryTable.updatedBy] shouldBe actor.value
                 row[CategoryTable.deactivatedAt] shouldBe null
             }
         }
@@ -199,38 +211,48 @@ class CategoryCommandHandlerTest :
             }
         }
 
-        test("같은 상위 분류 아래의 다른 분류와 이름이 겹치게 바꾸면 CategoryNameDuplicatedException 이고 이름은 그대로다") {
+        test("같은 상위 분류 아래의 다른 분류와 이름이 겹치게 바꾸면 CategoryNameDuplicatedException 이고 이름과 감사 컬럼은 그대로다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTreeAndSequence()
                 val handler = db.handler()
-                val plate = handler.createCategory(command(MIDDLE, "접시")).categoryId
+                handler.createCategory(command(MIDDLE, "접시"))
 
-                shouldThrow<CategoryNameDuplicatedException> { handler.renameCategory(rename(plate.value, "머그컵")) }
+                shouldThrow<CategoryNameDuplicatedException> { handler.renameCategory(rename(LEAF, "접시")) }
 
-                db.find(plate)[CategoryTable.name] shouldBe "접시"
+                val row = db.find(CategoryId(LEAF))
+                row[CategoryTable.name] shouldBe "머그컵"
+                row[CategoryTable.updatedAt] shouldBe CREATED_AT
+                row[CategoryTable.updatedBy] shouldBe CREATED_BY
             }
         }
 
-        test("지금 이름과 같은 이름으로 바꾸는 것은 된다") {
+        test("지금 이름과 같은 이름으로 바꾸는 것은 되고, 바뀐 것이 없어 감사 컬럼은 그대로다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
 
-                db.handler().renameCategory(rename(LEAF, "머그컵"))
+                db.handler().renameCategory(rename(LEAF, "머그컵")).categoryId shouldBe CategoryId(LEAF)
 
-                db.find(CategoryId(LEAF))[CategoryTable.name] shouldBe "머그컵"
+                val row = db.find(CategoryId(LEAF))
+                row[CategoryTable.name] shouldBe "머그컵"
+                row[CategoryTable.updatedAt] shouldBe CREATED_AT
+                row[CategoryTable.updatedBy] shouldBe CREATED_BY
             }
         }
 
-        test("아래에 활성 분류가 없으면 비활성화되고 비활성 시각이 남는다") {
+        test("아래에 활성 분류가 없으면 비활성화되고, 비활성 시각과 고친 시각은 같은 시각이며 고친 행위자는 명령의 행위자다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
 
-                val result = db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF)))
+                val result = db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF), actor))
 
                 result.status shouldBe CategoryStatus.INACTIVE
                 val row = db.find(CategoryId(LEAF))
                 row[CategoryTable.status] shouldBe CategoryStatus.INACTIVE
                 row[CategoryTable.deactivatedAt] shouldBe now
+                row[CategoryTable.updatedAt] shouldBe now
+                row[CategoryTable.updatedBy] shouldBe actor.value
+                row[CategoryTable.createdAt] shouldBe CREATED_AT
+                row[CategoryTable.createdBy] shouldBe CREATED_BY
                 row[CategoryTable.name] shouldBe "머그컵"
             }
         }
@@ -240,10 +262,13 @@ class CategoryCommandHandlerTest :
                 db.seedTree()
 
                 shouldThrow<CategoryHasActiveChildrenException> {
-                    db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(MIDDLE)))
+                    db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(MIDDLE), actor))
                 }
 
-                db.find(CategoryId(MIDDLE))[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
+                val row = db.find(CategoryId(MIDDLE))
+                row[CategoryTable.status] shouldBe CategoryStatus.ACTIVE
+                row[CategoryTable.updatedAt] shouldBe CREATED_AT
+                row[CategoryTable.updatedBy] shouldBe CREATED_BY
             }
         }
 
@@ -252,23 +277,26 @@ class CategoryCommandHandlerTest :
                 db.seedTree()
                 val handler = db.handler()
 
-                listOf(LEAF, MIDDLE, TOP).forEach { handler.deactivateCategory(DeactivateCategoryCommand(CategoryId(it))) }
+                listOf(LEAF, MIDDLE, TOP).forEach { handler.deactivateCategory(DeactivateCategoryCommand(CategoryId(it), actor)) }
 
                 listOf(LEAF, MIDDLE, TOP).forEach { db.find(CategoryId(it))[CategoryTable.status] shouldBe CategoryStatus.INACTIVE }
             }
         }
 
-        test("이미 비활성인 분류를 다시 비활성화하면 오류 없이 INACTIVE 이고 비활성 시각은 처음 것 그대로다") {
+        test("이미 비활성인 분류를 다시 비활성화하면 오류 없이 INACTIVE 이고 비활성 시각과 감사 컬럼은 처음 것 그대로다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val first = CREATED_AT.plusSeconds(5)
                 CategoryCommandHandler(db.transactions, CategoryCommandPersistenceAdapter(), Clock.fixed(first, ZoneOffset.UTC))
-                    .deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF)))
+                    .deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF), other))
 
-                val result = db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF)))
+                val result = db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId(LEAF), actor))
 
                 result.status shouldBe CategoryStatus.INACTIVE
-                db.find(CategoryId(LEAF))[CategoryTable.deactivatedAt] shouldBe first
+                val row = db.find(CategoryId(LEAF))
+                row[CategoryTable.deactivatedAt] shouldBe first
+                row[CategoryTable.updatedAt] shouldBe first
+                row[CategoryTable.updatedBy] shouldBe other.value
             }
         }
 
@@ -277,7 +305,7 @@ class CategoryCommandHandlerTest :
                 db.seedTree()
 
                 shouldThrow<CategoryNotFoundException> {
-                    db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId("C9999")))
+                    db.handler().deactivateCategory(DeactivateCategoryCommand(CategoryId("C9999"), actor))
                 }
             }
         }

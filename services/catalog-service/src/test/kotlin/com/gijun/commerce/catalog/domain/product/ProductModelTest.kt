@@ -14,6 +14,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
@@ -25,6 +26,8 @@ class ProductModelTest :
     FunSpec({
         val categoryCreatedAt = Instant.parse("2026-12-04T00:00:00Z")
         val createdAt = Instant.parse("2026-12-04T01:00:00Z")
+        val categoryActor = UserId("11111111-1111-4111-8111-111111111111")
+        val actor = UserId("22222222-2222-4222-8222-222222222222")
 
         fun category(
             depth: Int = CategoryModel.LEAF_DEPTH,
@@ -36,6 +39,9 @@ class ProductModelTest :
             name = CategoryName("분류 $depth"),
             status = if (active) CategoryStatus.ACTIVE else CategoryStatus.INACTIVE,
             createdAt = categoryCreatedAt,
+            createdBy = categoryActor,
+            updatedAt = if (active) categoryCreatedAt else categoryCreatedAt.plusSeconds(60),
+            updatedBy = categoryActor,
             deactivatedAt = if (active) null else categoryCreatedAt.plusSeconds(60),
         )
 
@@ -50,9 +56,10 @@ class ProductModelTest :
             price = Money(12_000),
             imageUrl = imageUrl,
             createdAt = createdAt,
+            createdBy = actor,
         )
 
-        test("활성 소분류에 등록하면 그 분류에 붙은 DRAFT 상품이고 공개 시각이 없다") {
+        test("활성 소분류에 등록하면 그 분류에 붙은 DRAFT 상품이고 공개 시각이 없으며, 고친 시각 · 행위자는 등록한 시각 · 행위자와 같다") {
             val product = create(category())
 
             product shouldBe
@@ -65,9 +72,16 @@ class ProductModelTest :
                     imageUrl = ImageUrl("/images/mug.webp"),
                     status = ProductStatus.DRAFT,
                     createdAt = createdAt,
+                    createdBy = actor,
+                    updatedAt = createdAt,
+                    updatedBy = actor,
                     publishedAt = null,
                 )
             product.isPublished shouldBe false
+        }
+
+        test("고친 시각이 등록 시각보다 이른 상품은 만들 수 없다") {
+            shouldThrow<IllegalArgumentException> { create(category()).copy(updatedAt = createdAt.minusSeconds(1)) }
         }
 
         test("대표 이미지 없이 등록할 수 있다") {

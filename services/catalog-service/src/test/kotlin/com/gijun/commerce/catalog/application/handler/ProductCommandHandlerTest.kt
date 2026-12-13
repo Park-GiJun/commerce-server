@@ -21,6 +21,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
@@ -42,6 +43,7 @@ import org.jetbrains.exposed.v1.r2dbc.update
 class ProductCommandHandlerTest :
     FunSpec({
         val now = CREATED_AT.plusSeconds(120)
+        val actor = UserId("22222222-2222-4222-8222-222222222222")
 
         fun TestDatabase.handler() =
             ProductCommandHandler(
@@ -63,6 +65,7 @@ class ProductCommandHandlerTest :
             ProductDescription(description),
             Money(price),
             imageUrl?.let(::ImageUrl),
+            actor,
         )
 
         suspend fun TestDatabase.count(): Long = transactions.read { ProductTable.selectAll().count() }
@@ -76,7 +79,7 @@ class ProductCommandHandlerTest :
             }
         }
 
-        test("활성 소분류에 등록하면 DRAFT 상품이 생기고 번호는 P0001 부터다") {
+        test("활성 소분류에 등록하면 DRAFT 상품이 생기고 번호는 P0001 부터다. 등록한 · 고친 시각과 행위자는 명령의 것이다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val handler = db.handler()
@@ -96,6 +99,9 @@ class ProductCommandHandlerTest :
                 row[ProductTable.imageUrl] shouldBe "/images/mug.webp"
                 row[ProductTable.status] shouldBe ProductStatus.DRAFT
                 row[ProductTable.createdAt] shouldBe now
+                row[ProductTable.createdBy] shouldBe actor.value
+                row[ProductTable.updatedAt] shouldBe now
+                row[ProductTable.updatedBy] shouldBe actor.value
                 row[ProductTable.publishedAt] shouldBe null
                 val bare = db.transactions.read { ProductTable.selectAll().where { ProductTable.productId eq "P0002" }.single() }
                 bare[ProductTable.description] shouldBe ""

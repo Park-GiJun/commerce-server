@@ -26,7 +26,7 @@
 
 - [ ] 8. 대표 이미지 · 상품 찾기 (F001 §5.2 · §5.4 · §5.5): `catalog`의 `product.image_url`과 인덱스 `(published_at DESC, product_id DESC)` · `(price, product_id)`(둘 다 `WHERE status = 'PUBLISHED'`)를 새 마이그레이션으로 더한다. 이미 적용한 V 파일은 고치지 않는다. `cart` · `order`의 `product_copy.image_url`, `order_line.image_url`도 넣는다
 - [ ] 9. 감사 컬럼 (F001 §5 "감사 컬럼", [ADR-0016](../../adr/0016-audit-columns-on-human-edited-tables.md))
-  - catalog: 새 V 파일(지금 다음 번호는 V7)로 `category` · `product`에 `created_by` · `updated_at` · `updated_by`를 더한다. V2~V6은 고치지 않는다
+  - catalog: 새 V 파일(지금 다음 번호는 V7)로 `category` · `product`에 `created_by` · `updated_at` · `updated_by`를 더한다. V2~V6은 고치지 않는다. **catalog 몫(이 줄과 아래 세 줄)은 끝났다** (기록 9)
   - 행이 있는 환경(로컬 dev 시드, 홈서버)에서도 돌아야 한다: nullable로 더하고 → `updated_at = created_at`, `created_by = updated_by =` nil UUID로 채우고 → NOT NULL과 CHECK `updated_at >= created_at`을 건다
   - `CategoryTable` · `ProductTable`에 세 컬럼, `CategoryTableTest` · `ProductTableTest`에 왕복과 CHECK 거절. `CategoryFixtures` 등 테스트 시드가 값을 채운다
   - `infra/seed/dev/generate.mjs`가 감사 컬럼을 채워 `catalog.sql`을 다시 만든다 (`updated_at`은 등록 시각, 공개된 상품은 공개 시각. `_by`는 nil UUID)
@@ -57,3 +57,13 @@
 - 확인: `./gradlew :services:catalog-service:spotlessCheck :services:catalog-service:build` 통과(`CategoryTableTest` 17개 → V4 뒤 19개, `ProductTableTest` 13개, `CatalogArchitectureTest` 22개). 로컬 `./dev up` 은 docker 데몬이 꺼져 있어 하지 못했다. 홈서버 DB에는 적용하지 않았다.
 - 이어서 `V4__category_name_trimmed.sql` 로 `chk_category_name_trimmed`(`name = btrim(name, E' \t\n\r\f\x0B')`)를 더했다. V3 은 고치지 않았다. 공백만 다른 형제 이름을 부분 UNIQUE 인덱스가 막게 하려는 것이다 (F001 §5.2).
 - 같은 꼴로 `V5__product_name_trimmed.sql` 로 `chk_product_name_trimmed`(`name = btrim(name, E' \t\n\r\f\x0B')`)를 더했다. V2 는 고치지 않았다. `ProductTableTest` 13개 → 15개.
+
+### 9. 감사 컬럼: catalog (2026-12-13)
+
+- `V7__audit_columns.sql`로 `category` · `product`에 `created_by` · `updated_at` · `updated_by`를 더했다. V2~V6은 고치지 않았다. nullable로 더하고 → 있는 행을 `updated_at = created_at`, `created_by = updated_by =` nil UUID로 채우고 → NOT NULL과 CHECK를 걸었다.
+- F001에 없던 것을 정했다: `_by`는 `VARCHAR(36)`이다 (다른 ID 컬럼처럼 문자열, `UserId`가 감싼 값 그대로). 꼴의 CHECK는 두지 않았다 (ADR-0016: DB는 `updated_at >= created_at`만 지킨다). 제약 이름은 `chk_category_updated_order` · `chk_product_updated_order`.
+- 있는 행 가운데 공개된 상품 · 비활성 분류도 `updated_at = created_at`으로 채운다 (ADR-0016 그대로). 그 행은 상태 시각(`published_at` · `deactivated_at`)이 `updated_at`보다 늦다. dev 시드 SQL은 공개된 상품의 `updated_at`을 공개 시각으로 넣으므로, V7 전에 시드를 넣은 DB와 뒤에 넣은 DB의 값이 다르다.
+- `CategoryTable` · `ProductTable`에 세 컬럼과 `toModel` / `assign`. `CategoryTableTest` · `ProductTableTest`에 왕복과 CHECK 거절, `AuditColumnsMigrationTest`가 V1~V6에 행을 넣은 뒤 V7을 적용해 채우기와 NOT NULL을 본다. 테스트 시드(`CategoryFixtures` · `ProductFixtures`)가 값을 채운다.
+- `infra/seed/dev/generate.mjs`가 감사 컬럼을 채우고 `catalog.sql`을 다시 만들었다. 다시 만든 SQL이 V1~V7 스키마에 들어가는 것(두 번 돌려도 분류 33 · 상품 92)을 embedded-postgres로 한 번 확인했다.
+- 확인: `./gradlew :services:catalog-service:test` 통과(191개), `node infra/seed/dev/generate.mjs --check` 통과. 로컬 `./dev migrate`와 홈서버 DB에는 적용하지 않았다.
+- 남은 것: user · cart의 표(단계 2 · 4).

@@ -8,6 +8,7 @@ import com.gijun.commerce.catalog.shared.web.common.requestValue
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
+import com.gijun.commerce.contracts.vo.UserId
 
 data class CreateProductRequest(
     val categoryId: String? = null,
@@ -16,7 +17,7 @@ data class CreateProductRequest(
     val price: Long? = null,
     val imageUrl: String? = null,
 ) {
-    fun toCommand(): CreateProductCommand =
+    fun toCommand(actorId: UserId): CreateProductCommand =
         CreateProductCommand(
             categoryId = requestValue("categoryId") { CategoryId(requireNotNull(categoryId) { "분류가 없다" }) },
             name = requestValue("name") { ProductName.of(requireNotNull(name) { "상품 이름이 없다" }) },
@@ -26,6 +27,7 @@ data class CreateProductRequest(
                     Money(requireNotNull(price) { "가격이 없다" }).also { require(it > Money.ZERO) { "가격은 0보다 크다" } }
                 },
             imageUrl = requestValue("imageUrl") { imageUrl?.let(::ImageUrl) },
+            actorId = actorId,
         )
 }
 

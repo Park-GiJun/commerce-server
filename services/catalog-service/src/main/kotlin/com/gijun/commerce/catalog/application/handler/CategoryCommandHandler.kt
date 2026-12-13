@@ -34,6 +34,7 @@ class CategoryCommandHandler(
                     parent = parent,
                     name = command.name,
                     createdAt = clock.instant(),
+                    createdBy = command.actorId,
                 )
             categories.insert(category)
             CreateCategoryResult.from(category)
@@ -43,7 +44,7 @@ class CategoryCommandHandler(
         transactions.write {
             val category =
                 categories.findByIdForUpdate(command.categoryId) ?: throw CategoryNotFoundException(command.categoryId.value)
-            val renamed = category.rename(command.newName)
+            val renamed = category.rename(name = command.newName, updatedAt = clock.instant(), updatedBy = command.actorId)
             categories.update(renamed)
             RenameCategoryResult.from(renamed)
         }
@@ -56,6 +57,7 @@ class CategoryCommandHandler(
                 category.deactivate(
                     hasActiveChildren = categories.existsActiveChild(command.categoryId),
                     deactivatedAt = clock.instant(),
+                    deactivatedBy = command.actorId,
                 )
             categories.update(deactivated)
             DeactivateCategoryResult.from(deactivated)

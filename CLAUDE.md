@@ -171,6 +171,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 └─ infrastructure/adapter/
     ├─ inbound/web/<aggregate>/<Agg>[Admin|Internal]{Command|Query}WebAdapter.kt + dto/
     ├─ inbound/message/         Kafka 리스너
+    ├─ inbound/job/             기동 때 · 주기로 도는 작업 (예: display의 사본 채우기 `ProductCopyBackfillRunner`)
     └─ outbound/{persistence/<aggregate>/(<Agg>Table · <Agg>PersistencePortAdapters), message, cache, client, storage, security}
 ```
 

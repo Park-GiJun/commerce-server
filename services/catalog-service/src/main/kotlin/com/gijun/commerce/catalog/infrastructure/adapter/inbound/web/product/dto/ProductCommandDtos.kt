@@ -2,6 +2,7 @@ package com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product.dt
 
 import com.gijun.commerce.catalog.application.dto.command.CreateProductCommand
 import com.gijun.commerce.catalog.application.dto.result.CreateProductResult
+import com.gijun.commerce.catalog.application.dto.result.PublishProductResult
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
 import com.gijun.commerce.catalog.shared.web.common.requestValue
@@ -37,5 +38,14 @@ data class CreateProductResponse(
 ) {
     companion object {
         fun from(result: CreateProductResult): CreateProductResponse = CreateProductResponse(result.productId.value, result.status.name)
+    }
+}
+
+data class PublishProductResponse(
+    val productId: String,
+    val status: String,
+) {
+    companion object {
+        fun from(result: PublishProductResult): PublishProductResponse = PublishProductResponse(result.productId.value, result.status.name)
     }
 }

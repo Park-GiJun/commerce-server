@@ -35,6 +35,7 @@ import org.jetbrains.exposed.v1.core.stringParam
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.r2dbc.update
 import org.springframework.stereotype.Component
 
 private class ILikeOp(
@@ -132,9 +133,25 @@ class ProductCommandPersistenceAdapter : ProductCommandPersistencePort {
         return ProductId("P" + number.toString().padStart(MIN_ID_DIGITS, '0'))
     }
 
+    override suspend fun findByIdForUpdate(productId: ProductId): ProductModel? =
+        ProductTable
+            .selectAll()
+            .where { ProductTable.productId eq productId.value }
+            .forUpdate()
+            .map(ProductTable::toModel)
+            .singleOrNull()
+
     override suspend fun insert(product: ProductModel) {
         ProductTable.insert { assign(it, product) }
     }
+
+    override suspend fun markPublished(product: ProductModel): Boolean =
+        ProductTable.update({ (ProductTable.productId eq product.productId.value) and (ProductTable.status eq ProductStatus.DRAFT) }) {
+            it[status] = product.status
+            it[updatedAt] = product.updatedAt
+            it[updatedBy] = product.updatedBy.value
+            it[publishedAt] = product.publishedAt
+        } == 1
 
     private companion object {
         const val MIN_ID_DIGITS = 4

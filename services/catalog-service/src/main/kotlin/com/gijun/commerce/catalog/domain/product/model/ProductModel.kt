@@ -35,6 +35,23 @@ data class ProductModel(
 
     val isPublished: Boolean get() = status == ProductStatus.PUBLISHED
 
+    fun publish(
+        category: CategoryModel,
+        publishedAt: Instant,
+        publishedBy: UserId,
+    ): ProductModel {
+        require(category.categoryId == categoryId) { "상품의 분류가 아니다: $productId category=${category.categoryId}" }
+        if (isPublished) return this
+        if (!category.isActive) throw CategoryInactiveException(category.categoryId.value)
+        if (!category.isLeaf) throw CategoryNotLeafException(category.categoryId.value)
+        return copy(
+            status = ProductStatus.PUBLISHED,
+            updatedAt = publishedAt,
+            updatedBy = publishedBy,
+            publishedAt = publishedAt,
+        )
+    }
+
     companion object {
         fun create(
             productId: ProductId,

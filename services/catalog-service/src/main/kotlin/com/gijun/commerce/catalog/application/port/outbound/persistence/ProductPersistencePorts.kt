@@ -13,5 +13,9 @@ interface ProductQueryPersistencePort {
 interface ProductCommandPersistencePort {
     suspend fun nextProductId(): ProductId
 
+    suspend fun findByIdForUpdate(productId: ProductId): ProductModel?
+
     suspend fun insert(product: ProductModel)
+
+    suspend fun markPublished(product: ProductModel): Boolean
 }

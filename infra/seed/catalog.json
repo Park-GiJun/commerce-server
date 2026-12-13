@@ -53,6 +53,15 @@
                   "stock": 15,
                   "published": true,
                   "imageUrl": "/images/products/kadenz-full-wireless-white.webp"
+                },
+                {
+                  "slug": "metro-tkl",
+                  "name": "Takt Metro TKL 멤브레인",
+                  "description": "숫자 키패드를 뺀 Metro입니다. 조용한 멤브레인 방식이고 생활 방수와 흰색 백라이트를 갖췄습니다. 사무실과 공용 책상에 맞습니다.",
+                  "price": 35000,
+                  "stock": 71,
+                  "published": true,
+                  "imageUrl": "/images/products/metro-tkl.webp"
                 }
               ]
             },
@@ -103,6 +112,15 @@
                   "stock": 27,
                   "published": true,
                   "imageUrl": "/images/products/kadenz-65-wireless.webp"
+                },
+                {
+                  "slug": "kadenz-mini-60-white",
+                  "name": "Takt Kadenz Mini 60% 화이트",
+                  "description": "Kadenz Mini 60%의 흰색 모델입니다. 61키 배열과 핫스왑 소켓, 분리형 USB-C 케이블은 같습니다.",
+                  "price": 119000,
+                  "stock": 27,
+                  "published": true,
+                  "imageUrl": "/images/products/kadenz-mini-60-white.webp"
                 }
               ]
             },
@@ -153,6 +171,15 @@
                   "stock": 9,
                   "published": true,
                   "imageUrl": "/images/products/tenuto-pro-75.webp"
+                },
+                {
+                  "slug": "tenuto-75-wireless-white",
+                  "name": "Takt Tenuto 75% 무선 화이트",
+                  "description": "Tenuto 75% 무선의 흰색 모델입니다. 로우프로파일 스위치와 2.4GHz · 블루투스 연결, 알루미늄 상판은 같습니다.",
+                  "price": 169000,
+                  "stock": 22,
+                  "published": true,
+                  "imageUrl": "/images/products/tenuto-75-wireless-white.webp"
                 }
               ]
             }
@@ -208,6 +235,15 @@
                   "stock": 33,
                   "published": true,
                   "imageUrl": "/images/products/akzent-mini-wireless.webp"
+                },
+                {
+                  "slug": "auftakt-wireless",
+                  "name": "Takt Auftakt 무선",
+                  "description": "Auftakt의 무선 모델입니다. 2.4GHz 동글로 잇고 AA 건전지 하나로 300시간을 씁니다. 무게는 건전지를 넣어 82g입니다.",
+                  "price": 45000,
+                  "stock": 64,
+                  "published": true,
+                  "imageUrl": "/images/products/auftakt-wireless.webp"
                 }
               ]
             },
@@ -258,6 +294,15 @@
                   "stock": 21,
                   "published": true,
                   "imageUrl": "/images/products/synkope-vertical-wireless.webp"
+                },
+                {
+                  "slug": "synkope-wireless-white",
+                  "name": "Takt Synkope 무선 화이트",
+                  "description": "Synkope 무선의 흰색 모델입니다. 오른손에 맞춘 모양과 26K 센서, 무게 68g은 같습니다.",
+                  "price": 129000,
+                  "stock": 31,
+                  "published": true,
+                  "imageUrl": "/images/products/synkope-wireless-white.webp"
                 }
               ]
             }
@@ -313,6 +358,15 @@
                   "stock": 84,
                   "published": true,
                   "imageUrl": "/images/products/fermate-cloth-m-control.webp"
+                },
+                {
+                  "slug": "fermate-cloth-l-gray",
+                  "name": "Takt Fermate 천 패드 L 그레이",
+                  "description": "Fermate 천 패드 L의 회색 모델입니다. 450×400mm 크기와 두께 4mm, 마감한 테두리는 같습니다.",
+                  "price": 27000,
+                  "stock": 58,
+                  "published": true,
+                  "imageUrl": "/images/products/fermate-cloth-l-gray.webp"
                 }
               ]
             },
@@ -363,6 +417,15 @@
                   "stock": 12,
                   "published": true,
                   "imageUrl": "/images/products/fermate-glass-m.webp"
+                },
+                {
+                  "slug": "fermate-hard-xl",
+                  "name": "Takt Fermate 하드 패드 XL",
+                  "description": "Fermate 하드 패드를 490×420mm로 키웠습니다. 미세한 요철을 낸 폴리카보네이트 표면이고 바닥은 고무입니다. 낮은 감도로 크게 움직이는 손에 맞습니다.",
+                  "price": 49000,
+                  "stock": 19,
+                  "published": true,
+                  "imageUrl": "/images/products/fermate-hard-xl.webp"
                 }
               ]
             }
@@ -418,6 +481,15 @@
                   "stock": 19,
                   "published": true,
                   "imageUrl": "/images/products/rondo-mobile.webp"
+                },
+                {
+                  "slug": "rondo-wired-white",
+                  "name": "Takt Rondo 유선 화이트",
+                  "description": "Rondo 유선의 흰색 모델입니다. 홀 이펙트 스틱과 3m 분리형 케이블, 3.5mm 단자는 같습니다.",
+                  "price": 45000,
+                  "stock": 42,
+                  "published": true,
+                  "imageUrl": "/images/products/rondo-wired-white.webp"
                 }
               ]
             },
@@ -468,6 +540,15 @@
                   "stock": 20,
                   "published": true,
                   "imageUrl": "/images/products/kadenz-pad-24.webp"
+                },
+                {
+                  "slug": "kadenz-pad-12-white",
+                  "name": "Takt Kadenz Pad 12키 화이트",
+                  "description": "Kadenz Pad 12키의 흰색 모델입니다. 핫스왑 소켓과 다이얼 하나, 키마다 넣는 매크로는 같습니다.",
+                  "price": 59000,
+                  "stock": 36,
+                  "published": true,
+                  "imageUrl": "/images/products/kadenz-pad-12-white.webp"
                 }
               ]
             }
@@ -528,6 +609,15 @@
                   "stock": 10,
                   "published": true,
                   "imageUrl": "/images/products/resonanz-open-wireless.webp"
+                },
+                {
+                  "slug": "resonanz-wireless-gray",
+                  "name": "Takt Resonanz 무선 그레이",
+                  "description": "Resonanz 무선의 회색 모델입니다. 50mm 드라이버와 2.4GHz · 블루투스 동시 연결, 70시간 배터리는 같습니다.",
+                  "price": 189000,
+                  "stock": 17,
+                  "published": true,
+                  "imageUrl": "/images/products/resonanz-wireless-gray.webp"
                 }
               ]
             },

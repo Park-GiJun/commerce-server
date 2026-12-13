@@ -158,20 +158,21 @@ class SalesRankingTest : FunSpec() {
         test("가게 시드는 처음부터 모든 영역을 보여 준다") {
             val shop = DemoCommerceApi(InMemoryKeyValueStore(), { START }) { DemoFixture.BUYER }
             val promotions = shop.promotions()
-            promotions.strip?.title shouldBe "키보드 주간 · 기계식 키보드는 한 대만 담아도 배송비가 없습니다"
-            promotions.banners.map { it.title } shouldBe listOf("조립 PC 입문 기획전", "키보드 주간", "재택근무 책상 꾸리기")
+            promotions.strip?.title shouldBe "마우스 주간 · Akzent 무선은 한 대만 담아도 배송비가 없습니다"
+            val bannered = DemoDisplaySeed.EXHIBITIONS.filter { it.banner != null }
+            promotions.banners.map { it.title } shouldBe bannered.map { it.title }
             promotions.banners.all { it.imageUrl != null && it.linkUrl != null } shouldBe true
             val exhibitions = shop.exhibitions()
-            exhibitions.map { it.title } shouldBe promotions.banners.map { it.title }
+            exhibitions.map { it.title } shouldBe listOf("Kadenz 출시 기념전", "마우스 주간", "방송 시작 세트")
             exhibitions.all { it.products.size == DisplayRules.EXHIBITION_PREVIEW_PRODUCTS } shouldBe true
             shop.exhibition(exhibitions.first().exhibitionId).products.size shouldBe 8
             shop.popularRanking().size shouldBe DisplayRules.RANKING_SIZE_DEFAULT
-            shop.popularRanking().first().product.name shouldBe "기계식 키보드 87키 적축"
+            shop.popularRanking().first().product.name shouldBe "Takt Kadenz TKL 리니어"
             (shop.realtimeRanking().size >= 5) shouldBe true
             shop.recommendations().basis shouldBe RecommendationBasis.POPULAR
             val seeded = DemoSeed.state(START)
             seeded.exhibitions.size shouldBe DemoDisplaySeed.EXHIBITIONS.size
-            seeded.promotions.size shouldBe DemoDisplaySeed.STRIPS.size + 3
+            seeded.promotions.size shouldBe DemoDisplaySeed.STRIPS.size + bannered.size
             (seeded.orders.isEmpty() && seeded.purchases.isEmpty()) shouldBe true
         }
     }

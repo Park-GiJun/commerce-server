@@ -6,7 +6,7 @@
 |---|---|
 | 버킷 | `commerce-images` (웹 공개: 서명 없는 GET · HEAD만, 목록 없음) |
 | 키 | `uploads/<UUID>.<jpg·png·webp>` 관리자가 올린 그림 · `products/<slug>.webp` 시드 상품 그림 · `banners/<이름>.webp` 메인 배너 |
-| 공개 주소 | `/images/<키>` (예: `/images/products/gpu-entry-8g.webp`) |
+| 공개 주소 | `/images/<키>` (예: `/images/products/kadenz-tkl-linear.webp`) |
 | 접근 키 | `commerce-catalog` 하나. 버킷에 읽기 · 쓰기. env `IMAGE_STORAGE_ACCESS_KEY`(GK + 16진수 24자) · `IMAGE_STORAGE_SECRET_KEY`(16진수 64자) |
 | S3 API | 포트 3900, 리전 `garage`, 경로 방식 주소. 서명한 요청만 받는다 |
 | 웹 엔드포인트 | 포트 3902. 버킷은 `Host` 헤더로 고른다 (`Host: commerce-images`) |
@@ -14,7 +14,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `infra/storage/init.sh` | 레이아웃 · 버킷 · 접근 키 · 웹 공개를 맞춘다. Garage 컨테이너 안의 CLI를 `docker exec`로 부른다. 여러 번 해도 안전하다 |
-| `infra/seed/images.sh` | 시드 그림(상품 91장 · 배너 3장)을 `products/` · `banners/`에 올린다. aws-cli 컨테이너가 S3 API로 올린다. 같은 파일은 다시 올리지 않는다 |
+| `infra/seed/images.sh` | 시드 그림(상품 · 배너)을 `products/` · `banners/`에 올린다. aws-cli 컨테이너가 S3 API로 올린다. 같은 파일은 다시 올리지 않는다 |
 | `infra/dev/garage.toml` | 로컬 dev Garage의 설정 |
 
 ## 로컬
@@ -27,7 +27,7 @@
 | 웹 엔드포인트 | `http://127.0.0.1:19641` + `Host: commerce-images` |
 
 ```
-curl -H 'Host: commerce-images' http://127.0.0.1:19641/products/gpu-entry-8g.webp -o /dev/null -w '%{http_code}\n'
+curl -H 'Host: commerce-images' http://127.0.0.1:19641/products/kadenz-tkl-linear.webp -o /dev/null -w '%{http_code}\n'
 ```
 
 콘솔 개발 서버(19630)는 `/images/uploads`만 이 웹 엔드포인트로 넘긴다. 시드 그림 · 배너는 콘솔의 정적 자원이 낸다.
@@ -70,7 +70,7 @@ Garage는 홈서버 공용 인프라다. 컨테이너와 설정은 **`homeserver
 2. 버킷 · 키 · 웹 공개: `bash infra/storage/init.sh --env-file ~/deploy-src/commerce.env` (컨테이너 `infra-garage`).
 3. 시드 그림: `bash infra/seed/images.sh --env-file ~/deploy-src/commerce.env --network infra-net --endpoint http://infra-garage:3900`.
 4. 콘솔 컨테이너(`commerce-console`)가 떠 있어야 한다. `/images/`를 저장소로 넘기는 것은 콘솔의 nginx다 (`bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env console`). 올리기 API가 생기면 호스트 nginx의 `client_max_body_size 3M`도 적용한다 ([deploy/README.md](../../deploy/README.md)의 "처음 한 번" 6번).
-5. 확인: `curl -s -o /dev/null -w '%{http_code}\n' https://sub.gijun.net/images/products/gpu-entry-8g.webp` → 200.
+5. 확인: `curl -s -o /dev/null -w '%{http_code}\n' https://sub.gijun.net/images/products/kadenz-tkl-linear.webp` → 200.
 
 그림이나 스크립트가 바뀌면 배포(`deploy/deploy.sh`)가 알림만 남긴다. 2 · 3을 다시 돌린다.
 
@@ -88,7 +88,7 @@ Garage는 홈서버 공용 인프라다. 컨테이너와 설정은 **`homeserver
 
 로컬 dev(Garage v2.6.0, Docker Desktop)에서 본 것이다. 홈서버에는 아직 적용하지 않았다.
 
-- `./dev up`: Garage가 뜨고 `init.sh`가 레이아웃 · 버킷 · 키 · 웹 공개를 맞추고 `images.sh`가 상품 91장 · 배너 3장을 올린다. 두 번째 실행은 "이미 있다"만 적고 아무것도 다시 올리지 않는다.
+- `./dev up`: Garage가 뜨고 `init.sh`가 레이아웃 · 버킷 · 키 · 웹 공개를 맞추고 `images.sh`가 시드 그림(상품 · 배너)을 올린다. 두 번째 실행은 "이미 있다"만 적고 아무것도 다시 올리지 않는다.
 - 웹 엔드포인트: 있는 그림 200(`image/webp`, `Cache-Control: public, max-age=86400`), 없는 그림 404, 버킷 루트(목록) 404, PUT 400. S3 API에 서명 없는 GET은 403.
 - 콘솔 이미지(`client/Dockerfile`)를 띄워 dev Garage에 붙였다: `/images/products/<slug>.webp` · `/images/banners/<이름>.webp` 200, 없는 그림 · `/images/` · PUT · POST 404, 그 밖의 경로는 gateway 쪽으로 간다.
 - 틀린 형식의 접근 키는 `init.sh`가 Garage를 부르기 전에 멈춘다.

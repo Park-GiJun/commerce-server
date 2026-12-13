@@ -38,7 +38,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 
 | 주소 | 화면 | 로그인 | 지금 |
 |---|---|---|---|
-| `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(앞 상품 4개) → 실시간랭킹(최근 1시간) → 인기상품(최근 7일) → 맞춤상품(로그인한 회원만). 영역마다 따로 부르고, 빈 영역은 숨긴다 |
+| `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(제목 탭으로 하나만 펴 보인다. 앞 상품 4개) → 실시간랭킹(최근 1시간) → 맞춤상품(로그인한 회원만). 인기상품(최근 7일)은 본문이 아니라 상단 분류 줄의 순위 띠다 (아래 "디자인"). 영역마다 따로 부르고, 빈 영역은 숨긴다 |
 | `/products` | 전체 상품 | 없어도 됨 | 카드 목록. 검색어 · 정렬 · "더 보기"(20개씩) |
 | `/exhibitions/{exhibitionId}` | 기획전 상세 | 없어도 됨 | 기획전의 설명 · 기간 · 상품 전체. 노출 중이 아니면 안내가 나온다 |
 | `/categories/{categoryId}` | 분류의 상품 | 없어도 됨 | 그 분류와 아래 분류의 상품. 빵부스러기 · 옆 메뉴 · 좁히기 칩 |
@@ -92,7 +92,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 
 | 영역 | 화면 (`<Name>Page`) | 조각 |
 |---|---|---|
-| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionRow` · `RealtimeList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` |
+| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionTabs` · `ExhibitionRow` · `RankList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` · `PopularTicker`(셸의 분류 줄 오른쪽에 `Main.kt`가 꽂는다) |
 | `feature/catalog` | `ProductsPage` · `ProductPage` | `SortSelect` · `SideMenu` · `CategoryChips` · `ProductCard` · `BuyBox` |
 | `feature/cart` | `CartPage` | `CartLineRow` · `CartSummary` |
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
@@ -118,6 +118,8 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - 기본 테마는 light다. 시스템 설정을 따르지 않는다. 상단 바의 버튼으로 바꾸면 그 선택을 남긴다. `index.html`의 스크립트가 첫 그리기 전에 남긴 테마를 맞춘다.
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`shell/Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.
 - 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이다. 768px 이하에서는 메뉴를 접고 상단 바의 버튼으로 펴며, 검색창은 상단 바의 둘째 줄로 내려간다.
+- **인기상품 순위 띠**는 분류 줄의 오른쪽 끝에 있고 관리자 화면을 뺀 모든 화면에 나온다 (768px 이하에서는 분류 줄 아래의 한 줄). 평소에는 "순위 + 상품 이름" 한 줄이 3초마다 다음 순위로 넘어가고, `prefers-reduced-motion`이면 1위에서 멈춘다. 마우스를 올리거나 버튼을 누르면(Enter · 탭) 1~10위의 그림 · 이름 · 가격이 아래로 열리고, Esc · 바깥을 누르기 · 초점이 나가면 닫힌다. 넘어가는 글자는 버튼의 이름(`aria-label`)에 넣지 않아 낭독기가 따라 읽지 않는다. 순위가 비었거나 불러오지 못하면 띠를 숨긴다. 셸은 `feature`를 import하지 않으므로 `Shell`의 `barEnd` 자리에 `Main.kt`가 `PopularTicker`를 꽂는다.
+- **메인의 기획전**은 제목 탭(`role="tablist"`, ← · → · Home · End)과 고른 기획전 하나다. 저절로 넘어가지 않는다. 기획전이 하나면 탭 없이 그 하나만 보인다. 768px 이하에서는 상품 줄이 옆으로 넘긴다.
 - 강조색은 앱 변수 `--cm-accent*`이고 `styles.css` 맨 위에서 디자인 시스템의 brand 토큰(`--ds-color-brand-*`)을 가리킨다.
 - 상품 이미지는 `Thumb`가 그린다. 주소가 없거나 읽지 못하면 같은 자리에 아이콘을 놓는다. 이미지는 장식이라 `alt`를 비운다 (이름이 바로 옆에 있다).
 

@@ -44,12 +44,11 @@ private fun DemoMainPage() {
     var promotionTry by remember { mutableStateOf(0) }
     var exhibitionTry by remember { mutableStateOf(0) }
     var realtimeTry by remember { mutableStateOf(0) }
-    var popularTry by remember { mutableStateOf(0) }
     var recommendationTry by remember { mutableStateOf(0) }
     val promotions = rememberLoad(promotionTry) { Backend.display.promotions() }
     val exhibitions = rememberLoad(exhibitionTry) { Backend.display.exhibitions() }
     val realtime = rememberLoad(realtimeTry) { Backend.display.realtimeRanking(RANKING_SIZE) }
-    val popular = rememberLoad(popularTry) { Backend.display.popularRanking(RANKING_SIZE) }
+    val popular = rememberLoad { Backend.display.popularRanking(RANKING_SIZE) }
     val recommendations =
         rememberLoad(recommendationTry, email) { if (email == null) null else Backend.display.recommendations(RECOMMENDATION_SIZE) }
 
@@ -68,7 +67,7 @@ private fun DemoMainPage() {
         loadingLabel = DisplayText.LOADING_EXHIBITIONS,
         isEmpty = { it.isEmpty() },
         onRetry = { exhibitionTry++ },
-    ) { loaded -> loaded.forEach { ExhibitionRow(it) } }
+    ) { loaded -> ExhibitionTabs(loaded) }
     DisplayArea(
         title = DisplayText.REALTIME,
         load = realtime,
@@ -76,15 +75,7 @@ private fun DemoMainPage() {
         isEmpty = { it.isEmpty() },
         onRetry = { realtimeTry++ },
         sub = DisplayText.REALTIME_SUB,
-    ) { loaded -> RealtimeList(loaded) }
-    DisplayArea(
-        title = DisplayText.POPULAR,
-        load = popular,
-        loadingLabel = DisplayText.LOADING_POPULAR,
-        isEmpty = { it.isEmpty() },
-        onRetry = { popularTry++ },
-        sub = DisplayText.POPULAR_SUB,
-    ) { loaded -> ProductShelf(loaded.map { it.product }, loaded.map { it.rank }) }
+    ) { loaded -> RankList(loaded) }
     if (email == null) {
         SignInForRecommendations()
     } else {

@@ -1,6 +1,6 @@
 # M1. 핵심 루프: 상품 공개 → 장바구니 → 주문 → 재고 예약 → 결제 → 배송
 
-> 상태: 진행 중 (00 · 03) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
+> 상태: 진행 중 (00 · 02 · 03) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
 
 ## 목표
 
@@ -27,7 +27,7 @@
 |---|---|---|---|
 | 00 | [M1/00-persistence-tables.md](M1/00-persistence-tables.md) | 표 정의: 마이그레이션 · Exposed `object` · 왕복 테스트 (catalog는 `product` · `category`) | 전부 |
 | 01 | [M1/01-contracts-vo.md](M1/01-contracts-vo.md) | 공유 값 타입(`UserId`도 UUID 형식), 페이로드 11개(`order.confirmed`에 `placedAt`, `order.paid`의 줄에 `productName` · `imageUrl`), `EventIds` | contracts |
-| 02 | M1/02-user.md | 가입 · 로그인 · 토큰 (관리자 이메일), `GET /api/users/me`. 가입 이메일 중복 409, 로그인 실패 401 | user |
+| 02 | [M1/02-user.md](M1/02-user.md) | 가입 · 로그인 · 토큰 (관리자 이메일), `GET /api/users/me`. 가입 이메일 중복 409, 로그인 실패 401 | user |
 | 03 | [M1/03-catalog-inventory.md](M1/03-catalog-inventory.md) | 분류 생성 · 이름 변경 · 비활성화 · 조회, 상품 등록(분류 필수, `imageUrl` 선택) · 공개 · 상품 찾기(분류 · 검색어 · 정렬 · 커서 페이지, F001 §5.2) · 관리자의 상품 목록, 재고 행 · 입고 · 재고 조회(하나 · 여러 건, F001 §5.3). 아래 "03의 gateway · 경로 할 일" | catalog · inventory |
 | 04 | M1/04-cart-order.md | 상품 사본(`image_url` 포함), 주문 줄의 `image_url`, 장바구니(`updated_at`, 공개되지 않은 상품 담기 404), 주문 접수(배송지 값 타입, 접수 시각 → 장바구니 조회, 금액 상한 초과 422), 주문 조회 · 주문 찾기(상태 · 커서 페이지, F001 §5.5) | cart · order |
 | 05 | M1/05-reservation.md | 재고 예약 · 거절(`UNKNOWN_PRODUCT` · `OUT_OF_STOCK`의 `shortages[]`), `AWAITING_PAYMENT` · `REJECTED`(모자란 상품 `order_shortage` 저장 · 주문 상세에 `shortages[]`), `order.confirmed` 뒤 접수 시각으로 거른 장바구니 비우기 | inventory · order · cart |
@@ -38,10 +38,10 @@
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다. 각 단계는 그 서비스의 `<Svc>ErrorCode`, outbox relay · 멱등 소비 배선, 범위에 든 조회 API, `Idempotency-Key` 요청의 멱등 규칙(F001 §6 멱등 표)을 포함한다. F001 §6이 status만 정한 오류는 `<Svc>ErrorCode`를 만드는 단계에서 코드 이름을 짓고 F001 §6 오류 표에 더한다.
 
-**03의 gateway · 경로 할 일** (코드가 문서를 따라와야 하는 것)
+**03의 gateway · 경로 할 일** (코드가 문서를 따라와야 하는 것. 네 줄 가운데 첫 리스너의 DLT 줄만 남았다. 나머지 셋의 진행은 [03](M1/03-catalog-inventory.md) 단계 5 · 6 · 10)
 
-- `platform/api-gateway`의 `SecurityConfig`: `GET /api/categories`를 `permitAll`에 더한다 (ADR-0004). 지금 공개는 `POST /api/auth/signup` · `POST /api/auth/login`과 `GET /api/products/**`다.
-- `config-repo/api-gateway.yml`: catalog 라우트의 `Path`에 `/api/categories/**` · `/api/admin/categories/**`를 더한다. 지금은 `/api/products/**` · `/api/admin/products/**`뿐이다.
+- `platform/api-gateway`의 `SecurityConfig`: `GET /api/categories`를 `permitAll`에 둔다 (ADR-0004).
+- `config-repo/api-gateway.yml`: catalog 라우트의 `Path`에 `/api/categories/**` · `/api/admin/categories/**`를 둔다.
 - 첫 리스너(`inventory`의 `product.published`)를 만들 때 envelope 역직렬화 실패가 바로 DLT로 가게 한다 (F001 §7 DLT). 지금 `libs/shared`의 오류 처리는 `NonRetryableRecordException`만 재시도에서 빼고, `ContractJson.readEnvelope`의 Jackson 예외는 5번 재시도한 뒤 DLT로 간다. 읽기 실패를 `ContractViolationException`으로 감싼다.
 - `CategoryAdminCommandWebAdapter`의 경로는 `/api/admin/categories`다 (F001 §6 관리자 API 표). `Admin` 어댑터의 경로는 `/api/admin`으로 시작해야 하고 `CatalogArchitectureTest`가 이것을 본다.
 

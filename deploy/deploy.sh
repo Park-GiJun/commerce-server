@@ -29,12 +29,12 @@ BUILDER="${COMMERCE_BUILDER:-}"
 BUILDER_ENDPOINT="${COMMERCE_BUILDER_ENDPOINT:-}"
 CONFIG_REPO="platform/config-server/src/main/resources/config-repo/"
 
-BACKEND=(config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
+BACKEND=(config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service display-service)
 PLATFORM=(config-server discovery-server)
 CONSOLE=console
 MODULES=("${BACKEND[@]}" "$CONSOLE")
 CONSOLE_BACKEND_DEFAULT="${CONSOLE_BACKEND_DEFAULT:-mixed}"
-CONFIG_CLIENTS=(api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service)
+CONFIG_CLIENTS=(api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service display-service)
 
 VERSION_RE='^[0-9]+\.[0-9]+\.[0-9]+$'
 

@@ -168,6 +168,19 @@ services:
       SHIPPING_DB: ${SHIPPING_DB:?SHIPPING_DB 가 필요하다}
       SHIPPING_DB_READ: ${SHIPPING_DB_READ:-${SHIPPING_DB}}
 
+  display-service:
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-display-service:${TAG_DISPLAY_SERVICE:?TAG_DISPLAY_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    container_name: commerce-display-service
+    restart: unless-stopped
+    mem_limit: 512m
+    networks: [commerce-net, infra-net, lab-otlp]
+    depends_on: *platform-ready
+    environment:
+      <<: *service-env
+      EUREKA_INSTANCE_HOSTNAME: commerce-display-service
+      DISPLAY_DB: ${DISPLAY_DB:?DISPLAY_DB 가 필요하다}
+      DISPLAY_DB_READ: ${DISPLAY_DB_READ:-${DISPLAY_DB}}
+
   console:
     image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-console:${TAG_CONSOLE:?TAG_CONSOLE 이 필요하다 (deploy/deploy.sh 로 배포한다)}
     container_name: commerce-console

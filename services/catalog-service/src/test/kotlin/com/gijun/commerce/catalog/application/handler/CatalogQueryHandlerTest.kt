@@ -1,7 +1,9 @@
 package com.gijun.commerce.catalog.application.handler
 
+import com.gijun.commerce.catalog.application.dto.condition.AdminProductListCondition
 import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
+import com.gijun.commerce.catalog.application.dto.query.ListAdminProductsQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
@@ -13,6 +15,7 @@ import com.gijun.commerce.catalog.domain.product.enums.ProductSort
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.exception.ProductNotFoundException
 import com.gijun.commerce.catalog.domain.product.model.ProductModel
+import com.gijun.commerce.catalog.domain.product.vo.AdminProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
@@ -91,8 +94,13 @@ class CatalogQueryHandlerTest :
         val activeCategories = mutableListOf<CategoryModel>()
         val publishedRows = mutableListOf<ProductModel>()
         val asked = mutableListOf<PublishedProductSearchCondition>()
+        val allCategories = mutableListOf<CategoryModel>()
+        val allRows = mutableListOf<ProductModel>()
+        val adminAsked = mutableListOf<AdminProductListCondition>()
         val categories =
             object : CategoryQueryPersistencePort {
+                override suspend fun findAll(): List<CategoryModel> = allCategories.toList()
+
                 override suspend fun findAllActive(): List<CategoryModel> = activeCategories.toList()
 
                 override suspend fun findActiveById(categoryId: CategoryId): CategoryModel? =
@@ -107,6 +115,11 @@ class CatalogQueryHandlerTest :
                     asked += condition
                     return publishedRows.take(condition.limit)
                 }
+
+                override suspend fun findAll(condition: AdminProductListCondition): List<ProductModel> {
+                    adminAsked += condition
+                    return allRows.take(condition.limit)
+                }
             }
         val categoryHandler = CategoryQueryHandler(transactions, categories)
         val productHandler = ProductQueryHandler(transactions, products, categories)
@@ -116,6 +129,9 @@ class CatalogQueryHandlerTest :
             activeCategories.clear()
             publishedRows.clear()
             asked.clear()
+            allCategories.clear()
+            allRows.clear()
+            adminAsked.clear()
         }
 
         test("분류 나무는 상위 분류 아래에 받은 순서대로 달리고 replica 블록으로 읽는다") {
@@ -215,5 +231,55 @@ class CatalogQueryHandlerTest :
 
         test("없는 상품의 상세는 ProductNotFoundException 이다") {
             shouldThrow<ProductNotFoundException> { productHandler.getProduct(GetProductQuery(ProductId("P0404"))) }
+        }
+
+        test("관리자의 분류 나무는 비활성 분류와 상태를 싣고 replica 블록으로 읽는다") {
+            allCategories +=
+                listOf(
+                    category("C0001", 1, null, "주방"),
+                    category("C0002", 2, "C0001", "식기").copy(
+                        status = CategoryStatus.INACTIVE,
+                        deactivatedAt = createdAt,
+                    ),
+                )
+
+            val tree = categoryHandler.getAdminCategoryTree()
+
+            tree.single().status shouldBe CategoryStatus.ACTIVE
+            tree
+                .single()
+                .children
+                .single()
+                .categoryId shouldBe CategoryId("C0002")
+            tree
+                .single()
+                .children
+                .single()
+                .status shouldBe CategoryStatus.INACTIVE
+            transactions.blocks shouldContainExactly listOf("query")
+        }
+
+        test("관리자의 상품 목록은 size + 1 행을 읽고, 한 행이 남으면 마지막 행의 등록 시각과 상품 번호가 커서다") {
+            allRows += listOf(product(3, publishedAt = null), product(2), product(1, publishedAt = null))
+            val cursor = AdminProductCursor(createdAt.plusSeconds(9), ProductId("P0009"))
+
+            val page = productHandler.listAdminProducts(ListAdminProductsQuery(ProductStatus.DRAFT, PageSize(2), cursor))
+
+            adminAsked.single() shouldBe AdminProductListCondition(ProductStatus.DRAFT, cursor, 3)
+            page.items.map { it.productId.value } shouldContainExactly listOf("P0003", "P0002")
+            page.items.map { it.status } shouldContainExactly listOf(ProductStatus.DRAFT, ProductStatus.PUBLISHED)
+            page.items.first().publishedAt shouldBe null
+            page.nextCursor shouldBe AdminProductCursor(createdAt, ProductId("P0002"))
+            transactions.blocks shouldContainExactly listOf("query")
+        }
+
+        test("관리자의 상품 목록에 남는 행이 없으면 커서가 없다") {
+            allRows += listOf(product(2), product(1, publishedAt = null))
+
+            val page = productHandler.listAdminProducts(ListAdminProductsQuery(size = PageSize(2)))
+
+            adminAsked.single() shouldBe AdminProductListCondition(null, null, 3)
+            page.items.size shouldBe 2
+            page.nextCursor shouldBe null
         }
     })

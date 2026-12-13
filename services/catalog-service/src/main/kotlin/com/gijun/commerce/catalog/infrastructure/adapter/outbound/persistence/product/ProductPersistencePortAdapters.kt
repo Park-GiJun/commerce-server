@@ -1,5 +1,6 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.product
 
+import com.gijun.commerce.catalog.application.dto.condition.AdminProductListCondition
 import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductCommandPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
@@ -7,6 +8,7 @@ import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.model.ProductModel
+import com.gijun.commerce.catalog.domain.product.vo.AdminProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryTable
@@ -68,6 +70,25 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
             .map(ProductTable::toModel)
             .toList()
     }
+
+    override suspend fun findAll(condition: AdminProductListCondition): List<ProductModel> {
+        val conditions =
+            listOfNotNull(
+                condition.status?.let { ProductTable.status eq it },
+                condition.cursor?.let(::afterCreated),
+            )
+        return ProductTable
+            .selectAll()
+            .apply { if (conditions.isNotEmpty()) where { conditions.reduce { all, condition -> all and condition } } }
+            .orderBy(ProductTable.createdAt to SortOrder.DESC, ProductTable.productId to SortOrder.DESC)
+            .limit(condition.limit)
+            .map(ProductTable::toModel)
+            .toList()
+    }
+
+    private fun afterCreated(cursor: AdminProductCursor): Op<Boolean> =
+        (ProductTable.createdAt less cursor.createdAt) or
+            ((ProductTable.createdAt eq cursor.createdAt) and (ProductTable.productId less cursor.productId.value))
 
     private fun published(): Op<Boolean> = ProductTable.status eq ProductStatus.PUBLISHED
 

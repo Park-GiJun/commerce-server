@@ -5,6 +5,7 @@ import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.vo.AdminProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
+import com.gijun.commerce.catalog.domain.product.vo.PublishedProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ProductId
@@ -29,4 +30,9 @@ data class ListAdminProductsQuery(
     val status: ProductStatus? = null,
     val size: PageSize = PageSize.DEFAULT,
     val cursor: AdminProductCursor? = null,
+)
+
+data class ListInternalProductsQuery(
+    val size: PageSize = PageSize.DEFAULT,
+    val cursor: PublishedProductCursor? = null,
 )

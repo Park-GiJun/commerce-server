@@ -3,6 +3,7 @@ package com.gijun.commerce.client.core.nav
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.DisplayRules
 import com.gijun.commerce.client.contract.UserRole
+import com.gijun.commerce.client.core.rule.SupportRules
 
 sealed interface Route {
     data object Main : Route
@@ -33,6 +34,16 @@ sealed interface Route {
 
     data object Login : Route
 
+    data object Notices : Route
+
+    data class Notice(
+        val noticeId: String,
+    ) : Route
+
+    data object Faq : Route
+
+    data object Support : Route
+
     data class Admin(
         val section: AdminSection,
     ) : Route
@@ -58,6 +69,9 @@ sealed interface Route {
                 Orders -> "주문 내역"
                 is Order -> "주문 상세"
                 Login -> "로그인"
+                Notices, is Notice -> "공지사항"
+                Faq -> "자주 묻는 질문"
+                Support -> "고객센터"
                 is Admin -> "관리자 · " + section.label
                 is NotFound -> "없는 화면"
             }
@@ -70,10 +84,14 @@ sealed interface Route {
         const val ORDERS_URL = "/orders"
         const val LOGIN_URL = "/login"
         const val ADMIN_URL = "/admin"
+        const val NOTICES_URL = "/notices"
+        const val FAQ_URL = "/faq"
+        const val SUPPORT_URL = "/support"
         private const val PRODUCT_PREFIX = "/products/"
         private const val CATEGORY_PREFIX = "/categories/"
         private const val ORDER_PREFIX = "/orders/"
         private const val EXHIBITION_PREFIX = "/exhibitions/"
+        private const val NOTICE_PREFIX = "/notices/"
 
         fun parse(path: String): Route {
             val clean = path.substringBefore('?').substringBefore('#').trimEnd('/').ifEmpty { "/" }
@@ -84,6 +102,9 @@ sealed interface Route {
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders
                 clean == LOGIN_URL -> Login
+                clean == NOTICES_URL -> Notices
+                clean == FAQ_URL -> Faq
+                clean == SUPPORT_URL -> Support
                 clean == ADMIN_URL -> Admin(AdminSection.DEFAULT)
                 AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.DEFAULT)
                 clean.startsWith(PRODUCT_PREFIX) && CommerceRules.isProductId(clean.removePrefix(PRODUCT_PREFIX)) ->
@@ -94,6 +115,8 @@ sealed interface Route {
                     Order(clean.removePrefix(ORDER_PREFIX))
                 clean.startsWith(EXHIBITION_PREFIX) && DisplayRules.isExhibitionId(clean.removePrefix(EXHIBITION_PREFIX)) ->
                     Exhibition(clean.removePrefix(EXHIBITION_PREFIX))
+                clean.startsWith(NOTICE_PREFIX) && SupportRules.isNoticeId(clean.removePrefix(NOTICE_PREFIX)) ->
+                    Notice(clean.removePrefix(NOTICE_PREFIX))
                 else -> NotFound(clean)
             }
         }
@@ -105,6 +128,8 @@ sealed interface Route {
         fun orderUrl(orderId: String): String = ORDER_PREFIX + orderId
 
         fun exhibitionUrl(exhibitionId: String): String = EXHIBITION_PREFIX + exhibitionId
+
+        fun noticeUrl(noticeId: String): String = NOTICE_PREFIX + noticeId
     }
 }
 

@@ -14,7 +14,7 @@
   - [x] 분류 생성 `POST /api/admin/categories` (`CreateCategoryUseCase` · `CategoryCommandHandler` · `CategoryCommandPersistencePort`). 나머지 명령이 따라 쓸 본보기다
   - [x] 분류 이름 변경 `PATCH /api/admin/categories/{categoryId}` · 비활성화 `POST /api/admin/categories/{categoryId}/deactivate` (`RenameCategoryUseCase` · `DeactivateCategoryUseCase`). 예외는 애그리거트별 `domain/<aggregate>/exception`, `InvalidRequestException`은 `shared/web/common`으로 옮겼다
   - [x] 상품 등록 `POST /api/admin/products` (`CreateProductUseCase` · `ProductCommandHandler` · `ProductCommandPersistencePort`). persistence 포트는 애그리거트마다 한 파일(`<Agg>PersistencePorts.kt`)에 command · query 인터페이스를 함께 둔다
-  - [ ] 행위자와 감사 컬럼 (F001 §5 "감사 컬럼" · §6, [ADR-0016](../../adr/0016-audit-columns-on-human-edited-tables.md)). 상품 공개보다 먼저 한다. 공개도 `product`를 고치므로 처음부터 행위자를 싣고 만든다. 선행: [00](00-persistence-tables.md) 단계 9의 catalog 마이그레이션
+  - [x] 행위자와 감사 컬럼 (F001 §5 "감사 컬럼" · §6, [ADR-0016](../../adr/0016-audit-columns-on-human-edited-tables.md)). 상품 공개보다 먼저 한다. 공개도 `product`를 고치므로 처음부터 행위자를 싣고 만든다. 선행: [00](00-persistence-tables.md) 단계 9의 catalog 마이그레이션
     - `CategoryAdminCommandWebAdapter` · `ProductAdminCommandWebAdapter`가 `X-User-Id`를 `UserId`로 읽어 커맨드의 `actorId`에 넣는다. 틀린 값은 400 `INVALID_REQUEST`
     - `CategoryModel` · `ProductModel`에 `createdBy` · `updatedAt` · `updatedBy`. 만들 때 `updated_*`를 `created_*`와 같게, 이름 변경 · 비활성화는 `updated_*`를 그 명령의 `Clock` 시각 · 행위자로
     - `toModel` / `assign`, 이미 만든 명령 넷(분류 생성 · 이름 변경 · 비활성화, 상품 등록)의 커맨드 · 핸들러 · 테스트
@@ -51,3 +51,15 @@ curl -s localhost:19600/api/products/P0001
 ```
 
 catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸린다. 그동안은 503이다.
+
+## 기록
+
+### 6. 행위자와 감사 컬럼 (2026-12-13)
+
+- 이미 만든 명령 넷(분류 생성 · 이름 변경 · 비활성화, 상품 등록)의 커맨드에 `actorId: UserId`를 실었다. 요청 본문에는 넣지 않는다. 두 Admin WebAdapter가 `@RequestHeader("X-User-Id")`를 `actorId()`(`shared/web/common`)로 `UserId`로 만들어 `toCommand(actorId)`에 넘긴다. 헤더가 없으면 프레임워크의 400(`BAD_REQUEST`), 틀린 값은 400 `INVALID_REQUEST`다.
+- `UserId`가 `libs/contracts/vo`에 없어 먼저 만들었다 ([01](01-contracts-vo.md) 단계 1의 일부). 8-4-4-4-12 꼴의 16진수만 받고 대소문자는 가리지 않으며 값을 바꾸지 않는다. nil UUID도 받는다 (있던 행을 읽어야 한다).
+- `CategoryModel` · `ProductModel`에 `createdBy` · `updatedAt` · `updatedBy`. `create`가 `updated_*`를 `created_*`와 같게 채우고, `rename` · `deactivate`가 시각과 행위자를 받아 `updated_*`를 바꾼다. 모델도 `updatedAt >= createdAt`을 지킨다.
+- F001 §5.2의 "아무것도 바꾸지 않는 명령은 감사 컬럼도 바꾸지 않는다"를 이미 비활성인 분류의 비활성화와 **지금 이름과 같은 이름으로 바꾸기**에 적용했다. 둘 다 모델이 자기 자신을 돌려준다.
+- `CategoryCommandPersistenceAdapter.update`가 `updated_at` · `updated_by`를 함께 쓴다. `created_*`는 쓰지 않는다.
+- 상품 공개는 만들지 않았다. `ProductModel`에 공개 전이가 생기면 `published_at`과 `updated_at`을 같은 시각으로, `updated_by`를 행위자로 채운다.
+- 확인: `./gradlew :libs:contracts:test :services:catalog-service:test` 통과(contracts 36개, catalog 191개). `:platform:api-gateway:test`와 다른 서비스 · 콘솔은 바뀐 것이 없어 돌리지 않았다.

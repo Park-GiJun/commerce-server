@@ -31,6 +31,7 @@ class ProductCommandHandler(
                     price = command.price,
                     imageUrl = command.imageUrl,
                     createdAt = clock.instant(),
+                    createdBy = command.actorId,
                 )
             products.insert(product)
             CreateProductResult.from(product)

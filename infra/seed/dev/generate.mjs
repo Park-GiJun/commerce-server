@@ -7,6 +7,7 @@
 // 분류 번호는 JSON 에 적힌 순서(깊이 우선)대로 매긴다: C0001 …
 // 상품은 seed.sh 와 같은 순서다: 소분류마다 첫 상품부터 한 바퀴씩. 번호 P0001 … 와 등록 · 공개 시각이 그 순서를 따른다.
 // 시각은 고정이다. 다시 만들어도 같은 SQL 이 나온다.
+// 감사 컬럼: updated_at 은 등록 시각이고 공개된 상품은 공개 시각이다. created_by · updated_by 는 nil UUID 다 (행위자를 모른다, F001 §5 「감사 컬럼」).
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +19,7 @@ const target = join(here, 'catalog.sql')
 const CREATED_AT = Date.parse('2026-12-01T00:00:00Z')
 const PUBLISHED_FROM = Date.parse('2026-12-02T00:00:00Z')
 const MINUTE = 60_000
+const UNKNOWN_ACTOR = '00000000-0000-0000-0000-000000000000'
 
 const text = (value) => (value === null || value === undefined ? 'NULL' : `'${String(value).replaceAll("'", "''")}'`)
 const time = (millis) => `'${new Date(millis).toISOString()}'`
@@ -45,12 +47,14 @@ const products = listed
 
 const categoryRows = categories.map(
     (c) =>
-        `    (${text(c.categoryId)}, ${text(c.parentId)}, ${c.parentId ? c.depth - 1 : 'NULL'}, ${c.depth}, ${text(c.name)}, 'ACTIVE', ${time(CREATED_AT)})`,
+        `    (${text(c.categoryId)}, ${text(c.parentId)}, ${c.parentId ? c.depth - 1 : 'NULL'}, ${c.depth}, ${text(c.name)}, 'ACTIVE', ${time(CREATED_AT)}, ${text(UNKNOWN_ACTOR)}, ${time(CREATED_AT)}, ${text(UNKNOWN_ACTOR)})`,
 )
 const productRows = products.map((p, index) => {
+    const createdAt = time(CREATED_AT + index * MINUTE)
     const publishedAt = p.published ? time(PUBLISHED_FROM + index * MINUTE) : 'NULL'
+    const updatedAt = p.published ? publishedAt : createdAt
     const status = p.published ? 'PUBLISHED' : 'DRAFT'
-    return `    (${text(p.productId)}, ${text(p.categoryId)}, 3, ${text(p.name)}, ${text(p.description)}, ${p.price}, ${text(p.imageUrl)}, '${status}', ${time(CREATED_AT + index * MINUTE)}, ${publishedAt})`
+    return `    (${text(p.productId)}, ${text(p.categoryId)}, 3, ${text(p.name)}, ${text(p.description)}, ${p.price}, ${text(p.imageUrl)}, '${status}', ${createdAt}, ${text(UNKNOWN_ACTOR)}, ${updatedAt}, ${text(UNKNOWN_ACTOR)}, ${publishedAt})`
 })
 const pairs = (rows, key) => rows.map((row) => `(${text(row[key])}, ${text(row.name)})`).join(', ')
 
@@ -76,11 +80,11 @@ BEGIN
     END IF;
 END $$;
 
-INSERT INTO category (category_id, parent_id, parent_depth, depth, name, status, created_at) VALUES
+INSERT INTO category (category_id, parent_id, parent_depth, depth, name, status, created_at, created_by, updated_at, updated_by) VALUES
 ${categoryRows.join(',\n')}
 ON CONFLICT DO NOTHING;
 
-INSERT INTO product (product_id, category_id, category_depth, name, description, price, image_url, status, created_at, published_at) VALUES
+INSERT INTO product (product_id, category_id, category_depth, name, description, price, image_url, status, created_at, created_by, updated_at, updated_by, published_at) VALUES
 ${productRows.join(',\n')}
 ON CONFLICT DO NOTHING;
 

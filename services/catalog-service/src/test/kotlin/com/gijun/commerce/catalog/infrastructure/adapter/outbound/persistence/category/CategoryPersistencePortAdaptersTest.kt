@@ -5,12 +5,14 @@ import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicat
 import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_AT
+import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.CREATED_BY
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.LEAF
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.MIDDLE
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.TOP
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.active
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryFixtures.seedTree
 import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
@@ -27,6 +29,7 @@ class CategoryPersistencePortAdaptersTest :
     FunSpec({
         val adapter = CategoryQueryPersistenceAdapter()
         val commandAdapter = CategoryCommandPersistenceAdapter()
+        val actor = UserId("22222222-2222-4222-8222-222222222222")
 
         suspend fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
@@ -49,6 +52,9 @@ class CategoryPersistencePortAdaptersTest :
                 leaf?.name shouldBe CategoryName("머그컵")
                 leaf?.status shouldBe CategoryStatus.ACTIVE
                 leaf?.createdAt shouldBe CREATED_AT
+                leaf?.createdBy shouldBe UserId(CREATED_BY)
+                leaf?.updatedAt shouldBe CREATED_AT
+                leaf?.updatedBy shouldBe UserId(CREATED_BY)
                 leaf?.deactivatedAt shouldBe null
                 db.transactions.query { adapter.findActiveById(CategoryId(TOP)) }?.parentId shouldBe null
             }
@@ -69,13 +75,11 @@ class CategoryPersistencePortAdaptersTest :
                 db.seedTree()
                 db.transactions.write {
                     CategoryTable.insert {
-                        active(it, "C0010", 1, null, "가전")
-                        it[createdAt] = CREATED_AT.plusSeconds(5)
+                        active(it, "C0010", 1, null, "가전", createdAt = CREATED_AT.plusSeconds(5))
                     }
                     CategoryTable.insert { active(it, "C0004", 3, MIDDLE, "접시") }
                     CategoryTable.insert {
-                        active(it, "C0005", 1, null, "가구")
-                        it[createdAt] = CREATED_AT.minusSeconds(5)
+                        active(it, "C0005", 1, null, "가구", createdAt = CREATED_AT.minusSeconds(5))
                     }
                 }
                 db.deactivate("C0004")
@@ -116,7 +120,7 @@ class CategoryPersistencePortAdaptersTest :
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val middle = db.transactions.read { adapter.findActiveById(CategoryId(MIDDLE)) }
-                val plate = CategoryModel.create(CategoryId("C0004"), middle, CategoryName("접시"), CREATED_AT)
+                val plate = CategoryModel.create(CategoryId("C0004"), middle, CategoryName("접시"), CREATED_AT, actor)
 
                 db.transactions.write { commandAdapter.insert(plate) }
 
@@ -128,8 +132,8 @@ class CategoryPersistencePortAdaptersTest :
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val top = db.transactions.read { adapter.findActiveById(CategoryId(TOP)) }
-                val sibling = CategoryModel.create(CategoryId("C0004"), top, CategoryName("식기"), CREATED_AT)
-                val root = CategoryModel.create(CategoryId("C0005"), null, CategoryName("주방"), CREATED_AT)
+                val sibling = CategoryModel.create(CategoryId("C0004"), top, CategoryName("식기"), CREATED_AT, actor)
+                val root = CategoryModel.create(CategoryId("C0005"), null, CategoryName("주방"), CREATED_AT, actor)
 
                 shouldThrow<CategoryNameDuplicatedException> { db.transactions.write { commandAdapter.insert(sibling) } }
                 shouldThrow<CategoryNameDuplicatedException> { db.transactions.write { commandAdapter.insert(root) } }
@@ -139,7 +143,7 @@ class CategoryPersistencePortAdaptersTest :
         test("이름 밖의 제약 위반은 그대로 올린다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
-                val sameId = CategoryModel.create(CategoryId(TOP), null, CategoryName("가전"), CREATED_AT)
+                val sameId = CategoryModel.create(CategoryId(TOP), null, CategoryName("가전"), CREATED_AT, actor)
 
                 db.violationOf { commandAdapter.insert(sameId) } shouldBe "pk_category"
             }
@@ -170,15 +174,23 @@ class CategoryPersistencePortAdaptersTest :
             }
         }
 
-        test("고친 분류를 읽으면 이름 · 상태 · 비활성 시각이 모델대로다") {
+        test("고친 분류를 읽으면 이름 · 상태 · 비활성 시각과 고친 시각 · 행위자가 모델대로이고 만든 시각 · 행위자는 그대로다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val leaf = db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(LEAF)) }!!
-                val changed = leaf.rename(CategoryName("찻잔")).deactivate(false, CREATED_AT.plusSeconds(30))
+                val changed =
+                    leaf
+                        .rename(CategoryName("찻잔"), CREATED_AT.plusSeconds(20), actor)
+                        .deactivate(false, CREATED_AT.plusSeconds(30), actor)
 
                 db.transactions.write { commandAdapter.update(changed) }
 
-                db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(LEAF)) } shouldBe changed
+                val found = db.transactions.write { commandAdapter.findByIdForUpdate(CategoryId(LEAF)) }
+                found shouldBe changed
+                found?.createdAt shouldBe CREATED_AT
+                found?.createdBy shouldBe UserId(CREATED_BY)
+                found?.updatedAt shouldBe CREATED_AT.plusSeconds(30)
+                found?.updatedBy shouldBe actor
             }
         }
 
@@ -186,11 +198,11 @@ class CategoryPersistencePortAdaptersTest :
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val middle = db.transactions.read { adapter.findActiveById(CategoryId(MIDDLE)) }
-                val plate = CategoryModel.create(CategoryId("C0004"), middle, CategoryName("접시"), CREATED_AT)
+                val plate = CategoryModel.create(CategoryId("C0004"), middle, CategoryName("접시"), CREATED_AT, actor)
                 db.transactions.write { commandAdapter.insert(plate) }
 
                 shouldThrow<CategoryNameDuplicatedException> {
-                    db.transactions.write { commandAdapter.update(plate.rename(CategoryName("머그컵"))) }
+                    db.transactions.write { commandAdapter.update(plate.rename(CategoryName("머그컵"), CREATED_AT.plusSeconds(1), actor)) }
                 }
             }
         }

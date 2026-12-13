@@ -4,6 +4,7 @@ import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.infrastructure.persistence.instant
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
@@ -17,6 +18,9 @@ object CategoryTable : Table("category") {
     val name = varchar("name", 50)
     val status = enumerationByName<CategoryStatus>("status", 16)
     val createdAt = instant("created_at")
+    val createdBy = varchar("created_by", 36)
+    val updatedAt = instant("updated_at")
+    val updatedBy = varchar("updated_by", 36)
     val deactivatedAt = instant("deactivated_at").nullable()
 
     override val primaryKey = PrimaryKey(categoryId)
@@ -32,6 +36,9 @@ object CategoryTable : Table("category") {
             name = CategoryName(row[name]),
             status = row[status],
             createdAt = row[createdAt],
+            createdBy = UserId(row[createdBy]),
+            updatedAt = row[updatedAt],
+            updatedBy = UserId(row[updatedBy]),
             deactivatedAt = row[deactivatedAt],
         )
 
@@ -46,6 +53,9 @@ object CategoryTable : Table("category") {
         statement[name] = model.name.value
         statement[status] = model.status
         statement[createdAt] = model.createdAt
+        statement[createdBy] = model.createdBy.value
+        statement[updatedAt] = model.updatedAt
+        statement[updatedBy] = model.updatedBy.value
         statement[deactivatedAt] = model.deactivatedAt
     }
 }

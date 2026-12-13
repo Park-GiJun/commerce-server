@@ -17,6 +17,7 @@ import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicat
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
 import com.gijun.commerce.contracts.vo.CategoryId
+import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.kernel.exception.DomainException
 import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
@@ -29,6 +30,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
 @DisplayName("분류 관리자 명령 웹 어댑터")
 class CategoryAdminCommandWebAdapterTest :
     FunSpec({
+        val actor = UserId("22222222-2222-4222-8222-222222222222")
         val received = mutableListOf<CreateCategoryCommand>()
         var failure: DomainException? = null
         val createCategory =
@@ -64,10 +66,14 @@ class CategoryAdminCommandWebAdapterTest :
                 .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
                 .build()
 
-        fun post(body: String): WebTestClient.ResponseSpec =
+        fun post(
+            body: String,
+            userId: String? = actor.value,
+        ): WebTestClient.ResponseSpec =
             client
                 .post()
                 .uri("/api/admin/categories")
+                .apply { userId?.let { header("X-User-Id", it) } }
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .exchange()
@@ -75,18 +81,24 @@ class CategoryAdminCommandWebAdapterTest :
         fun patch(
             categoryId: String,
             body: String,
+            userId: String? = actor.value,
         ): WebTestClient.ResponseSpec =
             client
                 .patch()
                 .uri("/api/admin/categories/{categoryId}", categoryId)
+                .apply { userId?.let { header("X-User-Id", it) } }
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(body)
                 .exchange()
 
-        fun deactivate(categoryId: String): WebTestClient.ResponseSpec =
+        fun deactivate(
+            categoryId: String,
+            userId: String? = actor.value,
+        ): WebTestClient.ResponseSpec =
             client
                 .post()
                 .uri("/api/admin/categories/{categoryId}/deactivate", categoryId)
+                .apply { userId?.let { header("X-User-Id", it) } }
                 .exchange()
 
         beforeTest {
@@ -96,7 +108,7 @@ class CategoryAdminCommandWebAdapterTest :
             failure = null
         }
 
-        test("POST /api/admin/categories 는 201 과 categoryId 를 주고, 상위 분류와 앞뒤 공백을 지운 이름을 커맨드로 넘긴다") {
+        test("POST /api/admin/categories 는 201 과 categoryId 를 주고, 상위 분류 · 앞뒤 공백을 지운 이름 · X-User-Id 의 행위자를 커맨드로 넘긴다") {
             post("""{"parentId":"C0002","name":"  머그컵 "}""")
                 .expectStatus()
                 .isCreated
@@ -106,7 +118,7 @@ class CategoryAdminCommandWebAdapterTest :
                 .jsonPath("$.data.categoryId")
                 .isEqualTo("C0007")
 
-            received shouldContainExactly listOf(CreateCategoryCommand(CategoryId("C0002"), CategoryName("머그컵")))
+            received shouldContainExactly listOf(CreateCategoryCommand(CategoryId("C0002"), CategoryName("머그컵"), actor))
         }
 
         test("parentId 가 없거나 null 이면 대분류를 만드는 커맨드다") {
@@ -114,7 +126,7 @@ class CategoryAdminCommandWebAdapterTest :
             post("""{"parentId":null,"name":"가전"}""").expectStatus().isCreated
 
             received shouldContainExactly
-                listOf(CreateCategoryCommand(null, CategoryName("주방")), CreateCategoryCommand(null, CategoryName("가전")))
+                listOf(CreateCategoryCommand(null, CategoryName("주방"), actor), CreateCategoryCommand(null, CategoryName("가전"), actor))
         }
 
         test("이름이 없거나 비었거나 30자를 넘으면 400 INVALID_REQUEST 이고 UseCase 를 부르지 않는다") {
@@ -163,7 +175,7 @@ class CategoryAdminCommandWebAdapterTest :
             }
         }
 
-        test("PATCH /api/admin/categories/{categoryId} 는 200 과 categoryId 를 주고, 경로의 분류와 앞뒤 공백을 지운 이름을 커맨드로 넘긴다") {
+        test("PATCH /api/admin/categories/{categoryId} 는 200 과 categoryId 를 주고, 경로의 분류 · 앞뒤 공백을 지운 이름 · X-User-Id 의 행위자를 커맨드로 넘긴다") {
             patch("C0003", """{"name":"  식기 "}""")
                 .expectStatus()
                 .isOk
@@ -173,7 +185,7 @@ class CategoryAdminCommandWebAdapterTest :
                 .jsonPath("$.data.categoryId")
                 .isEqualTo("C0003")
 
-            renamed shouldContainExactly listOf(RenameCategoryCommand(CategoryId("C0003"), CategoryName("식기")))
+            renamed shouldContainExactly listOf(RenameCategoryCommand(CategoryId("C0003"), CategoryName("식기"), actor))
         }
 
         test("바꿀 이름이 없거나 비었거나 30자를 넘거나 categoryId 의 형식이 틀리면 400 INVALID_REQUEST 이고 UseCase 를 부르지 않는다") {
@@ -216,7 +228,7 @@ class CategoryAdminCommandWebAdapterTest :
             }
         }
 
-        test("POST /api/admin/categories/{categoryId}/deactivate 는 본문 없이 200 과 INACTIVE 를 주고, 경로의 분류를 커맨드로 넘긴다") {
+        test("POST /api/admin/categories/{categoryId}/deactivate 는 본문 없이 200 과 INACTIVE 를 주고, 경로의 분류와 X-User-Id 의 행위자를 커맨드로 넘긴다") {
             deactivate("C0003")
                 .expectStatus()
                 .isOk
@@ -228,7 +240,7 @@ class CategoryAdminCommandWebAdapterTest :
                 .jsonPath("$.data.status")
                 .isEqualTo("INACTIVE")
 
-            deactivated shouldContainExactly listOf(DeactivateCategoryCommand(CategoryId("C0003")))
+            deactivated shouldContainExactly listOf(DeactivateCategoryCommand(CategoryId("C0003"), actor))
         }
 
         test("비활성화할 categoryId 의 형식이 틀리면 400 INVALID_REQUEST 이고 UseCase 를 부르지 않는다") {
@@ -258,5 +270,49 @@ class CategoryAdminCommandWebAdapterTest :
                     .jsonPath("$.error.code")
                     .isEqualTo(expected.second)
             }
+        }
+
+        test("X-User-Id 헤더가 없으면 프레임워크의 400 이고 UseCase 를 부르지 않는다") {
+            listOf(
+                post("""{"name":"주방"}""", userId = null),
+                patch("C0003", """{"name":"식기"}""", userId = null),
+                deactivate("C0003", userId = null),
+            ).forEach { response ->
+                response
+                    .expectStatus()
+                    .isBadRequest
+                    .expectBody()
+                    .jsonPath("$.data")
+                    .doesNotExist()
+                    .jsonPath("$.error.code")
+                    .isEqualTo("BAD_REQUEST")
+            }
+
+            received.shouldBeEmpty()
+            renamed.shouldBeEmpty()
+            deactivated.shouldBeEmpty()
+        }
+
+        test("X-User-Id 가 UUID 형식이 아니면 400 INVALID_REQUEST 이고 UseCase 를 부르지 않는다") {
+            listOf("user-1", "", "22222222-2222-4222-8222-22222222222").forEach { userId ->
+                listOf(
+                    post("""{"name":"주방"}""", userId = userId),
+                    patch("C0003", """{"name":"식기"}""", userId = userId),
+                    deactivate("C0003", userId = userId),
+                ).forEach { response ->
+                    response
+                        .expectStatus()
+                        .isBadRequest
+                        .expectBody()
+                        .jsonPath("$.data")
+                        .doesNotExist()
+                        .jsonPath("$.error.code")
+                        .isEqualTo("INVALID_REQUEST")
+                }
+            }
+
+            received.shouldBeEmpty()
+            renamed.shouldBeEmpty()
+            deactivated.shouldBeEmpty()
         }
     })

@@ -10,6 +10,7 @@ import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.UserId
 import java.time.Instant
 
 data class ProductModel(
@@ -21,11 +22,15 @@ data class ProductModel(
     val imageUrl: ImageUrl?,
     val status: ProductStatus,
     val createdAt: Instant,
+    val createdBy: UserId,
+    val updatedAt: Instant,
+    val updatedBy: UserId,
     val publishedAt: Instant?,
 ) {
     init {
         require(price > Money.ZERO) { "상품 가격은 0보다 크다: $productId" }
         require((status == ProductStatus.PUBLISHED) == (publishedAt != null)) { "공개된 상품만 공개 시각이 있다: $productId" }
+        require(!updatedAt.isBefore(createdAt)) { "고친 시각은 등록 시각보다 이르지 않다: $productId" }
     }
 
     val isPublished: Boolean get() = status == ProductStatus.PUBLISHED
@@ -39,6 +44,7 @@ data class ProductModel(
             price: Money,
             imageUrl: ImageUrl?,
             createdAt: Instant,
+            createdBy: UserId,
         ): ProductModel {
             if (!category.isActive) throw CategoryInactiveException(category.categoryId.value)
             if (!category.isLeaf) throw CategoryNotLeafException(category.categoryId.value)
@@ -51,6 +57,9 @@ data class ProductModel(
                 imageUrl = imageUrl,
                 status = ProductStatus.DRAFT,
                 createdAt = createdAt,
+                createdBy = createdBy,
+                updatedAt = createdAt,
+                updatedBy = createdBy,
                 publishedAt = null,
             )
         }

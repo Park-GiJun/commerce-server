@@ -30,6 +30,9 @@ object ProductFixtures {
                 it[ProductTable.imageUrl] = imageUrl
                 it[status] = if (publishedAt == null) ProductStatus.DRAFT else ProductStatus.PUBLISHED
                 it[createdAt] = CREATED_AT
+                it[createdBy] = CategoryFixtures.CREATED_BY
+                it[updatedAt] = publishedAt ?: CREATED_AT
+                it[updatedBy] = CategoryFixtures.CREATED_BY
                 it[ProductTable.publishedAt] = publishedAt
             }
         }

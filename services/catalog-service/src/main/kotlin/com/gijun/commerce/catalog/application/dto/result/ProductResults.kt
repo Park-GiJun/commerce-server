@@ -3,7 +3,9 @@ package com.gijun.commerce.catalog.application.dto.result
 import com.gijun.commerce.catalog.domain.product.enums.ProductSort
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.model.ProductModel
+import com.gijun.commerce.catalog.domain.product.service.AdminProductCursorCodec
 import com.gijun.commerce.catalog.domain.product.service.ProductCursorCodec
+import com.gijun.commerce.catalog.domain.product.vo.AdminProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
@@ -69,5 +71,44 @@ data class PublishProductResult(
 ) {
     companion object {
         fun from(model: ProductModel): PublishProductResult = PublishProductResult(model.productId, model.status)
+    }
+}
+
+data class AdminProductResult(
+    val productId: ProductId,
+    val categoryId: CategoryId,
+    val name: ProductName,
+    val price: Money,
+    val imageUrl: ImageUrl?,
+    val status: ProductStatus,
+    val publishedAt: Instant?,
+) {
+    companion object {
+        fun from(model: ProductModel): AdminProductResult =
+            AdminProductResult(
+                productId = model.productId,
+                categoryId = model.categoryId,
+                name = model.name,
+                price = model.price,
+                imageUrl = model.imageUrl,
+                status = model.status,
+                publishedAt = model.publishedAt,
+            )
+    }
+}
+
+data class AdminProductPageResult(
+    val items: List<AdminProductResult>,
+    val nextCursor: AdminProductCursor?,
+) {
+    companion object {
+        fun of(
+            rows: List<ProductModel>,
+            size: PageSize,
+        ): AdminProductPageResult {
+            val page = rows.take(size.value)
+            val nextCursor = if (rows.size > size.value) AdminProductCursorCodec.after(page.last()) else null
+            return AdminProductPageResult(page.map(AdminProductResult::from), nextCursor)
+        }
     }
 }

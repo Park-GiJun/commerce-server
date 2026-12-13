@@ -46,7 +46,7 @@ allowed-tools: Read, Grep, Glob
 | domain | `domain/<agg>/{model, vo, enums, service, exception}` | `<Name>Model`, 서비스 안 VO는 `@JvmInline value class`, 계산은 순수 함수 |
 | 에러코드 | `shared/domain/exception/<Svc>ErrorCode.kt` | 예외는 kernel `DomainException` 카테고리 상속 |
 | application | `application/dto/{command,query,result}`, `handler/<Agg>CommandHandler` · `<Agg>QueryHandler`, `port/inbound/<Agg>CommandUseCases` · `<Agg>QueryUseCases` | 1 UseCase = 1 메서드, 전부 `suspend` |
-| outbound 포트 | `application/port/outbound/{persistence,message,cache,client}/` | 접미사 `Persistence` · `Message` · `Cache` · `Client` |
+| outbound 포트 | `application/port/outbound/{persistence,message,cache,client,storage,security}/` | 접미사 `Persistence` · `Message` · `Cache` · `Client` · `Storage` · `Security` |
 | web | `infrastructure/adapter/inbound/web/<agg>/<Agg>[Admin\|Internal]{Command\|Query}WebAdapter` + `dto/` | admin은 `/api/admin`, internal은 `/internal`(조회만), DTO `from()` · `toCommand()` |
 | message | `infrastructure/adapter/inbound/message/` | 일반 함수 + `runBlocking(MDCContext())`, `AckMode.MANUAL` |
 | persistence | `infrastructure/adapter/outbound/persistence/<agg>/<Agg>Table` · `<Agg>PersistencePortAdapters` | `object : Table("…")`, `toModel` · `assign` 같은 곳 |

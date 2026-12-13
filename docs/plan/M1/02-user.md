@@ -26,9 +26,10 @@
   - `domain/user/enums/UserRole`, `domain/user/model/UserModel`: `signUp(userId, email, passwordHash, adminEmails, signedUpAt)`이 역할을 정하고 감사 값을 채운다 (`created_by = updated_by = userId`). `scopes`가 토큰의 `scope`가 될 역할 목록이다
   - `shared/domain/exception/UserErrorCode`(`INVALID_REQUEST` · `EMAIL_DUPLICATED` · `LOGIN_FAILED` · `USER_NOT_FOUND`)와 예외 `EmailDuplicatedException`(409) · `LoginFailedException`(401) · `UserNotFoundException`(404)
   - 남는 일: `shared/web/common`에 `InvalidRequestException` · `requestValue` · `actorId`를 catalog에서 복사해 둔다 (두 번째까지는 복사, CLAUDE.md "공유 모듈")
-- [ ] 3. 아키텍처 규칙에 `security` 포트를 더한다 (ADR-0004 "아웃바운드 포트의 접미사에 `Security`를 더한다"). **사용자가 할 일이다** (아래 "사용자가 할 일")
-  - `libs/shared`의 `ServiceArchitectureSpec` "아웃바운드 포트 이름은 인프라 접미사로 끝난다"의 표에 `"security" to "Security"`를 더한다. 지금은 `persistence` · `message` · `cache` · `client` 패키지의 포트만 통과한다. 이것이 없으면 단계 4의 포트에서 `UserArchitectureTest`가 실패한다
-  - `libs/shared`가 바뀌므로 `:libs:shared:test`와 모든 서비스의 `*ArchitectureTest`를 돌린다
+- [x] 3. 아키텍처 규칙에 `security` 포트를 더한다 (ADR-0004 "아웃바운드 포트의 접미사에 `Security`를 더한다"). 브랜치 `wt-arch-security-port-suffix`의 PR로 들어온다
+  - `libs/shared`의 `ServiceArchitectureSpec` "아웃바운드 포트 이름은 인프라 접미사로 끝난다"의 표에 `"security" to "Security"`와 `"storage" to "Storage"`(ADR-0013)를 더했다. 통과하는 패키지는 `persistence` · `message` · `cache` · `client` · `storage` · `security`이고 이름은 `<접미사>Port`로 끝난다. 어댑터 쪽(outbound 패키지 · 이름)을 보는 규칙은 스펙에 없어 더한 것이 없다
+  - `CLAUDE.md` "서비스 내부 구조"의 구조도 두 줄과 "아웃바운드 포트의 인프라 접미사는 고정" 줄에 `security` · `Security`(ADR-0004)를 더했다
+  - `libs/shared`가 바뀌어 `:libs:shared:test`와 모든 서비스의 `*ArchitectureTest`를 돌렸다
 - [ ] 4. 해시 · 서명 포트와 어댑터 (ADR-0004, F001 §5.1)
   - `application/port/outbound/security/`: `PasswordSecurityPort`(해시 만들기 · 맞는지 보기) · `TokenSecurityPort`(토큰 발급). 메서드는 `suspend`다. 어댑터는 `infrastructure/adapter/outbound/security/`
   - 의존성은 `org.springframework.security:spring-security-oauth2-jose` 하나다 (`gradle/libs.versions.toml` · `services/user-service/build.gradle.kts`, 버전은 Boot BOM). `spring-boot-starter-security`를 넣지 않는다. domain · application은 이 라이브러리를 import하지 않는다
@@ -79,14 +80,11 @@
 
 ## 사용자가 할 일
 
-문서 작업에서 고치지 않고 남긴 것이다.
-
-- `libs/shared`의 `ServiceArchitectureSpec`에 `security` 포트의 접미사를 더한다 (단계 3). 코드라서 문서 PR에서 고치지 않았다.
-- `CLAUDE.md` "서비스 내부 구조"의 구조도(`port/outbound/{…}` · `outbound/{…}`)와 "아웃바운드 포트의 인프라 접미사는 고정" 줄에 `security` · `Security`(ADR-0004)를 더한다. 스펙의 표에 `storage`가 없는 것도 이때 함께 본다 (CLAUDE.md는 `Storage`를 적었고 ADR-0013이 정했다).
+남은 것이 없다. `ServiceArchitectureSpec`의 `security` · `storage` 접미사와 `CLAUDE.md`의 구조도 · 접미사 줄은 단계 3에서 끝났다.
 
 ## 확인 기준
 
-- `./gradlew :services:user-service:test :platform:api-gateway:test` 통과. 아키텍처 스펙을 고쳤으면(단계 3) `:libs:shared:test`와 다른 서비스의 `*ArchitectureTest`도 돌린다.
+- `./gradlew :services:user-service:test :platform:api-gateway:test` 통과.
 - 가입 · 로그인 · 내 정보의 핸들러 테스트가 진짜 PostgreSQL에서 돈다.
 - user-service가 서명한 토큰이 gateway의 검증(ES256 · `iss` · `exp`)을 통과한다.
 - gateway 경유: 회원 토큰으로 `GET /api/admin/products`는 403, 관리자 토큰은 통과한다 ([M0-01](../M0/01-skeleton.md) 단계 9에서 옮겨 온 확인, [M1 계획](../M1-core-loop.md) "진행 순서" 2).
@@ -121,3 +119,6 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:19600/api/admin/products -H "
 - [M1 계획](../M1-core-loop.md) 단계 04 이후: `cart` · `order` · `payment` · `shipping`의 회원 API가 `X-User-Id`를 받는다.
 
 ## 기록
+
+- 단계 3: 스펙의 접미사 표에 `storage`도 없었다. catalog에 `storage` 포트 · 어댑터가 아직 없어서(ADR-0013의 올리기는 구현 전) 걸린 적이 없었을 뿐이고, 예외로 빠져 있던 것은 아니다. `security`와 함께 더했다. catalog에 임시 포트를 두어 확인했다: `security` · `storage` 패키지의 `ProbeSecurityPort` · `ProbeStoragePort`는 통과하고 `ProbeHasher` · `ProbeStore`는 "아웃바운드 포트 이름은 인프라 접미사로 끝난다"에서 실패한다. 임시 파일은 지웠다.
+- 단계 3: 스펙은 이름이 `<접미사>Port`로 끝나기를 요구한다. ADR-0013 결정 문장은 저장소 포트를 `<이름>Storage`로 적었는데, 스펙대로면 `<이름>StoragePort`다. ADR의 문장은 이 PR에서 고치지 않았다.

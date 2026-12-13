@@ -103,7 +103,6 @@ data class AdminPromotionResponse(
     val displayOrder: Int,
     val status: String,
     val visible: Boolean,
-    val createdAt: Instant,
     val publishedAt: Instant?,
     val endedAt: Instant?,
 ) {
@@ -120,7 +119,6 @@ data class AdminPromotionResponse(
                 displayOrder = result.displayOrder.value,
                 status = result.status.name,
                 visible = result.visible,
-                createdAt = result.createdAt,
                 publishedAt = result.publishedAt,
                 endedAt = result.endedAt,
             )

@@ -116,6 +116,21 @@ class PromotionAdminCommandWebAdapterTest :
             command.actorId shouldBe ACTOR
         }
 
+        test("생성 · 공개 · 종료의 응답에 감사 값이 실리지 않는다") {
+            listOf(base to body(), "$base/${uuid(1)}/publish" to null, "$base/${uuid(1)}/end" to null).forEach { (uri, json) ->
+                val response =
+                    client
+                        .postJson(uri, json, ACTOR.value)
+                        .expectStatus()
+                        .is2xxSuccessful
+                        .expectBody()
+                        .jsonPath("$.data.promotionId")
+                        .isEqualTo(uuid(1))
+
+                listOf("createdAt", "createdBy", "updatedAt", "updatedBy").forEach { response.jsonPath("$.data.$it").doesNotExist() }
+            }
+        }
+
         test("띠는 이미지 없이 만들고 노출 순서가 없으면 0 이다") {
             client.postJson(base, body(placement = "STRIP", imageUrl = null), ACTOR.value).expectStatus().isCreated
 

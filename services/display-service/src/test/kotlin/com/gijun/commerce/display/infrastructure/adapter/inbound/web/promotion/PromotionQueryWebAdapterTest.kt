@@ -123,14 +123,27 @@ class PromotionQueryWebAdapterTest :
                 .isEqualTo(true)
                 .jsonPath("$.data.items[0].displayOrder")
                 .isEqualTo(3)
-                .jsonPath("$.data.items[0].createdAt")
-                .isEqualTo(CREATED_AT.toString())
                 .jsonPath("$.data.nextCursor")
                 .isEqualTo(
                     AdminDisplayCursorCodec.encode(AdminDisplayCursor(AdminDisplayCursor.Kind.PROMOTION, CREATED_AT, uuid(2))),
                 )
 
             received.single() shouldBe ListAdminPromotionsQuery()
+        }
+
+        test("관리자 목록의 행에 감사 값이 실리지 않는다") {
+            val body =
+                admin
+                    .get()
+                    .uri("/api/admin/display/promotions")
+                    .exchange()
+                    .expectStatus()
+                    .isOk
+                    .expectBody()
+                    .jsonPath("$.data.items[0].publishedAt")
+                    .isEqualTo(DURING.toString())
+
+            listOf("createdAt", "createdBy", "updatedAt", "updatedBy").forEach { body.jsonPath("$.data.items[0].$it").doesNotExist() }
         }
 
         test("관리자 목록의 상태 · 크기 · 커서가 조회 조건으로 넘어간다") {

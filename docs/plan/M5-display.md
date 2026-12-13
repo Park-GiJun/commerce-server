@@ -85,11 +85,11 @@
 **로그인이 gateway에 연결되면 바꿀 것**
 
 - `infra/seed/display.sh`를 서비스 직접 호출에서 gateway + 관리자 토큰으로 바꾸고, 콘솔의 관리자 이벤트 · 기획전 화면을 gateway에 잇는다 ([10](M5/10-verify.md) 단계 6).
+- 콘솔의 관리자 전시 모델(`client/core`의 `AdminPromotion` · `AdminExhibition`)에 `createdAtMillis`가 있다. 서버의 관리자 응답은 감사 값을 싣지 않으므로(F002 §6) 화면을 gateway에 이을 때 이 칸을 뺀다. 지금은 더미(`client/demo`)만 채우고 화면은 쓰지 않는다.
 
 **정하지 않은 것**
 
 - `infrastructure/adapter/inbound/job`에 대한 아키텍처 규칙이 없다. `ServiceArchitectureSpec`에 이 패키지를 보는 규칙이 없다. 지금 이 자리를 쓰는 것은 `ProductCopyBackfillRunner` 하나다 ([06](M5/06-product-copy.md) "F002에 없어서 정한 것"). 둘째가 생기기 전에 이름 · 의존(UseCase만 부른다)을 규칙으로 걸지 정한다.
-- 관리자 응답의 `createdAt`. 행사 · 기획전의 관리자 목록 · 상세 · 생성 응답이 `createdAt`을 싣는데, `created_at`은 감사 컬럼이고(F002 §5.1) 감사 값은 API 응답에 싣지 않기로 했다 (ADR-0016, F001 §5 "감사 컬럼"). `catalog`의 관리자 목록은 같은 이유로 싣지 않았다 (F001 §6). 응답에서 빼는지, 문서에 예외로 적는지 정한다.
 
 ## M5에서 하지 않는 것
 

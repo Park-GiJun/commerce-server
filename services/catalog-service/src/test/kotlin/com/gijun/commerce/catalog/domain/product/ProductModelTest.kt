@@ -105,4 +105,46 @@ class ProductModelTest :
                 shouldThrow<CategoryInactiveException> { create(category(depth = depth, active = false)) }
             }
         }
+
+        val publishedAt = createdAt.plusSeconds(600)
+        val publisher = UserId("33333333-3333-4333-8333-333333333333")
+
+        test("DRAFT 상품을 공개하면 PUBLISHED 이고 공개 시각과 고친 시각이 같으며 고친 행위자는 공개한 사람이다. 나머지는 그대로다") {
+            val draft = create(category())
+
+            val published = draft.publish(category(), publishedAt, publisher)
+
+            published shouldBe
+                draft.copy(
+                    status = ProductStatus.PUBLISHED,
+                    updatedAt = publishedAt,
+                    updatedBy = publisher,
+                    publishedAt = publishedAt,
+                )
+            published.isPublished shouldBe true
+            published.createdAt shouldBe createdAt
+            published.createdBy shouldBe actor
+        }
+
+        test("이미 공개된 상품을 다시 공개하면 아무것도 바뀌지 않는다. 분류가 비활성이 됐어도 같다") {
+            val published = create(category()).publish(category(), publishedAt, publisher)
+
+            published.publish(category(), publishedAt.plusSeconds(60), actor) shouldBe published
+            published.publish(category(active = false), publishedAt.plusSeconds(60), actor) shouldBe published
+        }
+
+        test("분류가 비활성이면 공개는 CATEGORY_INACTIVE 의 CategoryInactiveException 이다") {
+            shouldThrow<CategoryInactiveException> { create(category()).publish(category(active = false), publishedAt, publisher) }
+                .errorCode shouldBe CatalogErrorCode.CATEGORY_INACTIVE
+        }
+
+        test("그 상품의 분류가 아닌 분류로는 공개할 수 없다") {
+            val other = category().copy(categoryId = CategoryId("C0009"))
+
+            shouldThrow<IllegalArgumentException> { create(category()).publish(other, publishedAt, publisher) }
+        }
+
+        test("등록 시각보다 이른 시각으로는 공개할 수 없다") {
+            shouldThrow<IllegalArgumentException> { create(category()).publish(category(), createdAt.minusSeconds(1), publisher) }
+        }
     })

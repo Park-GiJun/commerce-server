@@ -1,8 +1,11 @@
 package com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.product
 
 import com.gijun.commerce.catalog.application.dto.command.CreateProductCommand
+import com.gijun.commerce.catalog.application.dto.command.PublishProductCommand
 import com.gijun.commerce.catalog.application.dto.result.CreateProductResult
+import com.gijun.commerce.catalog.application.dto.result.PublishProductResult
 import com.gijun.commerce.catalog.application.port.inbound.CreateProductUseCase
+import com.gijun.commerce.catalog.application.port.inbound.PublishProductUseCase
 import com.gijun.commerce.catalog.domain.category.exception.CategoryInactiveException
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotLeafException
@@ -37,9 +40,13 @@ class ProductAdminCommandWebAdapterTest :
                     return CreateProductResult(ProductId("P0007"), ProductStatus.DRAFT)
                 }
             }
+        val publishProduct =
+            object : PublishProductUseCase {
+                override suspend fun publishProduct(command: PublishProductCommand): PublishProductResult = error("등록 테스트는 공개를 부르지 않는다")
+            }
         val client =
             WebTestClient
-                .bindToController(ProductAdminCommandWebAdapter(createProduct))
+                .bindToController(ProductAdminCommandWebAdapter(createProduct, publishProduct))
                 .controllerAdvice(GlobalExceptionHandler())
                 .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
                 .build()

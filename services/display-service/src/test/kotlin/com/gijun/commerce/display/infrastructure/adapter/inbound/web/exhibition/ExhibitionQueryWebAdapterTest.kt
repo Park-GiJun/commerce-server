@@ -240,4 +240,32 @@ class ExhibitionQueryWebAdapterTest :
                 .exchange()
                 .expectError(400, "INVALID_REQUEST")
         }
+
+        test("관리자 목록의 행과 상세에 감사 값이 실리지 않는다") {
+            val list =
+                admin
+                    .get()
+                    .uri("/api/admin/display/exhibitions")
+                    .exchange()
+                    .expectStatus()
+                    .isOk
+                    .expectBody()
+                    .jsonPath("$.data.items[0].exhibitionId")
+                    .isEqualTo(uuid(2))
+            val detail =
+                admin
+                    .get()
+                    .uri("/api/admin/display/exhibitions/{id}", uuid(1))
+                    .exchange()
+                    .expectStatus()
+                    .isOk
+                    .expectBody()
+                    .jsonPath("$.data.exhibitionId")
+                    .isEqualTo(uuid(1))
+
+            listOf("createdAt", "createdBy", "updatedAt", "updatedBy").forEach {
+                list.jsonPath("$.data.items[0].$it").doesNotExist()
+                detail.jsonPath("$.data.$it").doesNotExist()
+            }
+        }
     })

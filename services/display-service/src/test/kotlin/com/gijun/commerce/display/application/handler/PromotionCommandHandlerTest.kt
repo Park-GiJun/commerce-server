@@ -71,7 +71,6 @@ class PromotionCommandHandlerTest :
 
                 result.status shouldBe DisplayStatus.DRAFT
                 result.visible shouldBe false
-                result.createdAt shouldBe during
                 val row = db.find(result.promotionId.value)
                 row[PromotionTable.placement] shouldBe PromotionPlacement.BANNER
                 row[PromotionTable.title] shouldBe "방송 시작 세트"

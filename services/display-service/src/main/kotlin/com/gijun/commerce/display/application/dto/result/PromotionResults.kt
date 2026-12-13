@@ -41,7 +41,6 @@ data class AdminPromotionResult(
     val displayOrder: DisplayOrder,
     val status: DisplayStatus,
     val visible: Boolean,
-    val createdAt: Instant,
     val publishedAt: Instant?,
     val endedAt: Instant?,
 ) {
@@ -60,7 +59,6 @@ data class AdminPromotionResult(
                 displayOrder = model.displayOrder,
                 status = model.status,
                 visible = model.isVisible(now),
-                createdAt = model.createdAt,
                 publishedAt = model.publishedAt,
                 endedAt = model.endedAt,
             )

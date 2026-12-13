@@ -149,7 +149,7 @@ commerce-server/
 | `order-service` | 19618 | `commerce_order` | 주문 접수 · 금액 계산 · 상태, 결제 시한 · 만료 |
 | `payment-service` | 19620 | `commerce_payment` | 결제 요청, 모의 PG 승인 · 거절 |
 | `shipping-service` | 19622 | `commerce_shipping` | 배송 생성 · 출고 · 배송 완료 |
-| `display-service` (M5 예정, 모듈 없음) | 19624 | `commerce_display` | 전시(행사 · 기획전, 판매 집계, 순위, 맞춤상품) |
+| `display-service` | 19624 | `commerce_display` | 전시(행사 · 기획전, 판매 집계, 순위, 맞춤상품) |
 
 - 패키지 루트는 `com.gijun.commerce.<svc>`다 (`apigateway`, `discoveryserver`, `configserver`, `user`, `catalog`, `inventory`, `cart`, `order`, `payment`, `shipping`, `display`).
 - 격리: DB `commerce_*`, Redis `commerce:`(쓰게 되면), 토픽 `commerce.`, 컨슈머 그룹 `commerce-<svc>-service`, 컨테이너 · 이미지 `commerce-` (ADR-0008 · ADR-0009).
@@ -200,7 +200,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 
 ## 인프라
 
-- 로컬: `./dev up`이 Postgres(DB 7개 + 롤 `commerce_app`) · Kafka · Garage를 띄우고 마이그레이션 · 토픽 생성 · 이미지 저장소 준비(버킷 · 키 · 시드 그림)까지 한다.
+- 로컬: `./dev up`이 Postgres(DB 8개 + 롤 `commerce_app`) · Kafka · Garage를 띄우고 마이그레이션 · 토픽 생성 · 이미지 저장소 준비(버킷 · 키 · 시드 그림)까지 한다.
 - **상품 이미지는 S3 호환 오브젝트 저장소 Garage의 버킷 `commerce-images`에 둔다** (ADR-0013, `infra/storage/README.md`). 쓰는 것은 `catalog`뿐이고, 읽기(`/images/**`)는 서비스를 거치지 않고 리버스 프록시가 저장소로 넘긴다. 운영의 Garage는 홈서버 공용 인프라(`infra-garage`, homeserver-infra 저장소)다.
 - Postgres에는 `postgres` 롤이 없다고 가정한다. DB · 롤 생성은 admin superuser로 하고, **앱은 전용 롤 `commerce_app`으로만 접속한다.**
 - **Kafka 토픽은 `infra/kafka/create-topics.sh`로 명시적으로 만든다.** 정본은 `CommerceTopics.PARTITIONS`이고 스크립트는 거기서 만든 `infra/kafka/topics.txt`(DLT 포함)를 읽는다. `CommerceTopics`를 고치면 `./gradlew :libs:contracts:generateTopics`로 다시 만들고, 어긋나면 `TopicsFileTest`가 빌드를 실패시킨다. **파티션 수는 나중에 늘리지 않는다.** RF는 1.

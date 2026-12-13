@@ -145,7 +145,7 @@ class DisplayTest : FunSpec() {
         }
 
         test("기획전 폼은 순서 있는 상품 1~20개를 담는다") {
-            val empty = ExhibitionForm("조립 PC 입문", startsAtMillis = START, endsAtMillis = END)
+            val empty = ExhibitionForm("Kadenz 출시 기념전", startsAtMillis = START, endsAtMillis = END)
             empty.problems shouldBe setOf(DisplayField.PRODUCTS)
             val three = empty.add("P0001").add("P0002").add("P0001").add("P0003")
             three.productIds shouldBe listOf("P0001", "P0002", "P0003")
@@ -162,7 +162,7 @@ class DisplayTest : FunSpec() {
 
         test("메인이 첫 화면이고 상품 목록은 옆으로 옮겨졌다") {
             Route.parse("/") shouldBe Route.Main
-            Route.parse(Route.PRODUCTS_URL + "?q=ssd") shouldBe Route.Products
+            Route.parse(Route.PRODUCTS_URL + "?q=kadenz") shouldBe Route.Products
             Route.parse(Route.exhibitionUrl(EXHIBITION_ID)) shouldBe Route.Exhibition(EXHIBITION_ID)
             Route.parse("/exhibitions/1") shouldBe Route.NotFound("/exhibitions/1")
             Route.Main.requiresLogin shouldBe false

@@ -9,8 +9,8 @@
 
 - [x] 1. 콘솔: `GatewayDisplayApi`(공개 조회 셋: `GET /api/display/promotions` · `/exhibitions` · `/exhibitions/{id}`)와 `MixedDisplayApi`(이벤트 · 기획전은 gateway, 순위 · 맞춤상품은 더미, 관리자 기능은 미연결). `mixed` 모드의 `Backend.display`가 이것이다. 관리자의 이벤트 · 기획전 화면은 `demo` 모드에서만 열린다 (`Backend.DISPLAY_ADMIN`)
 - [x] 2. 처음 데이터: `infra/seed/display.json`(기획전 7 · 배너 4 · 띠 2, 더미의 `DemoDisplaySeed`와 같은 내용)과 `infra/seed/display.sh`(관리자 API로 넣는다, 멱등). 둘이 어긋나면 `client`의 `DisplaySeedFileTest`가 실패한다
-- [ ] 3. 홈서버 배포 등록: `deploy/docker-compose.yml` · `deploy/deploy.sh` · `deploy/.env.example` · `deploy/README.md`. 운영에서 할 일 목록
-- [ ] 4. 로컬에서 띄워 확인: `./dev up` → config-server · discovery-server → catalog · display · gateway. 리스너 등록, `lb://catalog-service`, 사본 채우기 완료, gateway 경유 공개 조회
+- [x] 3. 홈서버 배포 등록: `deploy/docker-compose.yml` · `deploy/deploy.sh` · `deploy/.env.example` · `deploy/README.md`. 운영에서 할 일 목록은 PR #77의 본문이다. 운영 적용 · 확인은 4다
+- [ ] 4. 홈서버에 올려 확인(로컬에서는 띄워 보지 않았다): `display-service`와 gateway · config-server · catalog-service를 먼저 올린다 → 시드 → 콘솔. 리스너 등록, `lb://catalog-service`, 사본 채우기 완료, gateway 경유 공개 조회
 - [ ] 5. 콘솔에 순위 · 맞춤상품을 잇는다 (07~09 뒤)
 - [ ] 6. 관리자 화면을 gateway에 잇는다 (로그인이 gateway에 연결된 뒤). `display.sh`를 gateway + 토큰으로 바꾼다
 - [ ] 7. 감사 쿼리, 다시 만들기 · 다시 채우기 절차, 한 바퀴 확인

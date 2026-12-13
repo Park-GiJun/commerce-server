@@ -12,3 +12,9 @@ dependencies {
 
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 }
+
+tasks.test {
+    inputs
+        .file(rootProject.file("platform/config-server/src/main/resources/config-repo/api-gateway.yml"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}

@@ -1,9 +1,11 @@
 package com.gijun.commerce.catalog.application.handler
 
 import com.gijun.commerce.catalog.application.dto.condition.AdminProductListCondition
+import com.gijun.commerce.catalog.application.dto.condition.PublishedProductScanCondition
 import com.gijun.commerce.catalog.application.dto.condition.PublishedProductSearchCondition
 import com.gijun.commerce.catalog.application.dto.query.GetProductQuery
 import com.gijun.commerce.catalog.application.dto.query.ListAdminProductsQuery
+import com.gijun.commerce.catalog.application.dto.query.ListInternalProductsQuery
 import com.gijun.commerce.catalog.application.dto.query.SearchProductsQuery
 import com.gijun.commerce.catalog.application.port.outbound.persistence.CategoryQueryPersistencePort
 import com.gijun.commerce.catalog.application.port.outbound.persistence.ProductQueryPersistencePort
@@ -20,6 +22,7 @@ import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
+import com.gijun.commerce.catalog.domain.product.vo.PublishedProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.Money
@@ -97,6 +100,7 @@ class CatalogQueryHandlerTest :
         val allCategories = mutableListOf<CategoryModel>()
         val allRows = mutableListOf<ProductModel>()
         val adminAsked = mutableListOf<AdminProductListCondition>()
+        val scanned = mutableListOf<PublishedProductScanCondition>()
         val categories =
             object : CategoryQueryPersistencePort {
                 override suspend fun findAll(): List<CategoryModel> = allCategories.toList()
@@ -120,6 +124,11 @@ class CatalogQueryHandlerTest :
                     adminAsked += condition
                     return allRows.take(condition.limit)
                 }
+
+                override suspend fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel> {
+                    scanned += condition
+                    return publishedRows.take(condition.limit)
+                }
             }
         val categoryHandler = CategoryQueryHandler(transactions, categories)
         val productHandler = ProductQueryHandler(transactions, products, categories)
@@ -132,6 +141,7 @@ class CatalogQueryHandlerTest :
             allCategories.clear()
             allRows.clear()
             adminAsked.clear()
+            scanned.clear()
         }
 
         test("분류 나무는 상위 분류 아래에 받은 순서대로 달리고 replica 블록으로 읽는다") {
@@ -279,6 +289,33 @@ class CatalogQueryHandlerTest :
             val page = productHandler.listAdminProducts(ListAdminProductsQuery(size = PageSize(2)))
 
             adminAsked.single() shouldBe AdminProductListCondition(null, null, 3)
+            page.items.size shouldBe 2
+            page.nextCursor shouldBe null
+        }
+
+        test("내부 조회는 size + 1 행을 primary 읽기 블록으로 읽고, 한 행이 남으면 마지막 행의 공개 시각과 상품 번호가 커서다") {
+            publishedRows += (1..5).map { product(it) }
+            val cursor = PublishedProductCursor(createdAt, ProductId("P0000"))
+
+            val page = productHandler.listInternalProducts(ListInternalProductsQuery(PageSize(3), cursor))
+
+            scanned.single() shouldBe PublishedProductScanCondition(cursor, 4)
+            page.items.map { it.productId.value } shouldContainExactly listOf("P0001", "P0002", "P0003")
+            page.items.first().categoryId shouldBe CategoryId("C0003")
+            page.items.first().name shouldBe ProductName("상품 1")
+            page.items.first().price shouldBe Money(10_000)
+            page.items.first().imageUrl shouldBe null
+            page.items.first().publishedAt shouldBe createdAt.plusSeconds(1)
+            page.nextCursor shouldBe PublishedProductCursor(createdAt.plusSeconds(3), ProductId("P0003"))
+            transactions.blocks shouldContainExactly listOf("read")
+        }
+
+        test("내부 조회에 남는 행이 없으면 커서가 없다") {
+            publishedRows += listOf(product(1), product(2))
+
+            val page = productHandler.listInternalProducts(ListInternalProductsQuery(size = PageSize(2)))
+
+            scanned.single() shouldBe PublishedProductScanCondition(null, 3)
             page.items.size shouldBe 2
             page.nextCursor shouldBe null
         }

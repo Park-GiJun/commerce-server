@@ -11,11 +11,11 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'commerce_app')
 \gexec
 
 SELECT format('CREATE DATABASE %I OWNER commerce_app', d)
-FROM unnest(ARRAY['commerce_user', 'commerce_catalog', 'commerce_inventory', 'commerce_cart', 'commerce_order', 'commerce_payment', 'commerce_shipping']) AS d
+FROM unnest(ARRAY['commerce_user', 'commerce_catalog', 'commerce_inventory', 'commerce_cart', 'commerce_order', 'commerce_payment', 'commerce_shipping', 'commerce_display']) AS d
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = d)
 \gexec
 
 -- 공유 인스턴스라 다른 프로젝트 롤이 commerce database 에 접속하지 못하게 한다. 소유자(commerce_app)는 영향이 없다.
 SELECT format('REVOKE ALL ON DATABASE %I FROM PUBLIC', d)
-FROM unnest(ARRAY['commerce_user', 'commerce_catalog', 'commerce_inventory', 'commerce_cart', 'commerce_order', 'commerce_payment', 'commerce_shipping']) AS d
+FROM unnest(ARRAY['commerce_user', 'commerce_catalog', 'commerce_inventory', 'commerce_cart', 'commerce_order', 'commerce_payment', 'commerce_shipping', 'commerce_display']) AS d
 \gexec

@@ -1,4 +1,4 @@
-# 라우트는 F001 §6 진입점 API 표를 따른다. 서비스 내부 조회(/internal/**)는 gateway 에 열지 않는다.
+# 라우트는 F001 §6 · F002 §6 진입점 API 표를 따른다. 서비스 내부 조회(/internal/**)는 gateway 에 열지 않는다.
 server:
   port: ${SERVER_PORT:19600}
 
@@ -38,6 +38,10 @@ spring:
               uri: lb://shipping-service
               predicates:
                 - Path=/api/shipments/**,/api/admin/shipments/**
+            - id: display-service
+              uri: lb://display-service
+              predicates:
+                - Path=/api/display/**,/api/admin/display/**
 
 commerce:
   jwt:

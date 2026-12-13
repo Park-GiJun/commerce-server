@@ -26,6 +26,7 @@ fun CategoryBar(
     route: Route,
     open: Boolean,
     onToggle: () -> Unit,
+    end: @Composable () -> Unit,
 ) {
     val tree = CategoryMenu.tree
     val currentLarge = (route as? Route.Category)?.let { CategoryTree.path(tree, it.categoryId).firstOrNull() }
@@ -54,6 +55,7 @@ fun CategoryBar(
                     ) { Text(large.name) }
                 }
             }
+            end()
         }
         if (open) CategoryPanel(tree)
     }

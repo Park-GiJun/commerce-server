@@ -14,6 +14,7 @@ import com.gijun.commerce.client.web.feature.catalog.ProductsPage
 import com.gijun.commerce.client.web.feature.checkout.CheckoutPage
 import com.gijun.commerce.client.web.feature.display.ExhibitionPage
 import com.gijun.commerce.client.web.feature.display.MainPage
+import com.gijun.commerce.client.web.feature.display.PopularTicker
 import com.gijun.commerce.client.web.feature.order.OrderDetailPage
 import com.gijun.commerce.client.web.feature.order.OrdersPage
 import com.gijun.commerce.client.web.feature.support.FaqPage
@@ -33,7 +34,7 @@ fun main() {
     Router.start()
     renderComposable(rootElementId = "root") {
         val route = Router.route
-        Shell(route) { Page(route) }
+        Shell(route, barEnd = { if (route !is Route.Admin) PopularTicker(route) }) { Page(route) }
     }
 }
 

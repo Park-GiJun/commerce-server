@@ -10,7 +10,7 @@
 #   ./dev keys      .env.dev 의 JWT_PRIVATE_KEY · JWT_PUBLIC_KEY 가 비어 있으면 ES256(P-256) 키 쌍을 만들어 채운다. up 도 부른다
 #   ./dev status    컨테이너 상태와 database 별 마이그레이션 이력
 #   ./dev seed      로컬 dev 전용 보기 데이터(분류 33 · 상품 92)를 commerce_catalog 에 바로 넣는다. 이벤트를 내지 않는다 (infra/seed/dev/README.md)
-#   ./dev psql <svc>   해당 database 에 commerce_app 으로 접속한다 (svc: user · catalog · inventory · cart · order · payment · shipping)
+#   ./dev psql <svc>   해당 database 에 commerce_app 으로 접속한다 (svc: user · catalog · inventory · cart · order · payment · shipping · display)
 #
 # env 는 .env.dev(미추적)에서 읽는다. 없으면 .env.dev.example 을 복사해 만든다.
 set -euo pipefail
@@ -121,6 +121,22 @@ storage_env() {
     done
 }
 
+db_env() {
+    local value
+    if [[ -z "$(env_file_value DISPLAY_DB)" ]]; then
+        value="$(awk 'index($0, "DISPLAY_DB=") == 1 { print substr($0, 12) }' "$ROOT/.env.dev.example" | tr -d '\r')"
+        [[ -n "$value" ]] || die ".env.dev.example 에 DISPLAY_DB 가 없다"
+        set_env_value DISPLAY_DB "$value"
+        export DISPLAY_DB="$value"
+        echo "dev: .env.dev 에 DISPLAY_DB 를 .env.dev.example 의 값으로 채웠다"
+    fi
+}
+
+databases() {
+    echo "== database (없는 것만 만든다)"
+    docker exec commerce-dev-postgres sh /docker-entrypoint-initdb.d/10-commerce.sh >/dev/null
+}
+
 storage() {
     echo "== 이미지 저장소 (Garage)"
     GARAGE_CONTAINER=commerce-dev-garage bash "$ROOT/infra/storage/init.sh"
@@ -130,8 +146,10 @@ storage() {
 up() {
     keys
     storage_env
+    db_env
     echo "== 컨테이너"
     compose up -d --wait
+    databases
     migrate migrate
     topics
     storage
@@ -171,7 +189,7 @@ case "$cmd" in
         migrate info "$@"
         ;;
     psql)
-        svc="${1:?psql <svc> (user · catalog · inventory · cart · order · payment · shipping)}"
+        svc="${1:?psql <svc> (user · catalog · inventory · cart · order · payment · shipping · display)}"
         docker exec -it -e PGPASSWORD="$DB_PASSWORD" commerce-dev-postgres psql -U "$DB_USERNAME" -d "commerce_$svc"
         ;;
     *) die "모르는 명령: $cmd" ;;

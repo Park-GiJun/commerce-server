@@ -39,6 +39,7 @@ private const val DENSITY_ADMIN = "compact"
 @Composable
 fun Shell(
     route: Route,
+    barEnd: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
     var entered by remember { mutableStateOf(false) }
@@ -136,7 +137,7 @@ fun Shell(
                     ) { menuOpen = !menuOpen }
                 }
             }
-            CategoryBar(route, categoriesOpen) { categoriesOpen = !categoriesOpen }
+            CategoryBar(route, categoriesOpen, { categoriesOpen = !categoriesOpen }, barEnd)
         }
         Main({
             id(MAIN_ID)

@@ -15,26 +15,17 @@ import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 
 @Composable
-fun ProductShelf(
-    products: List<DisplayProduct>,
-    ranks: List<Int>? = null,
-) {
+fun ProductShelf(products: List<DisplayProduct>) {
     Ul({ classes("product-grid", "shelf") }) {
-        products.forEachIndexed { index, product -> Li { ShelfCard(product, ranks?.getOrNull(index)) } }
+        products.forEach { product -> Li { ShelfCard(product) } }
     }
 }
 
 @Composable
-private fun ShelfCard(
-    product: DisplayProduct,
-    rank: Int?,
-) {
+private fun ShelfCard(product: DisplayProduct) {
     val shipping = SalesText.shippingFee(product.price)
     AppLink(Route.productUrl(product.productId), "product-card") {
-        Div({ classes("shelf-image") }) {
-            Thumb(product.imageUrl, "product-card-image")
-            if (rank != null) RankMark(rank)
-        }
+        Thumb(product.imageUrl, "product-card-image")
         Div({ classes("product-card-body") }) {
             P({ classes("product-card-name") }) { Text(product.name) }
             Div({ classes("product-card-foot") }) {

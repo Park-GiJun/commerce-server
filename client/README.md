@@ -38,7 +38,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 
 | 주소 | 화면 | 로그인 | 지금 |
 |---|---|---|---|
-| `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(앞 상품 4개) → 실시간랭킹(최근 1시간) → 인기상품(최근 7일) → 맞춤상품(로그인한 회원만). 영역마다 따로 부르고, 빈 영역은 숨긴다 |
+| `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(제목 탭으로 하나만 펴 보인다. 앞 상품 4개) → 실시간랭킹(최근 1시간) → 맞춤상품(로그인한 회원만). 인기상품(최근 7일)은 본문이 아니라 상단 분류 줄의 순위 띠다 (아래 "디자인"). 영역마다 따로 부르고, 빈 영역은 숨긴다 |
 | `/products` | 전체 상품 | 없어도 됨 | 카드 목록. 검색어 · 정렬 · "더 보기"(20개씩) |
 | `/exhibitions/{exhibitionId}` | 기획전 상세 | 없어도 됨 | 기획전의 설명 · 기간 · 상품 전체. 노출 중이 아니면 안내가 나온다 |
 | `/categories/{categoryId}` | 분류의 상품 | 없어도 됨 | 그 분류와 아래 분류의 상품. 빵부스러기 · 옆 메뉴 · 좁히기 칩 |
@@ -76,7 +76,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - 공개 상품의 `imageUrl`은 `web`의 `/images/products/<slug>.webp`를 가리키고, 한 상품(Takt Coda 그립 테이프)은 이미지가 없다. 재고 0인 상품(Takt Rondo Pro 무선)은 주문이 거절되고, 카드 끝자리 `0000` · `9999`는 결제가 거절된다.
 - 규칙 테스트는 가게 데이터가 아니라 테스트 전용 작은 카탈로그(`FixtureCatalog`)에서 돈다. 가게 데이터를 고쳐도 규칙 테스트가 깨지지 않는다. 가게 데이터는 `SeedCatalogTest`가 따로 본다.
 - **전시(F002)**: `DemoCommerceApi`는 전시 포트 `DisplayApi`(F002 §6의 공개 · 관리자 API)도 구현한다. 이벤트(문서 · 코드의 "행사" `promotion`) · 기획전은 `DRAFT → PUBLISHED → ENDED`로만 바뀌고, 공개 상태이면서 기간 안일 때만 보인다. 결제가 승인되면 그 주문의 줄이 분 · 시 버킷과 회원의 구매 이력에 들어가고, 실시간랭킹(분 버킷 60개) · 인기상품(시 버킷 168개) · 맞춤상품이 거기서 나온다. 전시 시드(`DemoDisplaySeed`)는 기획전 일곱(노출 중 넷 · 시작 전 둘 · 초안 하나) · 배너 넷 · 띠 둘 · 지난 7일의 판매다. 배너 그림은 `web`의 `images/banners/<이름>.webp`(1280×448)다. 시드의 내용이나 저장본의 모양을 바꾸면 `DemoState.VERSION`을 올려 브라우저의 옛 저장본을 버린다. 버전은 `DemoStore`가 저장본의 `version` 칸에 항상 적고, 읽을 때 그 칸이 지금 값과 같을 때만 받는다(칸이 없는 저장본도 버린다). 규칙과 테스트의 짝은 [M4-08](../docs/plan/M4/08-main-display.md)이다. gateway 모드에서는 전시가 아직 연결되지 않아 메인 · 기획전 상세 · 관리자의 이벤트 · 기획전이 안내를 놓고, 메인의 안내에서 전체 상품(`/products`)과 분류로 간다.
-- **고객 지원(공지사항 · 자주 묻는 질문)**: 포트는 `SupportApi`(`notices` · `notice` · `faqs`)이고 구현은 `DemoSupportApi` 하나다. 글은 고정 시드 `DemoSupportSeed`(공지 7 · 질문 24)이고 `DemoState`에 넣지 않아 저장본의 `version`과 무관하다. 이 영역을 가진 백엔드가 없어 **모드와 무관하게**(`demo` · `mixed` · `gateway`) 같은 글을 보여 준다. 글에 나오는 배송비 · 무료 배송 기준 · 결제 시한 · 유예 · 모의 결제의 카드 끝자리 · 장바구니 한도는 `CommerceRules`의 값으로 적는다. 글은 가게가 실제로 하는 것(F001 §2)과 맞아야 하고, 판매 규칙이 바뀌면 함께 고친다. 실제로 있는 것처럼 보이는 전화번호 · 주소 · 링크는 적지 않는다 (`SupportSeedTest`). 기록은 [M4-13](../docs/plan/M4/13-support-pages.md)이다.
+- **고객 지원(공지사항 · 자주 묻는 질문)**: 포트는 `SupportApi`(`notices` · `notice` · `faqs`)이고 구현은 `DemoSupportApi` 하나다. 글은 고정 시드 `DemoSupportSeed`(공지 7 · 질문 24)이고 `DemoState`에 넣지 않아 저장본의 `version`과 무관하다. 이 영역을 가진 백엔드가 없어 **모드와 무관하게**(`demo` · `mixed` · `gateway`) 같은 글을 보여 준다. 글에 나오는 배송비 · 무료 배송 기준 · 결제 시한 · 유예 · 모의 결제의 카드 끝자리 · 장바구니 한도는 `CommerceRules`의 값으로 적는다. 글은 가게가 실제로 하는 것(F001 §2)과 맞아야 하고, 판매 규칙이 바뀌면 함께 고친다. 실제로 있는 것처럼 보이는 전화번호 · 주소 · 링크는 적지 않는다 (`SupportSeedTest`). 기록은 [M4-14](../docs/plan/M4/14-support-pages.md)이다.
 - **관리자 호출은 `ADMIN`만 받는다.** 아니면 403이다. 관리자의 상품 · 배송 목록은 생성 내림차순이고 `status` · `size` · `cursor`를 받는다.
 - **상품 이미지 올리기(ADR-0013)**: `uploadProductImage`는 형식(JPEG · PNG · WebP, 앞 바이트로 판정)과 크기(2MiB까지)를 보고 `/images/uploads/<UUID>.<확장자>`를 돌려준다. 그림은 `localStorage`의 `commerce-demo-upload:<주소>`에 두고, `web`의 `Backend.imageSrc`가 object URL로 바꿔 보여 준다. 규칙과 가정은 [M4-10](../docs/plan/M4/10-product-image-upload.md)이다.
 - 저장본을 지우려면 `localStorage`의 `commerce-demo-state`를 지운다. 코드에서는 `Backend.resetDemo()`.
@@ -111,7 +111,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 
 | 영역 | 화면 (`<Name>Page`) | 조각 |
 |---|---|---|
-| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionRow` · `RealtimeList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` |
+| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionTabs` · `ExhibitionRow` · `RankList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` · `PopularTicker`(셸의 분류 줄 오른쪽에 `Main.kt`가 꽂는다) |
 | `feature/catalog` | `ProductsPage` · `ProductPage` | `SortSelect` · `SideMenu` · `CategoryChips` · `ProductCard` · `BuyBox` |
 | `feature/cart` | `CartPage` | `CartLineRow` · `CartSummary` |
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
@@ -138,6 +138,8 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 - 기본 테마는 light다. 시스템 설정을 따르지 않는다. 상단 바의 버튼으로 바꾸면 그 선택을 남긴다. `index.html`의 스크립트가 첫 그리기 전에 남긴 테마를 맞춘다.
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`shell/Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.
 - 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이다. 768px 이하에서는 메뉴를 접고 상단 바의 버튼으로 펴며, 검색창은 상단 바의 둘째 줄로 내려간다.
+- **인기상품 순위 띠**는 분류 줄의 오른쪽 끝에 있고 관리자 화면을 뺀 모든 화면에 나온다 (768px 이하에서는 분류 줄 아래의 한 줄). 평소에는 "순위 + 상품 이름" 한 줄이 3초마다 다음 순위로 넘어가고, `prefers-reduced-motion`이면 1위에서 멈춘다. 마우스를 올리거나 버튼을 누르면(Enter · 탭) 1~10위의 그림 · 이름 · 가격이 아래로 열리고, Esc · 바깥을 누르기 · 초점이 나가면 닫힌다. 넘어가는 글자는 버튼의 이름(`aria-label`)에 넣지 않아 낭독기가 따라 읽지 않는다. 순위가 비었거나 불러오지 못하면 띠를 숨긴다. 셸은 `feature`를 import하지 않으므로 `Shell`의 `barEnd` 자리에 `Main.kt`가 `PopularTicker`를 꽂는다.
+- **메인의 기획전**은 제목 탭(`role="tablist"`, ← · → · Home · End)과 고른 기획전 하나다. 저절로 넘어가지 않는다. 기획전이 하나면 탭 없이 그 하나만 보인다. 768px 이하에서는 상품 줄이 옆으로 넘긴다.
 - 강조색은 앱 변수 `--cm-accent*`이고 `styles.css` 맨 위에서 디자인 시스템의 brand 토큰(`--ds-color-brand-*`)을 가리킨다.
 - 자주 묻는 질문의 펼침은 질문마다 제목(`h2`, 고객센터의 카드 안에서는 `h3`) 안의 버튼이다. 버튼이 `aria-expanded` · `aria-controls`를 갖고 답은 `role="region"`으로 그 버튼을 가리킨다. 여러 개를 함께 펼칠 수 있고 Enter · Space로 여닫는다.
 - 상품 이미지는 `Thumb`가 그린다. 주소가 없거나 읽지 못하면 같은 자리에 아이콘을 놓는다. 이미지는 장식이라 `alt`를 비운다 (이름이 바로 옆에 있다).

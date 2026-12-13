@@ -1,6 +1,6 @@
 # M1. 핵심 루프: 상품 공개 → 장바구니 → 주문 → 재고 예약 → 결제 → 배송
 
-> 상태: 진행 중 (00 · 02 · 03) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
+> 상태: 진행 중 (00 · 01 · 02 · 03. 04 이후는 시작 전) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
 
 ## 목표
 
@@ -84,7 +84,7 @@
 - 테스트: 판정 · 키는 단위 테스트. 저장소 어댑터는 로컬 dev의 Garage(`./dev up`, `http://localhost:19640`)에 올리고 웹 엔드포인트로 다시 읽는다. `CatalogArchitectureTest`에 `storage` 포트 · 어댑터의 자리를 더한다.
 - Garage가 AWS SDK의 기본 체크섬 설정을 받는지 처음 붙일 때 확인한다. 거절하면 `requestChecksumCalculation`을 `WHEN_REQUIRED`로 둔다.
 
-**전시(F002)가 M1의 계약에 얹는 것** (F001 §3 · §7. `display-service`는 M5지만, 그 전에 나간 레코드에도 분류가 있게 한다)
+**전시(F002)가 M1의 계약에 얹는 것** (F001 §3 · §7. `display-service`는 M5지만, 그 전에 나간 레코드에도 분류가 있게 한다. 둘 다 끝났다: [01](M1/01-contracts-vo.md) 단계 7, [03](M1/03-catalog-inventory.md) 단계 6)
 
 - 01 (계약): `CategoryId`를 `libs/contracts/vo`에 둔다 (`^C[0-9]{4,9}$`). `ProductPublishedV1`에 `categoryId`(nullable)와 스냅샷. 필드가 없는 레코드를 `null`로 읽는 테스트.
 - 03 (catalog): 공개 때 outbox 페이로드에 상품의 소분류 ID를 싣는다. `inventory` · `cart` · `order`는 이 필드를 읽지 않는다.
@@ -114,6 +114,27 @@
 ## 먼저 정할 설계 (코드보다 문서)
 
 남은 것이 없다. F001 · ADR-0003은 `Accepted`다. 장바구니는 `order.confirmed` 뒤에 접수 시각으로 걸러 비운다 (F001 §8.2).
+
+## 알려진 남은 일
+
+단계의 체크박스에 들어 있지 않은 것을 모아 둔다. 끝나면 지운다. 전시 쪽은 [M5 "알려진 남은 일"](M5-display.md)이다.
+
+**운영 (홈서버)**
+
+- 운영의 상품 144개는 SQL(`infra/seed/dev/catalog.sql`)로 넣었다. `product.published`가 나간 적이 없어 `inventory`의 재고 행과 `cart` · `order`의 상품 사본이 없다. 03의 inventory와 04가 운영에 올라가기 전에 그 행을 지우고 `infra/seed/seed.sh`로 다시 넣는다 ([infra/seed/dev/README.md](../../infra/seed/dev/README.md)).
+- 이미지 저장소(`commerce-images`)에 옛 가게(컴퓨터 주변기기 · 부품)의 상품 그림 91장 · 배너 3장이 남아 있다. 저장소의 파일은 [M4-12](M4/12-takt-lineup.md)에서 지웠지만 올려 둔 객체는 지우지 않았다. 가리키는 상품 · 배너는 없다.
+- 홈서버 `commerce_user`에 `V2__app_user.sql`을 적용하는 일은 user-service를 배포하기 전이다 ([02](M1/02-user.md) 단계 1).
+
+**로그인(02)이 gateway에 연결되면 바꿀 것**
+
+- 콘솔의 로그인 · 토큰 · 관리자 화면: [M4-06](M4/06-gateway.md) 단계 5 · 7. 전시의 관리자 화면은 [M5-10](M5/10-verify.md) 단계 6.
+- 전시의 시드 스크립트 `infra/seed/display.sh`를 서비스 직접 호출에서 gateway + 관리자 토큰으로 바꾼다 ([M5-10](M5/10-verify.md) 단계 6, [infra/seed/README.md](../../infra/seed/README.md) "display.sh").
+- 콘솔 고객 지원의 글 셋(가입 안내, 다른 기기의 주문 내역, 브라우저 저장 공지)을 고치거나 뺀다 ([M4-14](M4/14-support-pages.md) 기록).
+- 운영에서 관리자 API를 gateway 경유로 확인한다 ([02](M1/02-user.md) "이어지는 일").
+
+**정하지 않은 것**
+
+- 72바이트를 넘는 비밀번호(BCrypt와 ASCII가 아닌 글자)를 거절할지 그대로 해시할지 ([02](M1/02-user.md) "구현 때 정할 것"). 정하면 F001 §3 · §5.1에 적는다.
 
 ## M1에서 하지 않는 것
 

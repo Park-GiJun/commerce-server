@@ -1,6 +1,6 @@
 # M5-04. 행사 · 기획전
 
-> 근거: [F002 §2.1 · §3 · §5.2 · §6](../../design/F002-display-main.md) · [ADR-0010](../../adr/0010-read-replica-routing.md) · [ADR-0016](../../adr/0016-audit-columns-on-human-edited-tables.md). 선행: [03](03-tables.md).
+> 근거: [F002 §2.1 · §3 · §5.2 · §6](../../design/F002-display-main.md) · [ADR-0010](../../adr/0010-read-replica-for-query-api.md) · [ADR-0016](../../adr/0016-audit-columns-on-human-edited-tables.md). 선행: [03](03-tables.md).
 > 끝나면: 관리자 API로 행사 · 기획전을 만들고 공개 · 종료하며, 공개 조회가 노출 중인 것만 F002 §5.2의 순서로 준다.
 
 ## 단계
@@ -15,6 +15,8 @@
 - [x] 8. 테스트: 모델 · 값 · 노출 판정(경계와 속성), 핸들러(진짜 PostgreSQL), WebAdapter(본문 · 상태 코드 · 오류 코드)
 
 ## F002에 없어서 정한 것
+
+아래는 F002 §6 "응답의 모양"에 옮겨 적었다. 관리자 응답의 `createdAt`만 옮기지 않았다 ([M5 "알려진 남은 일"](../M5-display.md)).
 
 - **응답의 기간은 `startsAt` · `endsAt` 두 필드다.** 시각은 ISO-8601 UTC 문자열이다.
 - **공개 조회의 상품 행은 `productId` · `name` · `price` · `imageUrl` · `categoryId`다.** 사본의 값이다 (F002 §5.5).

@@ -45,6 +45,7 @@
   - `deploy.sh changed`로 백엔드 10개와 콘솔을 0.1.15 → 0.1.44로 올렸다. gateway의 호스트 포트가 빠지고 콘솔이 `127.0.0.1:19601`을 받았다.
   - 공개 주소: `/` · `/products` 200, `/api/categories` · `/api/products` 200, `/images/products/*` · `/images/banners/*` 200, 없는 그림 404, `/actuator/health` 404, `/version.txt` `0.1.44`.
   - 헤드리스 Chrome으로 공개 주소를 열어 7건 통과, 콘솔 오류 0건: 배너 그림이 저장소에서 오고, 전체 상품이 gateway의 `/api/products`를 부르고 그림 20/20이 나오고, 운영 상품 `P0092`가 더미 장바구니에 담긴다.
+- 그 뒤 바뀐 것: `mixed`에서 이벤트 · 기획전의 공개 조회도 gateway로 가고 `display-service`의 DB에서 나온다 ([M5-10](../M5/10-verify.md)). 운영의 상품은 Takt 라인업 144개(공개 143)로 바뀌었고 여전히 SQL로 넣은 것이다 ([M4-12](12-takt-lineup.md), [M1 "알려진 남은 일"](../M1-core-loop.md)). 위의 분류 33 · 상품 92 · 그림 94장은 옛 가게의 것이다.
 
 ## 화면 (운영, `https://sub.gijun.net`)
 

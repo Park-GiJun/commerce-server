@@ -12,7 +12,7 @@
 - [x] 5. DB: `infra/init-databases.sql`에 `commerce_display`, `infra/db/display/V1__init.sql`(`processed_event` · `outbox`), `migrate.sh`의 대상, `.env.dev.example`의 `DISPLAY_DB`
 - [x] 6. `./dev up`: 이미 떠 있던 로컬 Postgres에도 없는 database를 만들고(`init-databases.sql`을 다시 돌린다), `.env.dev`에 `DISPLAY_DB`가 없으면 채운다
 - [x] 7. 문서: `CLAUDE.md`(모듈 표 · DB 수), `README.md`, ADR-0006 · ADR-0007 · ADR-0010의 서비스 · database · 풀 수, `config-repo/application.yml`의 풀 주석, `infra/db/README.md`
-- [ ] 8. 홈서버 배포 등록(compose · `deploy.sh` · env 예시 · `deploy/README.md`) → 10의 앞부분 ([00](00-decisions.md) 3)
+- [x] 8. 홈서버 배포 등록(compose · `deploy.sh` · env 예시 · `deploy/README.md`) → 10의 앞부분 ([00](00-decisions.md) 3). [10](10-verify.md) 단계 3 · 4에서 끝났다
 - [ ] 9. `order.order.paid.v1`의 보존 90일(`CommerceTopics` · `topics.txt` · `create-topics.sh`) → 07 ([00](00-decisions.md) 2)
 
 ## 확인 기준

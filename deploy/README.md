@@ -74,7 +74,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | `docs/**`, `*.md` | 없음 |
 | `services/<svc>/**`, `platform/<x>/**` | 그 모듈 |
 | `platform/config-server/src/main/resources/config-repo/<svc>.yml` | `config-server` 빌드 + `<svc>` 재기동 |
-| `.../config-repo/application.yml` | `config-server` 빌드 + gateway · 서비스 7개 재기동 |
+| `.../config-repo/application.yml` | `config-server` 빌드 + gateway · 서비스 8개 재기동 |
 | `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 11개 전부 |
 | `client/**` (`*.md` 제외) | `console`. `git archive HEAD:client`를 컨텍스트로 `client/Dockerfile`을 같은 빌더에서 빌드한다 |
 | `infra/kafka/**` | 토픽 스크립트 |
@@ -101,7 +101,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 
 잡 `commerce-server` (Pipeline script from SCM, 이 저장소의 `Jenkinsfile`). 파라미터 `SERVICE`(기본 `changed`) · `TAG`(기본 빈 값)를 그대로 `deploy.sh`에 넘긴다.
 
-- Secret file `commerce-server-env`: `deploy/.env.example`의 키를 모두 채운 파일.
+- Secret file `commerce-server-env`: `deploy/.env.example`의 키를 모두 채운 파일. **홈서버의 env 파일과는 따로 있는 사본이다.** env 키를 더하거나 값을 바꾸면 이 Secret file과 홈서버의 env 파일(수동 배포 · `infra/db/migrate.sh` · `infra/storage/init.sh` · `infra/seed/images.sh`가 읽는다)을 둘 다 고친다. 한쪽만 고치면 Jenkins 배포나 수동 작업 가운데 하나가 값이 없어 멈춘다.
 - Username with password `commerce-registry`: Gitea 사용자 `gijunpark` + `write:package` 권한 액세스 토큰. 빌드마다 작업 공간 안의 임시 `DOCKER_CONFIG`(`.docker-ci/`)에 로그인하고, 끝나면 logout · 삭제한다.
 - `DEPLOYED_COMMIT`은 잡 작업 공간에 남는다. 작업 공간을 지우면 다음 `changed`는 전부 배포한다.
 - 빌드 서버: Jenkins의 env(전역 속성 또는 잡)에 `COMMERCE_BUILDER`(빌더 이름) · `COMMERCE_BUILDER_ENDPOINT`(예: `ssh://<별칭>`)를 둔다. 빌드마다 임시 `DOCKER_CONFIG`로 시작하므로 `deploy.sh`가 그 이름의 빌더를 매번 만들고, 빌드 서버의 BuildKit 컨테이너와 캐시는 이름이 같으면 이어 쓴다. Jenkins 컨테이너에 buildx 플러그인과 빌드 서버로 가는 ssh 설정이 있어야 한다. `BUILDX_BUILDER`를 전역 env로 두지 않는다 (다른 잡의 `docker build`까지 빌드 서버로 간다).

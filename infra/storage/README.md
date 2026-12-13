@@ -86,10 +86,10 @@ Garage는 홈서버 공용 인프라다. 컨테이너와 설정은 **`homeserver
 
 ## 확인한 것
 
-로컬 dev(Garage v2.6.0, Docker Desktop)에서 본 것이다. 홈서버에는 아직 적용하지 않았다.
+아래는 로컬 dev(Garage v2.6.0, Docker Desktop)에서 본 것이다. 홈서버에도 적용돼 있다: 공용 인프라의 `infra-garage`에 버킷 · 키 · 웹 공개를 맞추고 시드 그림을 올렸고, 공개 주소의 `/images/**`가 저장소의 그림을 준다 ([M4-07](../../docs/plan/M4/07-deploy.md) 기록). `catalog-service`의 올리기 API는 아직 없어 저장소에 쓰는 것은 `images.sh`뿐이다.
 
 - `./dev up`: Garage가 뜨고 `init.sh`가 레이아웃 · 버킷 · 키 · 웹 공개를 맞추고 `images.sh`가 시드 그림(상품 · 배너)을 올린다. 두 번째 실행은 "이미 있다"만 적고 아무것도 다시 올리지 않는다.
 - 웹 엔드포인트: 있는 그림 200(`image/webp`, `Cache-Control: public, max-age=86400`), 없는 그림 404, 버킷 루트(목록) 404, PUT 400. S3 API에 서명 없는 GET은 403.
 - 콘솔 이미지(`client/Dockerfile`)를 띄워 dev Garage에 붙였다: `/images/products/<slug>.webp` · `/images/banners/<이름>.webp` 200, 없는 그림 · `/images/` · PUT · POST 404, 그 밖의 경로는 gateway 쪽으로 간다.
 - 틀린 형식의 접근 키는 `init.sh`가 Garage를 부르기 전에 멈춘다.
-- Garage 컨테이너의 메모리는 그림 94장을 넣은 상태에서 10MiB쯤이다.
+- Garage 컨테이너의 메모리는 그림 94장(옛 가게의 시드)을 넣은 상태에서 10MiB쯤이었다.

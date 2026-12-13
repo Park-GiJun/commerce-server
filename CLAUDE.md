@@ -42,7 +42,7 @@
 > **다른 서비스의 상태를 바꾸는 일은 예외 없이 Kafka 메시지로 한다. 동기 HTTP는 조회에만 쓴다.**
 >
 > - 다른 서비스에 HTTP POST/PUT/PATCH/DELETE를 보내는 코드는 **리뷰에서 반려된다.**
-> - 서비스 간 조회 클라이언트는 `@HttpExchange`(`suspend`) + Eureka 이름(`lb://<svc>-service`) + timeout 명시 로드밸런스 `WebClient`. 주소를 설정에 적지 않는다. **OpenFeign은 쓰지 않는다.** 조회 경로는 `/internal/**`이고 gateway에 열지 않는다. M1의 서비스 간 조회는 `order → cart` 하나다 (F001 §4). M5에 `display → catalog`(상품 사본 채우기, F002 §5.5)가 더해진다.
+> - 서비스 간 조회 클라이언트는 `@HttpExchange`(`suspend`) + Eureka 이름(`lb://<svc>-service`) + timeout 명시 로드밸런스 `WebClient`. 주소를 설정에 적지 않는다. **OpenFeign은 쓰지 않는다.** 조회 경로는 `/internal/**`이고 gateway에 열지 않는다. 서비스 간 조회는 둘이다: `order → cart`(주문 접수, F001 §4)와 `display → catalog`(상품 사본 채우기, F002 §5.5).
 > - **사용자 인증은 gateway 한 곳**에서 한다. JWT를 검증하고 `X-User-Id`를 넣는다. 서비스는 헤더의 신원만 믿고, 클라이언트가 보낸 `X-User-*`는 gateway가 지운다. 관리자 경로 `/api/admin/**`도 gateway가 막는다 (ADR-0004).
 
 ## 가장 중요한 규칙 2: 정합성 불변식

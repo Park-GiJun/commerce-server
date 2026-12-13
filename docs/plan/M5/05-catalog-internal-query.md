@@ -1,6 +1,6 @@
 # M5-05. catalog의 내부 조회
 
-> 근거: [F002 §5.5 · §6 "서비스 내부 조회"](../../design/F002-display-main.md) · [ADR-0010](../../adr/0010-read-replica-routing.md) · [M5 "05의 catalog 할 일"](../M5-display.md). 선행: 없다 (`catalog`만 바뀐다).
+> 근거: [F002 §5.5 · §6 "서비스 내부 조회"](../../design/F002-display-main.md) · [ADR-0010](../../adr/0010-read-replica-for-query-api.md) · [M5 "05의 catalog 할 일"](../M5-display.md). 선행: 없다 (`catalog`만 바뀐다).
 > 끝나면: `GET /internal/products?size=&cursor=`가 공개된 상품을 공개 순으로 페이지마다 준다. `display`의 사본 채우기([06](06-product-copy.md))가 이것을 읽는다.
 
 ## 단계

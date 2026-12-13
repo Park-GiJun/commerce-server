@@ -13,7 +13,7 @@
 - [x] 6. 메인 배너 그림 세 장 (`client/web/src/jsMain/resources/images/banners/<name>.webp`), 저장본 `version` 5 (Claude)
 - [ ] 7. 백엔드: `catalog`의 `POST /api/admin/products/images` ([M1 계획 "상품 이미지 올리기의 백엔드 할 일"](../M1-core-loop.md), 사용자)
 - [ ] 8. `core`의 gateway 구현이 multipart로 올린다 (7 뒤, [M4-06](06-gateway.md)의 관리자 쓰기와 함께)
-- [ ] 9. 운영: homeserver-infra에 `infra-garage`, 홈서버에서 `init.sh` · `images.sh` · nginx 다시 적용 ([infra/storage/README.md](../../../infra/storage/README.md) "처음 한 번", 사용자)
+- [ ] 9. 운영: homeserver-infra에 `infra-garage`, 홈서버에서 `init.sh` · `images.sh` · nginx 다시 적용 ([infra/storage/README.md](../../../infra/storage/README.md) "처음 한 번", 사용자). 홈서버의 `infra-garage` · `init.sh` · `images.sh`와 콘솔 nginx의 `/images/`는 [M4-07](07-deploy.md) 단계 5에서 했다. 남은 것은 호스트 nginx의 본문 3M과 homeserver-infra 저장소의 사본이다 ([M4-07](07-deploy.md) 단계 6 · 7)
 
 ## 확인 기준
 

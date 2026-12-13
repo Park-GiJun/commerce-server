@@ -2,7 +2,7 @@
 
 모의 커머스 MSA. 상품 · 재고 · 장바구니 · 주문 · 결제 · 배송을 내 서비스가 소유하고, 주문은 Kafka 이벤트 사가로 흐른다. 학습 · 포트폴리오 프로젝트다. 실제 PG · 택배사에 요청을 보내지 않는다.
 
-> **상태: M1(핵심 루프)을 만드는 중이다.** 골격이 있고 설계는 확정됐다. 도메인 코드는 catalog부터 쓰고 있다. 핵심 루프 설계는 [F001](docs/design/F001-core-commerce-loop.md), 진행 상황은 [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md)이다.
+> **상태: M1(핵심 루프)을 만드는 중이다.** 골격이 있고 설계는 확정됐다. `catalog`(분류 · 상품 등록 · 공개 · 조회)와 `display`(행사 · 기획전 · 상품 사본)가 돌고, `user`는 가입 · 로그인을 만드는 중이며, 재고 · 장바구니 · 주문 · 결제 · 배송은 골격만 있다. 콘솔은 `https://sub.gijun.net`에 떠 있고 분류 · 상품 · 이벤트 · 기획전을 백엔드에서 읽는다 (나머지는 더미). 설계는 [F001](docs/design/F001-core-commerce-loop.md)(핵심 루프) · [F002](docs/design/F002-display-main.md)(전시), 진행 상황은 [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md) · [M4](docs/plan/M4-console.md) · [M5](docs/plan/M5-display.md)다.
 
 ## 구성
 
@@ -18,7 +18,7 @@
 | `order-service` | 19618 | `commerce_order` | 주문 접수 · 금액 계산 · 상태, 결제 시한 · 만료 |
 | `payment-service` | 19620 | `commerce_payment` | 결제 요청, 모의 PG 승인 · 거절 |
 | `shipping-service` | 19622 | `commerce_shipping` | 배송 생성 · 출고 · 배송 완료 |
-| `display-service` | 19624 | `commerce_display` | 전시(행사 · 기획전, 판매 집계, 순위, 맞춤상품). 만드는 중이다 ([M5](docs/plan/M5-display.md)) |
+| `display-service` | 19624 | `commerce_display` | 전시(행사 · 기획전, 판매 집계, 순위, 맞춤상품). 행사 · 기획전이 돌고 판매 집계 · 순위 · 맞춤상품은 만드는 중이다 ([M5](docs/plan/M5-display.md)) |
 
 ## 주문 흐름
 
@@ -48,7 +48,7 @@ JDK 25가 필요하다 (`JAVA_HOME`).
 
 ### 로컬 개발 환경
 
-docker만 있으면 된다. Postgres(DB 8개 + 롤 `commerce_app`) · Kafka(단일 브로커)를 띄우고 마이그레이션(Flyway, [ADR-0007](docs/adr/0007-flyway-container-outside-apps.md))과 토픽 생성까지 한 번에 한다.
+docker만 있으면 된다. Postgres(DB 8개 + 롤 `commerce_app`) · Kafka(단일 브로커) · Garage(상품 이미지 저장소, [ADR-0013](docs/adr/0013-product-image-upload-object-storage.md))를 띄우고 마이그레이션(Flyway, [ADR-0007](docs/adr/0007-flyway-container-outside-apps.md)) · 토픽 생성 · 이미지 저장소 준비(버킷 · 키 · 시드 그림)까지 한 번에 한다.
 
 ```
 ./dev up       # 처음엔 .env.dev 를 .env.dev.example 에서 만든다. 여러 번 해도 안전하다
@@ -58,11 +58,12 @@ docker만 있으면 된다. Postgres(DB 8개 + 롤 `commerce_app`) · Kafka(단�
 ./dev topics   # CommerceTopics 를 고쳤을 때
 ./dev status   # 마이그레이션 · 토픽 상태
 ./dev psql <svc>
-./dev seed     # 로컬 dev 전용 보기 데이터(분류 33 · 상품 92)를 catalog DB 에 바로 넣는다. 이벤트를 내지 않는다 (infra/seed/dev/README.md)
+./dev storage  # 이미지 저장소의 버킷 · 키 · 시드 그림을 다시 맞춘다 (infra/storage/README.md)
+./dev seed     # 로컬 dev 전용 보기 데이터(분류 38 · 상품 144)를 catalog DB 에 바로 넣는다. 이벤트를 내지 않는다 (infra/seed/dev/README.md)
 ./dev keys     # .env.dev 의 JWT 키 쌍이 비어 있으면 만들어 채운다 (up 도 부른다)
 ```
 
-Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
+Postgres는 `127.0.0.1:25432`, Kafka는 `127.0.0.1:29092`, Garage는 S3 API `127.0.0.1:19640` · 웹 엔드포인트 `127.0.0.1:19641`이다. 앱은 IDE나 `bootRun`으로 띄우고 env는 `.env.dev`에서 넣는다 (`set -a; . ./.env.dev; set +a; ./gradlew :services:order-service:bootRun`). Windows는 Git Bash에서 실행한다.
 
 로컬 Postgres는 홈서버와 같은 18로 맞춘다. 지금은 16이고, 올리는 일은 [M0/01](docs/plan/M0/01-skeleton.md) 단계 10이다.
 
@@ -89,10 +90,12 @@ JWT 키 두 개는 PEM에서 `BEGIN` · `END` 줄을 뺀 base64 본문 한 줄�
 
 | 문서 | 내용 |
 |---|---|
-| [docs/design/F001](docs/design/F001-core-commerce-loop.md) | 판매 규칙, 용어, 서비스 경계, 데이터, API, 이벤트 계약, 흐름, 불변식 |
+| [docs/design/F001](docs/design/F001-core-commerce-loop.md) | 핵심 루프: 판매 규칙, 용어, 서비스 경계, 데이터, API, 이벤트 계약, 흐름, 불변식 |
+| [docs/design/F002](docs/design/F002-display-main.md) | 전시(메인 화면): 행사 · 기획전, 판매 집계, 순위, 맞춤상품, 상품 사본 채우기 |
 | [docs/adr](docs/adr/README.md) | 되돌리기 어려운 결정 |
-| docs/plan: [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md) · [M4](docs/plan/M4-console.md) | 마일스톤과 단계. 진행 상황은 단계 파일에 있다 |
+| docs/plan: [M0](docs/plan/M0-bootstrap.md) · [M1](docs/plan/M1-core-loop.md) · [M4](docs/plan/M4-console.md) · [M5](docs/plan/M5-display.md) | 마일스톤과 단계. 진행 상황은 단계 파일에 있다 |
 | [deploy/README.md](deploy/README.md) | 홈서버 배포 · 롤백 (ADR-0009), 빌드 서버에서 이미지 빌드 (ADR-0014) |
 | [client/README.md](client/README.md) | 콘솔(프런트엔드). 독립 Gradle 빌드, 개발 서버 `19630` ([ADR-0011](docs/adr/0011-console-client-kmp-compose-html.md), 계획 [M4](docs/plan/M4-console.md)) |
 | [infra/db/README.md](infra/db/README.md) | 마이그레이션 (ADR-0007) |
-| [infra/seed/README.md](infra/seed/README.md) | 가게의 처음 데이터(분류 · 상품 · 재고)와 넣는 스크립트 |
+| [infra/seed/README.md](infra/seed/README.md) | 가게의 처음 데이터(분류 · 상품 · 재고, 전시의 기획전 · 배너 · 띠)와 넣는 스크립트 |
+| [infra/storage/README.md](infra/storage/README.md) | 상품 이미지 저장소 (ADR-0013) |

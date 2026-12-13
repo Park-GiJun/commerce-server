@@ -20,7 +20,7 @@
     - `toModel` / `assign`, 이미 만든 명령 넷(분류 생성 · 이름 변경 · 비활성화, 상품 등록)의 커맨드 · 핸들러 · 테스트
     - 이미 비활성인 분류의 비활성화는 감사 컬럼을 바꾸지 않는다
   - [x] 상품 공개 `POST /api/admin/products/{productId}/publish` (`PublishProductUseCase` · `ProductMessagePort`), `product.published` outbox. `published_at`과 `updated_at`은 같은 시각이고 `updated_by`는 행위자다. 페이로드에는 감사 값을 싣지 않는다
-- [x] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`
+- [x] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`. 이 인덱스(V8)는 운영 DB에도 적용돼 있다 ([00](00-persistence-tables.md) 단계 1c)
 - [ ] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
 - [ ] 9. inventory: 재고 행 만들기(`product.published` 소비), 입고, 재고 조회
 - [x] 10. gateway: `/api/admin/categories/**` 라우트, 관리자 목록의 `GET` 확인 ([M1 계획](../M1-core-loop.md) "03의 gateway · 경로 할 일")

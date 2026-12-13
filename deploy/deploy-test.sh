@@ -8,8 +8,8 @@ DEPLOY="$ROOT/deploy/deploy.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-ALL_BACKEND="config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service"
-CLIENTS="api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service"
+ALL_BACKEND="config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service display-service"
+CLIENTS="api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service display-service"
 CONFIG_REPO="platform/config-server/src/main/resources/config-repo"
 HEAD_TAG="$(git -C "$ROOT" show HEAD:VERSION | tr -d '[:space:]')"
 
@@ -56,7 +56,7 @@ check "gradle.properties" "$ALL_BACKEND" "" no no gradle.properties
 check "Dockerfile" "$ALL_BACKEND" "" no no Dockerfile
 check "서비스 설정" "config-server" "payment-service" no no "$CONFIG_REPO/payment-service.yml"
 check "공통 설정" "config-server" "$CLIENTS" no no "$CONFIG_REPO/application.yml"
-check "공통 설정 + 서비스 코드" "config-server user-service" "api-gateway catalog-service inventory-service cart-service order-service payment-service shipping-service" no no "$CONFIG_REPO/application.yml" services/user-service/src/A.kt
+check "공통 설정 + 서비스 코드" "config-server user-service" "api-gateway catalog-service inventory-service cart-service order-service payment-service shipping-service display-service" no no "$CONFIG_REPO/application.yml" services/user-service/src/A.kt
 check "토픽" "" "" yes no infra/kafka/topics.txt
 check "마이그레이션" "" "" no no infra/db/order/V2__x.sql
 check "compose" "" "" no yes deploy/docker-compose.yml

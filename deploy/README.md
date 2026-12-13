@@ -4,7 +4,7 @@
 
 | 무엇 | 값 |
 |---|---|
-| 대상 (compose 서비스 = 모듈) | `config-server` · `discovery-server` · `api-gateway` · `user-service` · `catalog-service` · `inventory-service` · `cart-service` · `order-service` · `payment-service` · `shipping-service` |
+| 대상 (compose 서비스 = 모듈) | `config-server` · `discovery-server` · `api-gateway` · `user-service` · `catalog-service` · `inventory-service` · `cart-service` · `order-service` · `payment-service` · `shipping-service` · `display-service` |
 | 컨테이너 | `commerce-<module>` |
 | 망 | `commerce-net`(내부), external `infra-net`(Postgres · Kafka), external `lab-otlp`(trace · 지표) |
 | 호스트 포트 | 콘솔만 `127.0.0.1:19601` → 컨테이너 80. gateway는 호스트에 열지 않는다 |
@@ -25,7 +25,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 |---|---|
 | `console` | 콘솔만. 쉼표 목록에 섞어 쓴다 (`catalog-service,console`) |
 | `changed` (기본) | `DEPLOYED_COMMIT`부터 HEAD까지 바뀐 파일로 고른다. 성공하면 `DEPLOYED_COMMIT`을 HEAD로 바꾼다. 기준이 없으면 전부 배포한다 |
-| `all` | 백엔드 10개 · 콘솔 · 토픽 전부. (`--tag`의 `all`은 백엔드 10개다. 콘솔은 이름으로 고른다) 성공하면 `DEPLOYED_COMMIT`을 HEAD로 바꾼다. 처음 배포는 이것으로 한다 |
+| `all` | 백엔드 11개 · 콘솔 · 토픽 전부. (`--tag`의 `all`은 백엔드 11개다. 콘솔은 이름으로 고른다) 성공하면 `DEPLOYED_COMMIT`을 HEAD로 바꾼다. 처음 배포는 이것으로 한다 |
 | 쉼표 목록 | 예: `order-service,api-gateway`. 이름은 위의 모듈과 `topics`. `DEPLOYED_COMMIT`은 그대로 둔다 |
 
 | 옵션 | 뜻 |
@@ -75,7 +75,7 @@ bash deploy/deploy.sh --env-file <env 파일> --tag <VERSION> <대상> # 롤백 
 | `services/<svc>/**`, `platform/<x>/**` | 그 모듈 |
 | `platform/config-server/src/main/resources/config-repo/<svc>.yml` | `config-server` 빌드 + `<svc>` 재기동 |
 | `.../config-repo/application.yml` | `config-server` 빌드 + gateway · 서비스 7개 재기동 |
-| `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 10개 전부 |
+| `libs/**`, `build-logic/**`, `gradle/**`, 루트 `*.gradle.kts`, `gradle.properties`, `gradlew`, `Dockerfile`, `.dockerignore` | 백엔드 11개 전부 |
 | `client/**` (`*.md` 제외) | `console`. `git archive HEAD:client`를 컨텍스트로 `client/Dockerfile`을 같은 빌더에서 빌드한다 |
 | `infra/kafka/**` | 토픽 스크립트 |
 | `infra/storage/**` | 없음. `infra/storage/init.sh`를 다시 돌리라고 알린다 ([infra/storage/README.md](../infra/storage/README.md)) |
@@ -131,7 +131,8 @@ bash deploy/deploy.sh --env-file ~/deploy-src/commerce.env                      
 6. nginx: `deploy/nginx/sub.gijun.net.conf`를 `/etc/nginx/sites-available/sub.gijun.net`에 복사하고 reload (root).
 7. 상품 데이터: 관리자의 등록 · 공개 API가 생기기 전까지는 `infra/seed/dev/catalog.sql`을 `commerce_catalog`에 넣는다 ([infra/seed/dev/README.md](../infra/seed/dev/README.md)). 조회만 되고 재고 · 사본은 생기지 않는다.
 8. 상품 이미지 저장소: 공용 Garage(`infra-garage`, homeserver-infra)에 버킷 · 접근 키를 맞추고 시드 그림을 올린다. 순서는 [infra/storage/README.md](../infra/storage/README.md)의 "홈서버" 절 ([ADR-0013](../docs/adr/0013-product-image-upload-object-storage.md)).
-9. 지표: lab-server 저장소의 Alloy scrape 대상에 `commerce-<module>:<포트>/actuator/prometheus` 10개를 더한다 (lab-server 소유).
+9. 전시의 처음 내용: `display-service`의 상품 사본 채우기가 끝난 뒤(`commerce_display`의 `product_copy_backfill.completed_at`) `infra/seed/display.sh`로 기획전 · 배너 · 띠를 넣는다 ([infra/seed/README.md](../infra/seed/README.md)). 배너 그림은 8의 `images.sh`가 올린다.
+10. 지표: lab-server 저장소의 Alloy scrape 대상에 `commerce-<module>:<포트>/actuator/prometheus` 11개를 더한다 (lab-server 소유).
 
 ## 주의
 

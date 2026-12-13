@@ -13,12 +13,12 @@
 ## 결정
 
 ### 어디에 · 무엇을
-- **홈서버에 compose 프로젝트 `commerce`로 올린다** (`deploy/docker-compose.yml`). 대상은 Spring 앱 10개: `config-server` · `discovery-server` · `api-gateway` · 서비스 7개. 컨테이너 이름은 `commerce-<module>`, 내부 망은 `commerce-net`.
+- **홈서버에 compose 프로젝트 `commerce`로 올린다** (`deploy/docker-compose.yml`). 대상은 Spring 앱 11개: `config-server` · `discovery-server` · `api-gateway` · 서비스 8개. 컨테이너 이름은 `commerce-<module>`, 내부 망은 `commerce-net`.
 - **DB · Kafka는 공유 인프라를 쓴다.** DB 서비스 7개는 external 망 `infra-net`에 붙어 `infra-postgres:5432/commerce_<svc>`에 앱 롤 `commerce_app`으로 접속한다. Kafka는 `kafka:9092`이고 토픽 · 그룹 이름은 접두사로 가른다 (ADR-0008). database · 롤은 `infra/init-databases.sql`, 스키마는 `infra/db/migrate.sh`로 배포와 따로 적용한다 (ADR-0007).
 - **호스트에 여는 포트는 콘솔 하나**, `127.0.0.1:19601`(컨테이너 안 80)이다. 공개 주소는 `sub.gijun.net`이고 호스트 nginx가 TLS를 끝내고 `127.0.0.1:19601`로 통째로 넘긴다. 저장소 사본은 `deploy/nginx/sub.gijun.net.conf`이고 적용은 사람이 한다 (root).
 - **경로는 콘솔 컨테이너(`commerce-console`)의 nginx가 가른다** (`client/web/nginx.conf`). `/api/**`는 gateway(`commerce-net`의 `commerce-api-gateway:19600`)로, `/images/**`는 상품 이미지 저장소(`infra-net`의 `infra-garage:3902`, [ADR-0013](0013-product-image-upload-object-storage.md))로 넘기고 나머지는 콘솔의 정적 파일로 답한다. gateway는 호스트에 포트를 열지 않는다. gateway의 `/actuator/**`(health · prometheus, 인증 없음)는 `/api/` 밖이라 밖에서 닿지 않고, 호스트 nginx도 404로 막는다. 수집은 `lab-otlp` 망 안에서만 한다.
 - **콘솔도 같은 방식의 이미지다** (`commerce-console:<VERSION>`). `deploy.sh`가 `git archive HEAD:client`를 빌드 컨텍스트로 넘겨 `client/Dockerfile`로 빌드해(안에서 Gradle이 번들을 만든다) 레지스트리에 push하고 VERSION 태그로 pull해 띄운다. 운영 콘솔의 기본 백엔드 모드는 `mixed`다: 분류 · 상품 조회는 gateway에서 읽고 나머지는 더미가 답한다 ([M4-07](../plan/M4/07-deploy.md)). 백엔드의 API가 늘면 gateway 구현으로 옮기고 마지막에 기본값을 `gateway`로 바꾼다.
-- **관측은 lab-server가 소유한다.** 10개 모두 external 망 `lab-otlp`에 붙는다. trace는 `http://lab-alloy:4318/v1/traces`(OTLP), 지표는 lab-server Alloy가 `commerce-<module>:<포트>/actuator/prometheus`를 긁는다(pull, trading ADR-0014와 같다). 대상 목록은 lab-server 저장소가 갖는다. 로그는 stdout JSON(logstash 형식).
+- **관측은 lab-server가 소유한다.** 11개 모두 external 망 `lab-otlp`에 붙는다. trace는 `http://lab-alloy:4318/v1/traces`(OTLP), 지표는 lab-server Alloy가 `commerce-<module>:<포트>/actuator/prometheus`를 긁는다(pull, trading ADR-0014와 같다). 대상 목록은 lab-server 저장소가 갖는다. 로그는 stdout JSON(logstash 형식).
 - 시크릿(`DB_*` · `<SVC>_DB` · `JWT_PRIVATE_KEY` · `JWT_PUBLIC_KEY`)은 env 파일 하나로 받는다. Jenkins Secret file `commerce-server-env`, 수동 배포는 홈서버의 `~/deploy-src/commerce.env`(저장소 밖, 권한 600). 키 목록은 `deploy/.env.example`. compose는 fallback 없이 `:?`로 받는다.
 
 ### 빌드 → push
@@ -41,7 +41,7 @@
 - **trading 방식 그대로 (홈서버에서 빌드해 바로 띄운다, 레지스트리 없음)**: 가장 단순하고 이미 검증됐다. 대신 무엇이 떠 있는지가 서버 로컬 이미지에만 있고, 롤백은 옛 커밋을 다시 빌드하는 일이라 몇 분 걸리며 빌드가 깨져 있으면 되돌릴 수도 없다.
 - **커밋 짧은 해시를 태그로 쓴다**: 따로 관리할 파일이 없고 태그가 커밋과 1:1이다. 대신 대시보드 · `docker ps`에서 `commerce-order-service:37c15e1`처럼 읽혀 무엇이 앞선 것인지 알 수 없고, 롤백할 태그를 고르기도 어렵다. 커밋은 revision 라벨로 남기므로 해시 태그 없이도 찾을 수 있다.
 - **`latest`로 배포한다**: compose 파일이 단순해진다. 대신 같은 compose가 시점마다 다른 이미지를 띄우고, 일부만 빌드한 뒤 다른 모듈이 다시 뜨면 의도하지 않은 이미지를 받는다. 무엇이 떠 있는지 태그로 알 수 없다.
-- **모든 모듈을 매번 같은 태그로 빌드 · push한다**: 태그가 하나라 롤백이 "그 커밋 전부"로 단순해진다. 대신 한 줄 고쳐도 10개를 빌드 · push하고, 이미지 10개 · 레이어 업로드가 매번 든다. 지금은 모듈별 태그를 컨테이너에서 읽는 것으로 충분하다.
+- **모든 모듈을 매번 같은 태그로 빌드 · push한다**: 태그가 하나라 롤백이 "그 커밋 전부"로 단순해진다. 대신 한 줄 고쳐도 11개를 빌드 · push하고, 이미지 11개 · 레이어 업로드가 매번 든다. 지금은 모듈별 태그를 컨테이너에서 읽는 것으로 충분하다.
 - **CI가 따로 빌드하고(GitHub Actions 등) 홈서버는 받기만 한다**: 홈서버 부하가 준다. 대신 레지스트리가 홈서버 안에 있어 밖의 러너가 push하려면 레지스트리를 공개 쓰기로 열어야 하고, JDK 25 · 캐시를 러너에서 다시 맞춰야 한다. 빌드만 밖(빌드 서버)으로 옮기는 길은 ADR-0014다.
 - **이 저장소 전용 Postgres · Kafka를 띄운다**: 격리는 좋다. 대신 홈서버 자원을 더 쓰고 lab-server의 exporter · 대시보드가 보지 못한다.
 

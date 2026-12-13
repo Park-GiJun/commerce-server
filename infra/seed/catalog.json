@@ -53,6 +53,15 @@
                   "stock": 15,
                   "published": true,
                   "imageUrl": "/images/products/kadenz-full-wireless-white.webp"
+                },
+                {
+                  "slug": "metro-tkl",
+                  "name": "Takt Metro TKL 멤브레인",
+                  "description": "숫자 키패드를 뺀 Metro입니다. 조용한 멤브레인 방식이고 생활 방수와 흰색 백라이트를 갖췄습니다. 사무실과 공용 책상에 맞습니다.",
+                  "price": 35000,
+                  "stock": 71,
+                  "published": true,
+                  "imageUrl": "/images/products/metro-tkl.webp"
                 }
               ]
             },
@@ -103,6 +112,15 @@
                   "stock": 27,
                   "published": true,
                   "imageUrl": "/images/products/kadenz-65-wireless.webp"
+                },
+                {
+                  "slug": "kadenz-mini-60-white",
+                  "name": "Takt Kadenz Mini 60% 화이트",
+                  "description": "Kadenz Mini 60%의 흰색 모델입니다. 61키 배열과 핫스왑 소켓, 분리형 USB-C 케이블은 같습니다.",
+                  "price": 119000,
+                  "stock": 27,
+                  "published": true,
+                  "imageUrl": "/images/products/kadenz-mini-60-white.webp"
                 }
               ]
             },
@@ -153,6 +171,15 @@
                   "stock": 9,
                   "published": true,
                   "imageUrl": "/images/products/tenuto-pro-75.webp"
+                },
+                {
+                  "slug": "tenuto-75-wireless-white",
+                  "name": "Takt Tenuto 75% 무선 화이트",
+                  "description": "Tenuto 75% 무선의 흰색 모델입니다. 로우프로파일 스위치와 2.4GHz · 블루투스 연결, 알루미늄 상판은 같습니다.",
+                  "price": 169000,
+                  "stock": 22,
+                  "published": true,
+                  "imageUrl": "/images/products/tenuto-75-wireless-white.webp"
                 }
               ]
             }
@@ -208,6 +235,15 @@
                   "stock": 33,
                   "published": true,
                   "imageUrl": "/images/products/akzent-mini-wireless.webp"
+                },
+                {
+                  "slug": "auftakt-wireless",
+                  "name": "Takt Auftakt 무선",
+                  "description": "Auftakt의 무선 모델입니다. 2.4GHz 동글로 잇고 AA 건전지 하나로 300시간을 씁니다. 무게는 건전지를 넣어 82g입니다.",
+                  "price": 45000,
+                  "stock": 64,
+                  "published": true,
+                  "imageUrl": "/images/products/auftakt-wireless.webp"
                 }
               ]
             },
@@ -258,6 +294,15 @@
                   "stock": 21,
                   "published": true,
                   "imageUrl": "/images/products/synkope-vertical-wireless.webp"
+                },
+                {
+                  "slug": "synkope-wireless-white",
+                  "name": "Takt Synkope 무선 화이트",
+                  "description": "Synkope 무선의 흰색 모델입니다. 오른손에 맞춘 모양과 26K 센서, 무게 68g은 같습니다.",
+                  "price": 129000,
+                  "stock": 31,
+                  "published": true,
+                  "imageUrl": "/images/products/synkope-wireless-white.webp"
                 }
               ]
             }
@@ -313,6 +358,15 @@
                   "stock": 84,
                   "published": true,
                   "imageUrl": "/images/products/fermate-cloth-m-control.webp"
+                },
+                {
+                  "slug": "fermate-cloth-l-gray",
+                  "name": "Takt Fermate 천 패드 L 그레이",
+                  "description": "Fermate 천 패드 L의 회색 모델입니다. 450×400mm 크기와 두께 4mm, 마감한 테두리는 같습니다.",
+                  "price": 27000,
+                  "stock": 58,
+                  "published": true,
+                  "imageUrl": "/images/products/fermate-cloth-l-gray.webp"
                 }
               ]
             },
@@ -363,6 +417,15 @@
                   "stock": 12,
                   "published": true,
                   "imageUrl": "/images/products/fermate-glass-m.webp"
+                },
+                {
+                  "slug": "fermate-hard-xl",
+                  "name": "Takt Fermate 하드 패드 XL",
+                  "description": "Fermate 하드 패드를 490×420mm로 키웠습니다. 미세한 요철을 낸 폴리카보네이트 표면이고 바닥은 고무입니다. 낮은 감도로 크게 움직이는 손에 맞습니다.",
+                  "price": 49000,
+                  "stock": 19,
+                  "published": true,
+                  "imageUrl": "/images/products/fermate-hard-xl.webp"
                 }
               ]
             }
@@ -418,6 +481,15 @@
                   "stock": 19,
                   "published": true,
                   "imageUrl": "/images/products/rondo-mobile.webp"
+                },
+                {
+                  "slug": "rondo-wired-white",
+                  "name": "Takt Rondo 유선 화이트",
+                  "description": "Rondo 유선의 흰색 모델입니다. 홀 이펙트 스틱과 3m 분리형 케이블, 3.5mm 단자는 같습니다.",
+                  "price": 45000,
+                  "stock": 42,
+                  "published": true,
+                  "imageUrl": "/images/products/rondo-wired-white.webp"
                 }
               ]
             },
@@ -468,6 +540,15 @@
                   "stock": 20,
                   "published": true,
                   "imageUrl": "/images/products/kadenz-pad-24.webp"
+                },
+                {
+                  "slug": "kadenz-pad-12-white",
+                  "name": "Takt Kadenz Pad 12키 화이트",
+                  "description": "Kadenz Pad 12키의 흰색 모델입니다. 핫스왑 소켓과 다이얼 하나, 키마다 넣는 매크로는 같습니다.",
+                  "price": 59000,
+                  "stock": 36,
+                  "published": true,
+                  "imageUrl": "/images/products/kadenz-pad-12-white.webp"
                 }
               ]
             }
@@ -528,6 +609,15 @@
                   "stock": 10,
                   "published": true,
                   "imageUrl": "/images/products/resonanz-open-wireless.webp"
+                },
+                {
+                  "slug": "resonanz-wireless-gray",
+                  "name": "Takt Resonanz 무선 그레이",
+                  "description": "Resonanz 무선의 회색 모델입니다. 50mm 드라이버와 2.4GHz · 블루투스 동시 연결, 70시간 배터리는 같습니다.",
+                  "price": 189000,
+                  "stock": 17,
+                  "published": true,
+                  "imageUrl": "/images/products/resonanz-wireless-gray.webp"
                 }
               ]
             },
@@ -578,6 +668,15 @@
                   "stock": 37,
                   "published": true,
                   "imageUrl": "/images/products/oktave-wired-gray.webp"
+                },
+                {
+                  "slug": "oktave-usb-71-gray",
+                  "name": "Takt Oktave USB 7.1 그레이",
+                  "description": "Oktave USB 7.1의 회색 모델입니다. 가상 7.1 채널과 케이블의 음량 · 음소거 리모컨, 탈착식 마이크는 같습니다.",
+                  "price": 79000,
+                  "stock": 24,
+                  "published": true,
+                  "imageUrl": "/images/products/oktave-usb-71-gray.webp"
                 }
               ]
             },
@@ -628,6 +727,15 @@
                   "stock": 96,
                   "published": true,
                   "imageUrl": "/images/products/motiv-wired-35.webp"
+                },
+                {
+                  "slug": "motiv-pro-wireless-white",
+                  "name": "Takt Motiv Pro 무선 이어폰 화이트",
+                  "description": "Motiv Pro 무선의 흰색 모델입니다. 듀얼 드라이버와 2.4GHz 동글, 노이즈 캔슬링, 충전 케이스는 같습니다.",
+                  "price": 199000,
+                  "stock": 13,
+                  "published": true,
+                  "imageUrl": "/images/products/motiv-pro-wireless-white.webp"
                 }
               ]
             }
@@ -683,6 +791,15 @@
                   "stock": 29,
                   "published": true,
                   "imageUrl": "/images/products/akkord-mini-white.webp"
+                },
+                {
+                  "slug": "akkord-21-white",
+                  "name": "Takt Akkord 2.1 화이트",
+                  "description": "Akkord 2.1의 흰색 모델입니다. 위성 스피커 둘과 5.25인치 서브우퍼, 유선 리모컨은 같습니다.",
+                  "price": 189000,
+                  "stock": 9,
+                  "published": true,
+                  "imageUrl": "/images/products/akkord-21-white.webp"
                 }
               ]
             },
@@ -733,6 +850,15 @@
                   "stock": 18,
                   "published": true,
                   "imageUrl": "/images/products/akkord-bar-mini-white.webp"
+                },
+                {
+                  "slug": "akkord-bar-pro-white",
+                  "name": "Takt Akkord Bar Pro 화이트",
+                  "description": "Akkord Bar Pro의 흰색 모델입니다. 무선 서브우퍼와 가상 서라운드, USB-C · 블루투스 연결은 같습니다.",
+                  "price": 249000,
+                  "stock": 6,
+                  "published": true,
+                  "imageUrl": "/images/products/akkord-bar-pro-white.webp"
                 }
               ]
             }
@@ -788,6 +914,15 @@
                   "stock": 33,
                   "published": true,
                   "imageUrl": "/images/products/arie-mini-white.webp"
+                },
+                {
+                  "slug": "arie-pro-white",
+                  "name": "Takt Arie Pro 화이트",
+                  "description": "Arie Pro의 흰색 모델입니다. 1인치 콘덴서 캡슐과 네 가지 지향성, 쇼크 마운트, 게인 다이얼은 같습니다.",
+                  "price": 219000,
+                  "stock": 8,
+                  "published": true,
+                  "imageUrl": "/images/products/arie-pro-white.webp"
                 }
               ]
             },
@@ -838,6 +973,15 @@
                   "stock": 12,
                   "published": true,
                   "imageUrl": "/images/products/arie-boom-arm-white.webp"
+                },
+                {
+                  "slug": "arie-pop-filter-foam",
+                  "name": "Takt Arie 폼 윈드스크린",
+                  "description": "마이크 머리에 씌우는 폼 윈드스크린 두 개입니다. 숨소리와 파열음을 줄입니다. Arie USB와 Arie Mini에 맞습니다.",
+                  "price": 9900,
+                  "stock": 88,
+                  "published": true,
+                  "imageUrl": "/images/products/arie-pop-filter-foam.webp"
                 }
               ]
             }
@@ -893,6 +1037,15 @@
                   "stock": 5,
                   "published": true,
                   "imageUrl": "/images/products/blende-4k-white.webp"
+                },
+                {
+                  "slug": "blende-mini-white",
+                  "name": "Takt Blende Mini FHD 화이트",
+                  "description": "Blende Mini FHD의 흰색 모델입니다. 1080p 30프레임과 고정 초점, 내장 마이크, 클립형 받침은 같습니다.",
+                  "price": 59000,
+                  "stock": 34,
+                  "published": true,
+                  "imageUrl": "/images/products/blende-mini-white.webp"
                 }
               ]
             },
@@ -943,6 +1096,15 @@
                   "stock": 23,
                   "published": true,
                   "imageUrl": "/images/products/blende-key-light-mini.webp"
+                },
+                {
+                  "slug": "blende-ring-light-mini",
+                  "name": "Takt Blende 링 라이트 Mini",
+                  "description": "지름 15cm의 작은 링 라이트입니다. 모니터 위에 물리는 클립이 달려 있고 밝기 세 단계와 색온도 세 단계를 고릅니다. USB-A로 전원을 받습니다.",
+                  "price": 29000,
+                  "stock": 52,
+                  "published": true,
+                  "imageUrl": "/images/products/blende-ring-light-mini.webp"
                 }
               ]
             }
@@ -1003,6 +1165,15 @@
                   "stock": 54,
                   "published": true,
                   "imageUrl": "/images/products/coda-switch-silent-36.webp"
+                },
+                {
+                  "slug": "coda-keycap-pbt-gray",
+                  "name": "Takt Coda PBT 키캡 세트 그레이",
+                  "description": "PBT 키캡 세트의 회색 구성입니다. 이중사출 각인과 체리 프로파일, 129키 구성은 같습니다.",
+                  "price": 39000,
+                  "stock": 28,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-keycap-pbt-gray.webp"
                 }
               ]
             },
@@ -1053,6 +1224,15 @@
                   "stock": 16,
                   "published": true,
                   "imageUrl": "/images/products/coda-wrist-rest-tkl-walnut.webp"
+                },
+                {
+                  "slug": "coda-wrist-rest-full-walnut",
+                  "name": "Takt Coda 손목 받침 풀배열 월넛",
+                  "description": "호두나무를 깎아 만든 풀배열 폭의 손목 받침입니다. 표면에 오일을 먹였고 바닥에 미끄럼 방지 패드를 붙였습니다.",
+                  "price": 45000,
+                  "stock": 11,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-wrist-rest-full-walnut.webp"
                 }
               ]
             }
@@ -1108,6 +1288,15 @@
                   "stock": 120,
                   "published": true,
                   "imageUrl": "/images/products/coda-grip-tape-white.webp"
+                },
+                {
+                  "slug": "coda-ptfe-feet-dots",
+                  "name": "Takt Coda PTFE 도트 피트",
+                  "description": "지름 6mm의 둥근 PTFE 피트 스무 개입니다. 마우스 바닥의 원하는 자리에 붙여 씁니다. 두께는 0.8mm입니다.",
+                  "price": 9900,
+                  "stock": 74,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-ptfe-feet-dots.webp"
                 }
               ]
             },
@@ -1158,6 +1347,15 @@
                   "stock": 14,
                   "published": true,
                   "imageUrl": "/images/products/coda-charge-stand-rondo-white.webp"
+                },
+                {
+                  "slug": "coda-charge-dock-duo-white",
+                  "name": "Takt Coda 듀얼 충전 독 화이트",
+                  "description": "듀얼 충전 독의 흰색 모델입니다. 마우스와 게임패드를 함께 올리는 자리 둘과 USB-C 전원은 같습니다.",
+                  "price": 69000,
+                  "stock": 10,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-charge-dock-duo-white.webp"
                 }
               ]
             }
@@ -1213,6 +1411,15 @@
                   "stock": 46,
                   "published": true,
                   "imageUrl": "/images/products/coda-headset-hanger-dual.webp"
+                },
+                {
+                  "slug": "coda-headset-stand-dual-white",
+                  "name": "Takt Coda 듀얼 헤드셋 스탠드 화이트",
+                  "description": "듀얼 헤드셋 스탠드의 흰색 모델입니다. 헤드셋 두 개를 거는 가로대와 무게를 실은 받침은 같습니다.",
+                  "price": 45000,
+                  "stock": 15,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-headset-stand-dual-white.webp"
                 }
               ]
             },
@@ -1263,6 +1470,15 @@
                   "stock": 39,
                   "published": true,
                   "imageUrl": "/images/products/coda-cable-coiled-gray.webp"
+                },
+                {
+                  "slug": "coda-cable-usbc-1m",
+                  "name": "Takt Coda USB-C 케이블 1m",
+                  "description": "직조 슬리브를 씌운 1m USB-C 케이블입니다. 60W 충전과 480Mbps 전송을 지원합니다. 책상 위의 짧은 연결에 맞습니다.",
+                  "price": 12000,
+                  "stock": 105,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-cable-usbc-1m.webp"
                 }
               ]
             }

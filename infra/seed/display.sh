@@ -81,10 +81,6 @@ check_file() {
 exhibition_rows() { j -c '.exhibitions[]' "$DISPLAY_FILE"; }
 strip_rows() { j -c '.strips[]' "$DISPLAY_FILE"; }
 
-product_name() {
-    j -r --arg s "$1" '.categories[].children[].children[].products[] | select(.slug == $s) | .name' "$CATALOG_FILE"
-}
-
 check_file
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -166,10 +162,6 @@ say "공개 상품 읽기"
 PRODUCTS="$WORK/products.jsonl"
 read_pages "$CATALOG/api/products" '{productId, name}' "$PRODUCTS" "상품 목록"
 
-product_id() {
-    jq -r --arg n "$1" 'select(.name == $n) | .productId' "$PRODUCTS" | tr -d '\r' | head -n 1
-}
-
 say "이미 있는 기획전 · 행사 읽기"
 EXHIBITIONS="$WORK/exhibitions.jsonl"
 PROMOTIONS="$WORK/promotions.jsonl"
@@ -229,13 +221,14 @@ while IFS= read -r row; do
         read -r id status <<<"$found"
         skipped=$((skipped + 1))
     else
-        ids="[]"
-        while IFS= read -r slug; do
-            name="$(product_name "$slug")"
-            pid="$(product_id "$name")"
-            [[ -n "$pid" ]] || die "공개 상품에 없다: $name ($slug). 상품 시드를 먼저 넣는다 ($title)"
-            ids="$(jq -c --arg p "$pid" '. + [$p]' <<<"$ids" | tr -d '\r')"
-        done < <(j -r '.products[]' <<<"$row")
+        resolved="$(jq -c --slurpfile catalog "$CATALOG_FILE" --slurpfile products "$PRODUCTS" '
+            ([ $catalog[0].categories[].children[].children[].products[] | {key: .slug, value: .name} ] | from_entries) as $names
+            | ([ $products[] | {key: .name, value: .productId} ] | from_entries) as $ids
+            | [ .products[] | {slug: ., name: $names[.], id: $ids[$names[.]]} ]
+        ' <<<"$row" | tr -d '\r')"
+        missing="$(j -r '[ .[] | select(.id == null) | "\(.name) (\(.slug))" ] | join(", ")' <<<"$resolved")"
+        [[ -z "$missing" ]] || die "공개 상품에 없다: $missing. 상품 시드를 먼저 넣는다 ($title)"
+        ids="$(j -c '[ .[].id ]' <<<"$resolved")"
         body="$(jq -c --arg s "$(iso "$starts")" --arg e "$(iso "$ends")" --argjson p "$ids" \
             '{title, description, startsAt: $s, endsAt: $e, displayOrder, productIds: $p}' <<<"$row")"
         call POST "$BASE/api/admin/display/exhibitions" "$body"

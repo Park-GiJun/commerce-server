@@ -440,6 +440,15 @@
                   "stock": 46,
                   "published": true,
                   "imageUrl": "/images/products/akkord-mini.webp"
+                },
+                {
+                  "slug": "akkord-2ch-white",
+                  "name": "Takt Akkord 2.0 화이트",
+                  "description": "Akkord 2.0을 흰색으로 냈습니다. 3인치 풀레인지 드라이버와 뒷면 패시브 라디에이터, USB-C · 블루투스 · 3.5mm 연결은 같고 그릴은 회색 패브릭입니다.",
+                  "price": 119000,
+                  "stock": 14,
+                  "published": true,
+                  "imageUrl": "/images/products/akkord-2ch-white.webp"
                 }
               ]
             },
@@ -463,6 +472,15 @@
                   "stock": 6,
                   "published": true,
                   "imageUrl": "/images/products/akkord-bar-pro.webp"
+                },
+                {
+                  "slug": "akkord-bar-mini",
+                  "name": "Takt Akkord Bar Mini",
+                  "description": "길이 400mm의 작은 사운드바입니다. 24인치 모니터 아래에 맞고 USB-C 케이블 하나로 전원과 소리를 잇습니다. 오른쪽 끝의 다이얼로 음량을 조절합니다.",
+                  "price": 89000,
+                  "stock": 28,
+                  "published": true,
+                  "imageUrl": "/images/products/akkord-bar-mini.webp"
                 }
               ]
             }
@@ -491,6 +509,15 @@
                   "stock": 48,
                   "published": true,
                   "imageUrl": "/images/products/arie-mini.webp"
+                },
+                {
+                  "slug": "arie-pro",
+                  "name": "Takt Arie Pro",
+                  "description": "Arie의 고급 모델입니다. 다이내믹 캡슐이라 방 안의 소음을 덜 줍고, USB-C와 XLR을 함께 갖춰 오디오 인터페이스에도 잇습니다. 터치 음소거와 헤드폰 모니터 단자가 있습니다.",
+                  "price": 219000,
+                  "stock": 8,
+                  "published": true,
+                  "imageUrl": "/images/products/arie-pro.webp"
                 }
               ]
             },
@@ -514,6 +541,15 @@
                   "stock": 88,
                   "published": true,
                   "imageUrl": "/images/products/arie-pop-filter.webp"
+                },
+                {
+                  "slug": "arie-shock-mount",
+                  "name": "Takt Arie 쇼크 마운트",
+                  "description": "책상의 진동이 마이크로 넘어오지 않게 하는 쇼크 마운트입니다. Arie USB와 Arie Pro에 맞고 붐 암의 표준 나사에 답니다.",
+                  "price": 25000,
+                  "stock": 36,
+                  "published": true,
+                  "imageUrl": "/images/products/arie-shock-mount.webp"
                 }
               ]
             }
@@ -542,6 +578,15 @@
                   "stock": 7,
                   "published": true,
                   "imageUrl": "/images/products/blende-4k.webp"
+                },
+                {
+                  "slug": "blende-mini",
+                  "name": "Takt Blende Mini FHD",
+                  "description": "1080p 30프레임으로 찍는 작은 웹캠입니다. 고정 초점과 물리 가림막, 마이크 하나를 갖췄습니다. 노트북 화면 위에도 가볍게 얹습니다.",
+                  "price": 59000,
+                  "stock": 62,
+                  "published": true,
+                  "imageUrl": "/images/products/blende-mini.webp"
                 }
               ]
             },
@@ -565,6 +610,15 @@
                   "stock": 0,
                   "published": false,
                   "imageUrl": "/images/products/blende-key-light.webp"
+                },
+                {
+                  "slug": "blende-light-bar",
+                  "name": "Takt Blende 모니터 라이트 바",
+                  "description": "모니터 위에 얹어 책상만 비추는 길이 450mm의 라이트 바입니다. 화면에 빛이 비치지 않게 각도를 잡았고 밝기와 색온도를 터치로 조절합니다. USB로 전원을 받습니다.",
+                  "price": 69000,
+                  "stock": 40,
+                  "published": true,
+                  "imageUrl": "/images/products/blende-light-bar.webp"
                 }
               ]
             }
@@ -598,6 +652,15 @@
                   "stock": 85,
                   "published": true,
                   "imageUrl": "/images/products/coda-switch-linear-36.webp"
+                },
+                {
+                  "slug": "coda-switch-tactile-36",
+                  "name": "Takt Coda 택타일 스위치 36개",
+                  "description": "Kadenz 택타일 모델에 들어가는 것과 같은 스위치 36개입니다. 걸림이 또렷하고 5핀이라 핫스왑 기판에 그대로 꽂습니다. 입력 압력은 55g입니다.",
+                  "price": 24000,
+                  "stock": 72,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-switch-tactile-36.webp"
                 }
               ]
             },
@@ -621,6 +684,15 @@
                   "stock": 38,
                   "published": true,
                   "imageUrl": "/images/products/coda-wrist-rest-full.webp"
+                },
+                {
+                  "slug": "coda-wrist-rest-mouse",
+                  "name": "Takt Coda 마우스 손목 받침",
+                  "description": "마우스를 쥔 손목 아래에 두는 작은 메모리폼 받침입니다. 바닥이 미끄러워 손과 함께 움직입니다.",
+                  "price": 15000,
+                  "stock": 95,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-wrist-rest-mouse.webp"
                 }
               ]
             }
@@ -649,6 +721,15 @@
                   "stock": 200,
                   "published": true,
                   "imageUrl": null
+                },
+                {
+                  "slug": "coda-ptfe-feet",
+                  "name": "Takt Coda PTFE 피트",
+                  "description": "Akzent와 Synkope의 바닥에 붙이는 교체용 PTFE 피트 두 벌입니다. 두께 0.8mm이고 가장자리를 둥글게 깎았습니다.",
+                  "price": 12000,
+                  "stock": 130,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-ptfe-feet.webp"
                 }
               ]
             },
@@ -672,6 +753,15 @@
                   "stock": 25,
                   "published": true,
                   "imageUrl": "/images/products/coda-charge-stand-rondo.webp"
+                },
+                {
+                  "slug": "coda-charge-dock-duo",
+                  "name": "Takt Coda 듀얼 충전 독",
+                  "description": "무선 마우스와 Rondo 게임패드를 함께 올려 충전하는 독입니다. 자석 접점 두 자리와 USB-A 단자 하나가 있고 USB-C로 전원을 받습니다.",
+                  "price": 69000,
+                  "stock": 18,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-charge-dock-duo.webp"
                 }
               ]
             }
@@ -700,6 +790,15 @@
                   "stock": 90,
                   "published": true,
                   "imageUrl": "/images/products/coda-headset-hanger.webp"
+                },
+                {
+                  "slug": "coda-headset-stand-white",
+                  "name": "Takt Coda 헤드셋 스탠드 화이트",
+                  "description": "Coda 헤드셋 스탠드의 흰색 모델입니다. 알루미늄 기둥과 무게추 받침, USB-A 단자 두 개는 같습니다.",
+                  "price": 35000,
+                  "stock": 24,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-headset-stand-white.webp"
                 }
               ]
             },
@@ -723,6 +822,15 @@
                   "stock": 70,
                   "published": true,
                   "imageUrl": "/images/products/coda-cable-paracord.webp"
+                },
+                {
+                  "slug": "coda-cable-coiled-white",
+                  "name": "Takt Coda 코일 케이블 USB-C 화이트",
+                  "description": "코일 케이블의 흰색 모델입니다. 길이 1.5m, 가운데 금속 커넥터와 직조 슬리브는 같습니다. 화이트 키보드와 맞춥니다.",
+                  "price": 29000,
+                  "stock": 48,
+                  "published": true,
+                  "imageUrl": "/images/products/coda-cable-coiled-white.webp"
                 }
               ]
             }

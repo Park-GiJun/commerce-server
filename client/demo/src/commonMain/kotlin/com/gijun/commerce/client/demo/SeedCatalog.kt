@@ -161,6 +161,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("akkord-2ch", "Takt Akkord 2.0", "책상 위에 두는 2채널 스피커 Akkord입니다. 3인치 풀레인지 드라이버와 뒷면 패시브 라디에이터를 썼고 USB-C · 블루투스 · 3.5mm로 잇습니다.", 119000, 20, true, "/images/products/akkord-2ch.webp"),
                                                 SeedProduct("akkord-mini", "Takt Akkord Mini 2.0", "한 손에 들어오는 작은 2채널 스피커입니다. 2인치 드라이버를 썼고 USB-C 케이블 하나로 전원과 소리를 잇습니다. 앞면 다이얼로 음량을 조절합니다.", 59000, 46, true, "/images/products/akkord-mini.webp"),
+                                                SeedProduct("akkord-2ch-white", "Takt Akkord 2.0 화이트", "Akkord 2.0을 흰색으로 냈습니다. 3인치 풀레인지 드라이버와 뒷면 패시브 라디에이터, USB-C · 블루투스 · 3.5mm 연결은 같고 그릴은 회색 패브릭입니다.", 119000, 14, true, "/images/products/akkord-2ch-white.webp"),
                                             ),
                                     ),
                                     SeedCategory(
@@ -169,6 +170,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("akkord-bar", "Takt Akkord Bar", "모니터 아래에 놓는 길이 500mm의 사운드바입니다. 풀레인지 드라이버 두 개와 패시브 라디에이터 두 개를 썼고 USB-C 케이블 하나로 전원과 소리를 잇습니다.", 149000, 16, true, "/images/products/akkord-bar.webp"),
                                                 SeedProduct("akkord-bar-pro", "Takt Akkord Bar Pro", "무선 서브우퍼가 딸린 Akkord Bar의 고급 모델입니다. 길이 600mm에 드라이버 네 개를 넣었고 USB-C · 블루투스 · 광 입력으로 잇습니다.", 249000, 6, true, "/images/products/akkord-bar-pro.webp"),
+                                                SeedProduct("akkord-bar-mini", "Takt Akkord Bar Mini", "길이 400mm의 작은 사운드바입니다. 24인치 모니터 아래에 맞고 USB-C 케이블 하나로 전원과 소리를 잇습니다. 오른쪽 끝의 다이얼로 음량을 조절합니다.", 89000, 28, true, "/images/products/akkord-bar-mini.webp"),
                                             ),
                                     ),
                                 ),
@@ -183,6 +185,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("arie-usb", "Takt Arie USB", "방송과 음성 대화에 쓰는 USB 콘덴서 마이크 Arie입니다. 단일 지향성 캡슐에 24비트 96kHz로 녹음하고, 터치 음소거와 게인 다이얼, 헤드폰 모니터 단자가 있습니다.", 129000, 24, true, "/images/products/arie-usb.webp"),
                                                 SeedProduct("arie-mini", "Takt Arie Mini", "책상을 덜 차지하는 작은 Arie입니다. 단일 지향성 캡슐과 터치 음소거를 갖췄고 기울기를 조절하는 받침대가 달려 있습니다.", 59000, 48, true, "/images/products/arie-mini.webp"),
+                                                SeedProduct("arie-pro", "Takt Arie Pro", "Arie의 고급 모델입니다. 다이내믹 캡슐이라 방 안의 소음을 덜 줍고, USB-C와 XLR을 함께 갖춰 오디오 인터페이스에도 잇습니다. 터치 음소거와 헤드폰 모니터 단자가 있습니다.", 219000, 8, true, "/images/products/arie-pro.webp"),
                                             ),
                                     ),
                                     SeedCategory(
@@ -191,6 +194,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("arie-boom-arm", "Takt Arie 붐 암", "모니터 아래로 낮게 지나가는 로우프로파일 붐 암입니다. 책상에 클램프로 고정하고 케이블을 암 안쪽 홈에 숨깁니다. 1kg까지 버팁니다.", 69000, 19, true, "/images/products/arie-boom-arm.webp"),
                                                 SeedProduct("arie-pop-filter", "Takt Arie 팝 필터", "Arie USB와 Arie Mini에 끼우는 이중 메시 팝 필터입니다. 파열음을 줄이고 도구 없이 끼웠다 뺍니다.", 15000, 88, true, "/images/products/arie-pop-filter.webp"),
+                                                SeedProduct("arie-shock-mount", "Takt Arie 쇼크 마운트", "책상의 진동이 마이크로 넘어오지 않게 하는 쇼크 마운트입니다. Arie USB와 Arie Pro에 맞고 붐 암의 표준 나사에 답니다.", 25000, 36, true, "/images/products/arie-shock-mount.webp"),
                                             ),
                                     ),
                                 ),
@@ -205,6 +209,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("blende-fhd", "Takt Blende FHD 60", "1080p 60프레임으로 찍는 웹캠 Blende입니다. 자동 초점과 물리 가림막, 소음 억제 마이크 두 개를 갖췄고 모니터 위나 삼각대에 답니다.", 89000, 38, true, "/images/products/blende-fhd.webp"),
                                                 SeedProduct("blende-4k", "Takt Blende Pro 4K", "Blende의 고급 모델입니다. 1/1.8인치 센서로 4K 30프레임 · 1080p 60프레임을 찍고 어두운 방에서도 노이즈가 적습니다. HDR과 물리 가림막을 갖췄습니다.", 219000, 7, true, "/images/products/blende-4k.webp"),
+                                                SeedProduct("blende-mini", "Takt Blende Mini FHD", "1080p 30프레임으로 찍는 작은 웹캠입니다. 고정 초점과 물리 가림막, 마이크 하나를 갖췄습니다. 노트북 화면 위에도 가볍게 얹습니다.", 59000, 62, true, "/images/products/blende-mini.webp"),
                                             ),
                                     ),
                                     SeedCategory(
@@ -213,6 +218,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("blende-ring-light", "Takt Blende 링 라이트", "웹캠을 가운데에 두고 쓰는 지름 25cm의 링 라이트입니다. 밝기 열 단계, 색온도 세 단계를 조절하고 USB로 전원을 받습니다. 책상 삼각대가 들어 있습니다.", 49000, 34, true, "/images/products/blende-ring-light.webp"),
                                                 SeedProduct("blende-key-light", "Takt Blende 키 라이트", "얼굴을 고르게 비추는 방송용 LED 패널입니다. 밝기는 1,400루멘까지, 색온도는 2,900K에서 7,000K까지 조절하고 책상 클램프 폴이 들어 있습니다.", 129000, 0, false, "/images/products/blende-key-light.webp"),
+                                                SeedProduct("blende-light-bar", "Takt Blende 모니터 라이트 바", "모니터 위에 얹어 책상만 비추는 길이 450mm의 라이트 바입니다. 화면에 빛이 비치지 않게 각도를 잡았고 밝기와 색온도를 터치로 조절합니다. USB로 전원을 받습니다.", 69000, 40, true, "/images/products/blende-light-bar.webp"),
                                             ),
                                     ),
                                 ),
@@ -233,6 +239,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("coda-keycap-pbt", "Takt Coda PBT 키캡 세트", "액세서리 라인 Coda의 이중사출 PBT 키캡 세트입니다. 134키 구성이라 60%부터 풀배열까지 맞고 백라이트가 글자로 비칩니다.", 39000, 60, true, "/images/products/coda-keycap-pbt.webp"),
                                                 SeedProduct("coda-switch-linear-36", "Takt Coda 리니어 스위치 36개", "Kadenz에 들어가는 것과 같은 공장 윤활 리니어 스위치 36개입니다. 5핀이고 핫스왑 기판에 그대로 꽂습니다. 입력 압력은 45g입니다.", 24000, 85, true, "/images/products/coda-switch-linear-36.webp"),
+                                                SeedProduct("coda-switch-tactile-36", "Takt Coda 택타일 스위치 36개", "Kadenz 택타일 모델에 들어가는 것과 같은 스위치 36개입니다. 걸림이 또렷하고 5핀이라 핫스왑 기판에 그대로 꽂습니다. 입력 압력은 55g입니다.", 24000, 72, true, "/images/products/coda-switch-tactile-36.webp"),
                                             ),
                                     ),
                                     SeedCategory(
@@ -241,6 +248,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("coda-wrist-rest-tkl", "Takt Coda 손목 받침 TKL", "텐키리스 키보드 폭에 맞춘 메모리폼 손목 받침입니다. 겉은 인조 가죽이고 바닥은 미끄럼 방지 고무입니다.", 29000, 55, true, "/images/products/coda-wrist-rest-tkl.webp"),
                                                 SeedProduct("coda-wrist-rest-full", "Takt Coda 손목 받침 풀배열", "풀배열 키보드 폭에 맞춘 메모리폼 손목 받침입니다. TKL 모델과 같은 소재이고 길이는 440mm입니다.", 33000, 38, true, "/images/products/coda-wrist-rest-full.webp"),
+                                                SeedProduct("coda-wrist-rest-mouse", "Takt Coda 마우스 손목 받침", "마우스를 쥔 손목 아래에 두는 작은 메모리폼 받침입니다. 바닥이 미끄러워 손과 함께 움직입니다.", 15000, 95, true, "/images/products/coda-wrist-rest-mouse.webp"),
                                             ),
                                     ),
                                 ),
@@ -255,6 +263,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("coda-bungee", "Takt Coda 마우스 번지", "유선 마우스의 케이블을 들어 올려 끌림을 없애는 번지입니다. 무게추가 든 받침과 스프링 암으로 케이블을 잡습니다.", 25000, 40, true, "/images/products/coda-bungee.webp"),
                                                 SeedProduct("coda-grip-tape", "Takt Coda 그립 테이프", "Akzent와 Synkope의 모양에 맞춰 잘라 둔 미끄럼 방지 그립 테이프입니다. 두께 0.5mm이고 떼어도 자국이 남지 않습니다.", 9900, 200, true, null),
+                                                SeedProduct("coda-ptfe-feet", "Takt Coda PTFE 피트", "Akzent와 Synkope의 바닥에 붙이는 교체용 PTFE 피트 두 벌입니다. 두께 0.8mm이고 가장자리를 둥글게 깎았습니다.", 12000, 130, true, "/images/products/coda-ptfe-feet.webp"),
                                             ),
                                     ),
                                     SeedCategory(
@@ -263,6 +272,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("coda-charge-dock", "Takt Coda 무선 충전 독", "Akzent와 Synkope 무선 모델을 올려 두면 충전되는 자석식 독입니다. 2.4GHz 동글을 독에 꽂아 수신 거리를 줄일 수 있습니다.", 49000, 27, true, "/images/products/coda-charge-dock.webp"),
                                                 SeedProduct("coda-charge-stand-rondo", "Takt Coda 충전 스탠드 Rondo", "Rondo 무선 게임패드를 세워 두면 충전되는 스탠드입니다. 접점이 자석이라 올려 두기만 하면 붙습니다. Rondo Pro에는 같은 스탠드가 들어 있습니다.", 39000, 25, true, "/images/products/coda-charge-stand-rondo.webp"),
+                                                SeedProduct("coda-charge-dock-duo", "Takt Coda 듀얼 충전 독", "무선 마우스와 Rondo 게임패드를 함께 올려 충전하는 독입니다. 자석 접점 두 자리와 USB-A 단자 하나가 있고 USB-C로 전원을 받습니다.", 69000, 18, true, "/images/products/coda-charge-dock-duo.webp"),
                                             ),
                                     ),
                                 ),
@@ -277,6 +287,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("coda-headset-stand", "Takt Coda 헤드셋 스탠드", "알루미늄 기둥에 무게추 받침을 단 헤드셋 스탠드입니다. 받침에 USB-A 단자 두 개가 있어 동글이나 충전 케이블을 꽂습니다.", 35000, 42, true, "/images/products/coda-headset-stand.webp"),
                                                 SeedProduct("coda-headset-hanger", "Takt Coda 헤드셋 행어", "책상 상판에 클램프로 물리는 헤드셋 걸이입니다. 두께 40mm까지의 상판에 맞고 걸이가 돌아가 책상 아래로 넣어 둘 수 있습니다.", 15000, 90, true, "/images/products/coda-headset-hanger.webp"),
+                                                SeedProduct("coda-headset-stand-white", "Takt Coda 헤드셋 스탠드 화이트", "Coda 헤드셋 스탠드의 흰색 모델입니다. 알루미늄 기둥과 무게추 받침, USB-A 단자 두 개는 같습니다.", 35000, 24, true, "/images/products/coda-headset-stand-white.webp"),
                                             ),
                                     ),
                                     SeedCategory(
@@ -285,6 +296,7 @@ internal object SeedCatalog {
                                             listOf(
                                                 SeedProduct("coda-cable-coiled", "Takt Coda 코일 케이블 USB-C", "키보드에 쓰는 코일형 USB-C 케이블입니다. 길이 1.5m이고 가운데 금속 커넥터를 돌려 분리합니다. 겉은 직조 슬리브입니다.", 29000, 65, true, "/images/products/coda-cable-coiled.webp"),
                                                 SeedProduct("coda-cable-paracord", "Takt Coda 파라코드 마우스 케이블", "유선 마우스의 케이블을 가볍게 바꾸는 파라코드 USB-C 케이블입니다. 길이 1.8m이고 Auftakt와 Synkope 유선에 맞습니다.", 19000, 70, true, "/images/products/coda-cable-paracord.webp"),
+                                                SeedProduct("coda-cable-coiled-white", "Takt Coda 코일 케이블 USB-C 화이트", "코일 케이블의 흰색 모델입니다. 길이 1.5m, 가운데 금속 커넥터와 직조 슬리브는 같습니다. 화이트 키보드와 맞춥니다.", 29000, 48, true, "/images/products/coda-cable-coiled-white.webp"),
                                             ),
                                     ),
                                 ),

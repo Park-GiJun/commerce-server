@@ -3,11 +3,13 @@ package com.gijun.commerce.client.web.app
 import com.gijun.commerce.client.contract.ImageFileType
 import com.gijun.commerce.client.core.api.CommerceApi
 import com.gijun.commerce.client.core.api.DisplayApi
+import com.gijun.commerce.client.core.api.SupportApi
 import com.gijun.commerce.client.core.api.UnconnectedDisplayApi
 import com.gijun.commerce.client.core.gateway.BackendMode
 import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
 import com.gijun.commerce.client.core.gateway.MixedCommerceApi
 import com.gijun.commerce.client.demo.DemoCommerceApi
+import com.gijun.commerce.client.demo.DemoSupportApi
 import com.gijun.commerce.client.web.platform.BrowserClock
 import com.gijun.commerce.client.web.platform.BrowserStorage
 import com.gijun.commerce.client.web.platform.FetchTransport
@@ -35,6 +37,8 @@ object Backend {
         }
 
     val display: DisplayApi = if (DEMO_MODE) demo else UnconnectedDisplayApi
+
+    val support: SupportApi = DemoSupportApi
 
     private val objectUrls = mutableMapOf<String, String>()
 

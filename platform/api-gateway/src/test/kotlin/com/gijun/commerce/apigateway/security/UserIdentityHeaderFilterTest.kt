@@ -1,29 +1,14 @@
 package com.gijun.commerce.apigateway.security
 
-import com.nimbusds.jose.JWSAlgorithm
-import com.nimbusds.jose.JWSHeader
-import com.nimbusds.jose.crypto.ECDSASigner
-import com.nimbusds.jwt.JWTClaimsSet
-import com.nimbusds.jwt.SignedJWT
-import com.sun.net.httpserver.Headers
-import com.sun.net.httpserver.HttpServer
+import com.gijun.commerce.apigateway.support.Downstream
+import com.gijun.commerce.apigateway.support.TestTokens
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import java.net.InetSocketAddress
-import java.security.KeyPair
-import java.security.KeyPairGenerator
-import java.security.interfaces.ECPrivateKey
-import java.security.spec.ECGenParameterSpec
-import java.time.Duration
 import java.time.Instant
-import java.util.Base64
-import java.util.Date
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicReference
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.core.env.Environment
@@ -101,7 +86,7 @@ class UserIdentityHeaderFilterTest : FunSpec() {
             client
                 .get()
                 .uri("/api/orders")
-                .header("Authorization", "Bearer ${token(subject = "user-1")}")
+                .header("Authorization", "Bearer ${TestTokens.token(subject = "user-1")}")
                 .header("X-User-Id", "forged")
                 .exchange()
                 .expectStatus()
@@ -126,7 +111,7 @@ class UserIdentityHeaderFilterTest : FunSpec() {
             client
                 .get()
                 .uri("/api/orders")
-                .header("Authorization", "Bearer ${token(issuer = "someone-else")}")
+                .header("Authorization", "Bearer ${TestTokens.token(issuer = "someone-else")}")
                 .exchange()
                 .expectStatus()
                 .isEqualTo(HttpStatus.UNAUTHORIZED)
@@ -136,7 +121,7 @@ class UserIdentityHeaderFilterTest : FunSpec() {
             client
                 .get()
                 .uri("/api/orders")
-                .header("Authorization", "Bearer ${token(expiresAt = Instant.now().minusSeconds(31 + 5))}")
+                .header("Authorization", "Bearer ${TestTokens.token(expiresAt = Instant.now().minusSeconds(31 + 5))}")
                 .exchange()
                 .expectStatus()
                 .isEqualTo(HttpStatus.UNAUTHORIZED)
@@ -146,7 +131,7 @@ class UserIdentityHeaderFilterTest : FunSpec() {
             client
                 .get()
                 .uri("/api/orders")
-                .header("Authorization", "Bearer ${token(signingKey = newKeyPair())}")
+                .header("Authorization", "Bearer ${TestTokens.token(signingKey = TestTokens.newKeyPair())}")
                 .exchange()
                 .expectStatus()
                 .isEqualTo(HttpStatus.UNAUTHORIZED)
@@ -154,63 +139,15 @@ class UserIdentityHeaderFilterTest : FunSpec() {
     }
 
     companion object {
-        private val keyPair = newKeyPair()
         private val downstream = Downstream()
 
         @JvmStatic
         @DynamicPropertySource
         fun properties(registry: DynamicPropertyRegistry) {
-            registry.add("commerce.jwt.public-key") { pem(keyPair) }
+            registry.add("commerce.jwt.public-key") { TestTokens.publicKeyPem() }
             registry.add("spring.cloud.gateway.server.webflux.routes[0].id") { "downstream" }
             registry.add("spring.cloud.gateway.server.webflux.routes[0].uri") { downstream.uri }
             registry.add("spring.cloud.gateway.server.webflux.routes[0].predicates[0]") { "Path=/api/**" }
         }
-
-        private fun newKeyPair(): KeyPair =
-            KeyPairGenerator
-                .getInstance("EC")
-                .apply { initialize(ECGenParameterSpec("secp256r1")) }
-                .generateKeyPair()
-
-        private fun pem(keyPair: KeyPair): String =
-            "-----BEGIN PUBLIC KEY-----\n" +
-                Base64.getMimeEncoder().encodeToString(keyPair.public.encoded) +
-                "\n-----END PUBLIC KEY-----"
-
-        private fun token(
-            subject: String = "user-1",
-            issuer: String = "commerce-user",
-            expiresAt: Instant = Instant.now().plus(Duration.ofMinutes(30)),
-            signingKey: KeyPair = keyPair,
-        ): String {
-            val claims =
-                JWTClaimsSet
-                    .Builder()
-                    .issuer(issuer)
-                    .subject(subject)
-                    .issueTime(Date.from(expiresAt.minus(Duration.ofMinutes(30))))
-                    .expirationTime(Date.from(expiresAt))
-                    .jwtID(UUID.randomUUID().toString())
-                    .build()
-            return SignedJWT(JWSHeader(JWSAlgorithm.ES256), claims)
-                .apply { sign(ECDSASigner(signingKey.private as ECPrivateKey)) }
-                .serialize()
-        }
-    }
-
-    private class Downstream {
-        val lastHeaders = AtomicReference<Headers?>()
-
-        private val server =
-            HttpServer.create(InetSocketAddress("localhost", 0), 0).apply {
-                createContext("/") { exchange ->
-                    lastHeaders.set(exchange.requestHeaders)
-                    exchange.sendResponseHeaders(200, -1)
-                    exchange.close()
-                }
-                start()
-            }
-
-        val uri: String get() = "http://localhost:${server.address.port}"
     }
 }

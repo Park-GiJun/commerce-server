@@ -23,7 +23,7 @@
 - [x] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`
 - [ ] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
 - [ ] 9. inventory: 재고 행 만들기(`product.published` 소비), 입고, 재고 조회
-- [ ] 10. gateway: `/api/admin/categories/**` 라우트, 관리자 목록의 `GET` 확인 ([M1 계획](../M1-core-loop.md) "03의 gateway · 경로 할 일")
+- [x] 10. gateway: `/api/admin/categories/**` 라우트, 관리자 목록의 `GET` 확인 ([M1 계획](../M1-core-loop.md) "03의 gateway · 경로 할 일")
 
 ## 확인 기준
 
@@ -80,10 +80,24 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
 - 상품 목록은 `created_at` 내림차순 · 동률이면 `product_id` 내림차순의 keyset이다. 커서는 `AdminProductCursor(createdAt, productId)`이고 `AdminProductCursorCodec`이 `CREATED|<등록 시각>|<상품 ID>`를 base64url로 싣는다. `size + 1`행을 읽어 한 행이 남으면 `nextCursor`를 준다. 조건은 `AdminProductListCondition(status, cursor, limit)`, 포트는 `ProductQueryPersistencePort.findAll(condition)`이다. `size`(1~50, 기본 20)는 공개 목록의 `PageSize`를 그대로 쓴다.
 - 틀린 `status`(모르는 값 · 소문자 · 빈 값) · `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다. 공개 목록의 커서는 머리말이 달라 풀 수 없는 커서다.
 - `infra/db/catalog/V8__product_admin_list_index.sql`: `idx_product_created_latest` = `product (created_at DESC, product_id DESC)`. 부분 인덱스가 아니다. **운영 DB에는 아직 적용하지 않았다** (V7까지 적용돼 있다).
-- **F001에 없어서 정한 것** (F001에는 아직 반영하지 않았다):
+- **F001에 없어서 정했고 F001에 반영한 것** (§5.2 "관리자의 상품 목록" · §6 "`catalog` 관리자 조회의 응답"). 사용자가 이 동작을 그대로 받아들였다:
   - 관리자 상품 목록의 행은 공개 목록의 행(`productId` · `categoryId` · `name` · `price` · `imageUrl` · `publishedAt`)에 `status`를 더한 것이다. `publishedAt`은 `DRAFT`이면 `null`이다. 설명은 싣지 않는다 (공개 목록과 같다). 정렬 값인 `created_at`은 감사 값이라 싣지 않았다 (ADR-0016).
   - 관리자 분류 나무의 분류에는 `status`만 더했다. 비활성 시각 · 감사 값은 싣지 않는다.
   - 커서는 `status`를 담지 않는다. 다른 `status`로 받은 커서를 보내도 400이 아니고, 그 자리 뒤의 행을 새 `status`로 걸러 준다. 순서가 `status`와 무관해 커서의 뜻이 달라지지 않기 때문이다 (공개 목록의 `sort`는 순서를 바꾸므로 커서에 담는다).
   - 받지 않는 쿼리(`categoryId` · `q` · `sort`)가 와도 오류가 아니고 무시한다.
 - gateway는 고치지 않았다 (단계 10). 읽어 본 결과: `config-repo/api-gateway.yml`의 catalog 라우트가 `/api/admin/products/**`를 넘기므로 `GET /api/admin/products`는 지금도 catalog로 간다. `/api/admin/categories/**`는 어느 라우트에도 없어 `GET /api/admin/categories`는 gateway에서 404다 (같은 경로의 명령 셋도 마찬가지). `SecurityConfig`는 `/api/admin/**`에 `SCOPE_ADMIN`을 요구하므로 인증 쪽은 더할 것이 없다.
 - 확인: `./gradlew spotlessApply` 뒤 `./gradlew :services:catalog-service:test` 통과(235개, 전에는 212개). 쿼리 · 순서 · 페이지는 진짜 PostgreSQL에서 봤다 (`CatalogAdminQueryHandlerTest`: 비활성 분류와 상태, `DRAFT` 포함, `status` 거르기, 등록 시각 · 상품 번호 순서, 여러 `size`로 끝까지 읽어 겹침 · 빠짐 없음, 페이지 사이의 공개 · 등록). `libs/**`는 고치지 않아 `:libs:*:test`는 돌리지 않았고, `:platform:api-gateway:test` · 다른 서비스 · 콘솔도 돌리지 않았다. 띄워서 gateway를 거치는 호출과 인덱스를 실제로 타는지(`EXPLAIN`)는 보지 않았다.
+
+### 10. gateway의 `/api/admin/categories/**` 라우트 (2026-12-13)
+
+- `config-repo/api-gateway.yml`의 catalog 라우트 `Path`에 `/api/admin/categories/**`를 더했다. 분류의 관리자 명령 셋과 `GET /api/admin/categories`가 gateway에서 404였다. `SecurityConfig`는 고치지 않았다 (`/api/admin/**`은 이미 `SCOPE_ADMIN`).
+- `CatalogAdminRouteTest`(gateway 모듈)가 **진짜 `config-repo/api-gateway.yml`** 을 `spring.config.import`로 읽어 라우트를 본다. `lb://catalog-service`는 simple discovery client에 가짜 catalog 하나를 올려 받는다 (Eureka는 끈 채로). 다른 서비스는 인스턴스가 없다. `build.gradle.kts`가 그 yml을 `test`의 입력으로 올려, yml만 고쳐도 테스트가 다시 돈다.
+  - 관리자 토큰(`scope = "USER ADMIN"`): `GET` · `POST /api/admin/categories`, `PATCH /api/admin/categories/{id}`, `POST …/deactivate`, `GET /api/admin/products?status=&size=`, `POST /api/admin/products`, `POST …/publish`가 메서드 · 경로 · 쿼리 그대로 catalog에 닿는다.
+  - 넘어간 요청에서 클라이언트가 보낸 `X-User-Id` · `X-User-Role`은 지워지고 `X-User-Id`는 토큰의 `sub`다 (catalog의 관리자 명령이 행위자로 쓴다, ADR-0016).
+  - 회원 토큰(`scope = "USER"`)은 403, 토큰이 없으면 401이고 catalog에 닿지 않는다.
+  - `/api/admin/inventory/**`(인스턴스 없음, 503) · 모르는 관리자 경로(404)는 catalog로 가지 않는다.
+  - 라우트 줄을 빼고 돌리면 이 테스트가 404로 실패하는 것을 봤다.
+- 토큰 · 가짜 하위 서버를 `support/GatewayTestFixtures.kt`로 꺼내 `UserIdentityHeaderFilterTest`와 함께 쓴다. 그 테스트의 내용은 그대로다.
+- [M1 계획](../M1-core-loop.md) "03의 gateway · 경로 할 일"의 네 줄 가운데 셋이 끝났다: `GET /api/categories`의 `permitAll`(단계 5), 라우트의 `/api/categories/**`(단계 5) · `/api/admin/categories/**`(이 단계), `CategoryAdminCommandWebAdapter`의 경로(단계 6). 남은 하나는 첫 리스너의 envelope 역직렬화 실패 → DLT이고 단계 9(inventory)의 일이다. `ContractViolationException`은 `libs/shared`에 있지만 아직 쓰는 곳이 없다.
+- 같은 계획의 다른 gateway 줄: `/api/admin/products/**`가 `GET`도 넘기는 것은 이 테스트가 본다. `/api/admin/shipments/**`의 `GET`(07), `GET /api/admin/inventory`(경로 끝에 ID가 없는 꼴, 단계 9), multipart `POST`를 메모리에 올리지 않고 넘기는지(상품 이미지 올리기)는 보지 않았다.
+- 확인: `./gradlew :platform:api-gateway:spotlessApply :platform:api-gateway:test` 통과(13개, 전에는 8개). `config-server`에는 테스트가 없다. catalog · 다른 서비스 · `libs/**` · 콘솔은 고치지 않아 돌리지 않았다. 띄워서 진짜 Eureka · catalog를 거치는 호출은 보지 않았다. 운영에는 아무것도 하지 않았다 (반영하려면 `config-server` 빌드 + `api-gateway` 재기동).

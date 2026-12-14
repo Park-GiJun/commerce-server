@@ -98,6 +98,25 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
 - 프로덕션 Kotlin(`src/main`)은 고치지 않았다.
 - 확인: `./gradlew :services:catalog-service:spotlessApply :services:catalog-service:test` 통과(259개, 전에는 250개). `libs/**` · `:platform:api-gateway:test` · 다른 서비스 · 콘솔은 바뀐 것이 없어 돌리지 않았다. **로컬 dev DB와 운영(홈서버) DB에는 V9를 적용하지 않았다.** 운영은 V8까지다.
 
+### 9. 재고 행 만들기의 틀 (2026-12-14)
+
+`product.published`를 받아 재고 행을 만드는 흐름에서 핸들러를 뺀 나머지를 만들었다. 단계 9는 끝나지 않았다.
+
+- 만든 것
+  - `libs/contracts/vo/Quantity`: `Long` 개, `>= 0`(0은 된다), `ZERO`, 덧셈(`Math.addExact`), 비교. 뺄셈은 넣지 않았다 ([01](01-contracts-vo.md) 단계 1의 일부).
+  - `StockItemModel(productId, availableQuantity, reservedQuantity)`과 `create(productId)`(가용 · 예약 모두 0). `stock_item`에 시각 · 감사 컬럼이 없어 `Clock`을 받지 않는다. 입고 같은 다른 전이는 없다.
+  - `CreateStockItemCommand(eventId, productId)`, `CreateStockItemUseCase.createStockItem`, `StockItemCommandPersistencePort.insertIfAbsent(model): Boolean`.
+  - `StockItemTable.toModel` / `assign`, `StockItemCommandPersistenceAdapter`. `insertIfAbsent`는 `ON CONFLICT DO NOTHING`이고 넣었으면 `true`다. 이미 있는 행의 수량을 바꾸지 않는다 (upsert가 아니다, F001 §9-1).
+  - `ProductPublishedMessageListener`(`inbound/message`): envelope의 `eventId`와 `payload.productId`만 커맨드에 싣고, 처리가 끝난 뒤 ack한다. 값 없음 · 읽기 실패 · 다른 `eventType`/`schemaVersion` · 빈 `eventId`는 `ContractViolationException`이다. 읽기 실패를 감싸는 코드는 display에 이어 두 번째 쓰임이라 `libs/shared`로 올리지 않고 서비스 안에 두었다.
+  - 배선은 더한 것이 없다. `ProcessedEventPersistencePort` · `TransactionPort`는 `CommercePersistenceAutoConfiguration`이 주고, 컨슈머 그룹은 `config-repo/inventory-service.yml`에 이미 있다.
+- 남은 것
+  - `StockItemCommandHandler`(`application/handler`, `CreateStockItemUseCase` 구현)는 사용자가 친다. `consumer` 이름은 `inventory-service.product-published`다 (F001 §7).
+  - **핸들러가 없어 `CreateStockItemUseCase` 빈이 없으므로 지금은 `inventory-service`가 뜨지 않는다** (리스너가 주입받지 못한다). 핸들러가 들어올 때까지 배포하지 않는다.
+  - 핸들러 테스트(진짜 PostgreSQL: 재고 행과 멱등 기록이 같은 트랜잭션, 같은 이벤트의 재처리, 이미 있는 행의 수량 유지).
+  - 입고, 재고 조회.
+- 테스트: `QuantityTest`, `StockItemModelTest`, `StockItemTableTest`(`toModel` · `assign` 왕복), `StockItemPersistencePortAdaptersTest`(없으면 넣고 `true`, 가용 7 · 예약 3인 행이 있으면 `false`이고 수량 그대로, 다른 상품의 행은 그대로), `ProductPublishedMessageListenerTest`(UseCase는 손으로 쓴 가짜).
+- 확인: `./gradlew :libs:contracts:spotlessApply :libs:contracts:test :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(contracts 42개, 전에는 36개. inventory 67개, `InventoryArchitectureTest` 포함). `Quantity`는 새 파일이라 `libs/contracts`에 의존하는 다른 모듈(`libs/shared` · 다른 서비스 · gateway)과 콘솔은 돌리지 않았다. 스프링 컨텍스트를 띄우는 테스트는 없고, 띄워서 Kafka 레코드를 받는지 · 계약 위반이 DLT로 가는지는 보지 않았다.
+
 ### 10. gateway의 `/api/admin/categories/**` 라우트 (2026-12-13)
 
 - `config-repo/api-gateway.yml`의 catalog 라우트 `Path`에 `/api/admin/categories/**`를 더했다. 분류의 관리자 명령 셋과 `GET /api/admin/categories`가 gateway에서 404였다. `SecurityConfig`는 고치지 않았다 (`/api/admin/**`은 이미 `SCOPE_ADMIN`).

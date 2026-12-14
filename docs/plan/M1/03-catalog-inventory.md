@@ -21,7 +21,7 @@
     - 이미 비활성인 분류의 비활성화는 감사 컬럼을 바꾸지 않는다
   - [x] 상품 공개 `POST /api/admin/products/{productId}/publish` (`PublishProductUseCase` · `ProductMessagePort`), `product.published` outbox. `published_at`과 `updated_at`은 같은 시각이고 `updated_by`는 행위자다. 페이로드에는 감사 값을 싣지 않는다
 - [x] 7. catalog 관리자 조회: `GET /api/admin/categories`, `GET /api/admin/products`. 관리자 목록의 인덱스 `product (created_at DESC, product_id DESC)`. 이 인덱스(V8)는 운영 DB에도 적용돼 있다 ([00](00-persistence-tables.md) 단계 1c)
-- [ ] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
+- [x] 8. 길이 규칙의 DB CHECK: `category.name` 30자 · `product.name` 100자 · `product.description` 1,000자 (`char_length`, 새 마이그레이션. V6은 대표 이미지 · 상품 찾기 인덱스가 썼다)
 - [ ] 9. inventory: 재고 행 만들기(`product.published` 소비), 입고, 재고 조회
 - [x] 10. gateway: `/api/admin/categories/**` 라우트, 관리자 목록의 `GET` 확인 ([M1 계획](../M1-core-loop.md) "03의 gateway · 경로 할 일")
 
@@ -87,6 +87,16 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
   - 받지 않는 쿼리(`categoryId` · `q` · `sort`)가 와도 오류가 아니고 무시한다.
 - gateway는 고치지 않았다 (단계 10). 읽어 본 결과: `config-repo/api-gateway.yml`의 catalog 라우트가 `/api/admin/products/**`를 넘기므로 `GET /api/admin/products`는 지금도 catalog로 간다. `/api/admin/categories/**`는 어느 라우트에도 없어 `GET /api/admin/categories`는 gateway에서 404다 (같은 경로의 명령 셋도 마찬가지). `SecurityConfig`는 `/api/admin/**`에 `SCOPE_ADMIN`을 요구하므로 인증 쪽은 더할 것이 없다.
 - 확인: `./gradlew spotlessApply` 뒤 `./gradlew :services:catalog-service:test` 통과(235개, 전에는 212개). 쿼리 · 순서 · 페이지는 진짜 PostgreSQL에서 봤다 (`CatalogAdminQueryHandlerTest`: 비활성 분류와 상태, `DRAFT` 포함, `status` 거르기, 등록 시각 · 상품 번호 순서, 여러 `size`로 끝까지 읽어 겹침 · 빠짐 없음, 페이지 사이의 공개 · 등록). `libs/**`는 고치지 않아 `:libs:*:test`는 돌리지 않았고, `:platform:api-gateway:test` · 다른 서비스 · 콘솔도 돌리지 않았다. 띄워서 gateway를 거치는 호출과 인덱스를 실제로 타는지(`EXPLAIN`)는 보지 않았다.
+
+### 8. 길이 규칙의 DB CHECK (2026-12-14)
+
+- `infra/db/catalog/V9__name_description_length.sql`이 제약 셋을 더한다: `chk_category_name_length`(`char_length(name) <= 30`), `chk_product_name_length`(`char_length(name) <= 100`), `chk_product_description_length`(`char_length(description) <= 1000`). 하한은 넣지 않았다. 이름 1자 이상은 있던 `chk_category_name` · `chk_product_name`이 지키고 설명은 0자가 된다.
+- 글자 수는 `char_length`(코드 포인트)다. 앱의 값 타입(`CategoryName` · `ProductName` · `ProductDescription`)은 `value.length`(UTF-16 단위)로 세므로 앱이 DB보다 엄격하거나 같다. 앱을 통과한 값이 DB에서 막히는 일은 없다.
+- `product.name`의 CHECK는 닿지 않는다. 컬럼이 `VARCHAR(100)`이라 101자는 CHECK 전에 타입의 길이에서 막히고 제약 이름이 없다. 컬럼은 넓히지 않았고 `ProductTable`도 그대로다. `category.name`은 `VARCHAR(50)`이라 31~50자가 `chk_category_name_length`로 막히고, 51자부터는 타입이 먼저 막는다.
+- 행이 있어도 적용되고, 상한을 넘는 행이 있으면 실패한다. `infra/seed/catalog.json`의 가장 긴 값은 분류 이름 12자 · 상품 이름 28자 · 설명 136자라 걸리지 않는다.
+- 테스트: `CategoryTableTest`(30자는 받고 31 · 50자는 `chk_category_name_length`), `ProductTableTest`(이름 100자는 받고 101자는 예외, 설명 0 · 1,000자는 받고 1,001자는 `chk_product_description_length`), `LengthChecksMigrationTest`(V1~V8 → 경계 길이의 행 → V9가 적용되고 값이 그대로, 31자 분류 이름 · 1,001자 설명이 있으면 V9가 실패).
+- 프로덕션 Kotlin(`src/main`)은 고치지 않았다.
+- 확인: `./gradlew :services:catalog-service:spotlessApply :services:catalog-service:test` 통과(259개, 전에는 250개). `libs/**` · `:platform:api-gateway:test` · 다른 서비스 · 콘솔은 바뀐 것이 없어 돌리지 않았다. **로컬 dev DB와 운영(홈서버) DB에는 V9를 적용하지 않았다.** 운영은 V8까지다.
 
 ### 10. gateway의 `/api/admin/categories/**` 라우트 (2026-12-13)
 

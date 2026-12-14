@@ -246,6 +246,24 @@ class CategoryTableTest :
             }
         }
 
+        test("이름이 30자면 받는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                val longest = "가".repeat(30)
+
+                db.violationOf { CategoryTable.insert { active(it, TOP, 1, null, longest) } } shouldBe null
+                db.find(TOP)[CategoryTable.name] shouldBe longest
+            }
+        }
+
+        test("이름이 30자를 넘으면 chk_category_name_length 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                listOf(31, 50).forEach { length ->
+                    db.violationOf { CategoryTable.insert { active(it, TOP, 1, null, "가".repeat(length)) } } shouldBe
+                        "chk_category_name_length"
+                }
+            }
+        }
+
         test("비활성화하면 상태와 비활성 시각이 함께 바뀐다") {
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()

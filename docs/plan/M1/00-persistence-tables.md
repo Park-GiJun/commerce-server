@@ -18,7 +18,7 @@
   - [x] 홈서버: `infra/db/migrate.sh migrate`로 `commerce_catalog`에 V8까지 적용돼 있다
   - [ ] 로컬: `./dev migrate`
 - [x] 2. user: `app_user` (감사 컬럼 포함, 단계 9). `V2__app_user.sql` · `UserTable` · `UserTableTest`가 PR #70으로 들어왔다. Flyway 경로로 적용하는 일(로컬 · 홈서버)은 [02](02-user.md) 단계 1에 남아 있다
-- [ ] 3. inventory: `stock_item` · `reservation` · `reservation_line` · `stock_event` (`version` 컬럼은 없다, F001 §5)
+- [x] 3. inventory: `stock_item` · `reservation` · `reservation_line` · `stock_event` (`version` 컬럼은 없다, F001 §5). `V2__inventory_tables.sql`, 표 정의 넷, `ReservationStatus` · `StockEventType`, 표 테스트 셋 (기록 3). Flyway 경로로 적용하는 일(로컬 · 홈서버)은 남아 있다
 - [ ] 4. cart: `cart_line`(`added_at` · `updated_at`, 감사 컬럼 `created_by` · `updated_by` 포함, 단계 9) · `product_copy`
 - [ ] 5. order: `orders` · `order_line` · `order_event` · `product_copy` (`version` 컬럼은 없다, F001 §5). `order_event.event_type`의 값 목록과 `detail`의 내용을 정해 F001 §5.5에 적는다
 - [ ] 6. payment: `payable_order` · `payment`
@@ -63,6 +63,28 @@
 - 확인: `./gradlew :services:catalog-service:spotlessCheck :services:catalog-service:build` 통과(`CategoryTableTest` 17개 → V4 뒤 19개, `ProductTableTest` 13개, `CatalogArchitectureTest` 22개). 로컬 `./dev up` 은 docker 데몬이 꺼져 있어 하지 못했다. 홈서버 DB에는 적용하지 않았다.
 - 이어서 `V4__category_name_trimmed.sql` 로 `chk_category_name_trimmed`(`name = btrim(name, E' \t\n\r\f\x0B')`)를 더했다. V3 은 고치지 않았다. 공백만 다른 형제 이름을 부분 UNIQUE 인덱스가 막게 하려는 것이다 (F001 §5.2).
 - 같은 꼴로 `V5__product_name_trimmed.sql` 로 `chk_product_name_trimmed`(`name = btrim(name, E' \t\n\r\f\x0B')`)를 더했다. V2 는 고치지 않았다. `ProductTableTest` 13개 → 15개.
+
+### 3. inventory (2026-12-14)
+
+- `V2__inventory_tables.sql`로 표 넷을 더했다. V1은 고치지 않았다. 감사 컬럼 · `version` 컬럼은 없다.
+- F001에 없던 것을 정했다.
+  - 타입: `product_id` `VARCHAR(10)`, `order_id` · `user_id` `VARCHAR(36)`, 수량 · 델타 · `seq` `BIGINT`, `status` · `event_type` `VARCHAR(16)`, `ref_id` `VARCHAR(64)`, 시각 `TIMESTAMPTZ`(DB 기본값 없음).
+  - `ref_id`는 64자다. `orderId`(36자)와 입고의 `Idempotency-Key`를 함께 담는다. 그래서 입고 요청의 `Idempotency-Key`는 64자 이하여야 한다. F001 §6은 키의 길이를 정하지 않았다. 입고 API를 만드는 단계([03](03-catalog-inventory.md))에서 헤더 검증과 함께 F001 §6에 적는다. DB는 비어 있지 않은지만 본다.
+  - ID의 꼴: `stock_item.product_id`만 CHECK(`^P[0-9]{4,9}$`)로 본다. `order_id` · `user_id`의 UUID 꼴은 `app_user.user_id`처럼 앱의 값 타입(`OrderId` · `UserId`)이 검증하고 DB는 보지 않는다. `UserId`가 대문자 UUID도 받으므로 소문자만 받는 CHECK를 두면 값 타입과 어긋난다.
+  - FK: 같은 DB 안의 셋을 둔다. `reservation_line.order_id` → `reservation`, `reservation_line.product_id` → `stock_item`, `stock_event.product_id` → `stock_item`. 예약 · 원장 줄은 재고 행이 있는 상품에만 생긴다(재고 행이 없으면 `UNKNOWN_PRODUCT` 거절 · 입고 404). 주문 · 회원 · 상품 원본은 다른 DB라 FK가 없다.
+  - 상태와 닫은 시각은 양쪽으로 짝이다: `chk_reservation_closed_at` = (`COMMITTED` · `RELEASED` ⇔ `closed_at` 있음). 닫은 시각은 예약 시각보다 이르지 않다.
+  - 원장의 종류별 델타 부호(F001 §5.3 원장 표)를 `chk_stock_event_type_deltas` 하나로 지킨다: `RECEIVE` (`> 0`, 0), `RESERVE` (`< 0`, `-available_delta`), `RELEASE` (`> 0`, `-available_delta`), `COMMIT` (0, `< 0`). 수량 0인 줄은 들어가지 않는다. `seq`는 1부터다.
+  - 인덱스는 PK · UNIQUE가 만드는 것뿐이다. 조회는 모두 PK(상품 · 주문)로 한다.
+- 제약 이름.
+  - `stock_item`: `pk_stock_item`, `chk_stock_item_product_id`, `chk_stock_item_available_quantity`, `chk_stock_item_reserved_quantity`.
+  - `reservation`: `pk_reservation`, `chk_reservation_status`, `chk_reservation_closed_at`, `chk_reservation_closed_order`.
+  - `reservation_line`: `pk_reservation_line`, `fk_reservation_line_reservation`, `fk_reservation_line_stock_item`, `chk_reservation_line_quantity`.
+  - `stock_event`: `pk_stock_event`, `uq_stock_event_type_ref_product`, `fk_stock_event_stock_item`, `chk_stock_event_seq`, `chk_stock_event_event_type`, `chk_stock_event_ref_id`, `chk_stock_event_type_deltas`.
+- 목록에 없는 상태 · 종류 문자열은 짝 CHECK가 아니라 `chk_reservation_status` · `chk_stock_event_event_type`에 걸리게 짝 CHECK를 썼다 (모르는 값은 짝 CHECK를 통과한다).
+- 애그리거트는 둘이다: `stockitem`(`stock_item` · `stock_event`)과 `reservation`(`reservation` · `reservation_line`). 표 정의는 `StockItemTable` · `StockEventTable` · `ReservationTable` · `ReservationLineTable`이고, 핸들러가 판별에 쓸 제약 이름을 상수로 두었다(`StockItemTable.CHK_AVAILABLE_QUANTITY` · `CHK_RESERVED_QUANTITY`, `StockEventTable.PK` · `UQ_TYPE_REF_PRODUCT`, `ReservationTable.PK`).
+- `enumerationByName`이 요구하는 enum 둘만 만들었다: `domain/reservation/enums/ReservationStatus`(`RESERVED` · `COMMITTED` · `RELEASED`), `domain/stockitem/enums/StockEventType`(`RECEIVE` · `RESERVE` · `RELEASE` · `COMMIT`). 모델 · VO · `toModel` / `assign` · 포트 · 어댑터는 없다.
+- 테스트: `StockItemTableTest` 6개, `StockEventTableTest` 13개, `ReservationTableTest` 12개. 시드는 `InventoryFixtures`.
+- 확인: `./gradlew :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(55개, `InventoryArchitectureTest` 포함). 다른 모듈은 돌리지 않았다(`libs`를 고치지 않았다). 로컬 `./dev migrate`와 홈서버 DB에는 적용하지 않았다.
 
 ### 9. 감사 컬럼: catalog (2026-12-13)
 

@@ -36,3 +36,6 @@ client/.gradle/
 client/.kotlin/
 client/**/build/
 client/**/node_modules/
+
+# Claude Code 개인 설정 (commands · skills 는 추적)
+.claude/settings.local.json

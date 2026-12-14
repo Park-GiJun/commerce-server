@@ -1,5 +1,8 @@
 package com.gijun.commerce.inventory.infrastructure.adapter.outbound.persistence.stockitem
 
+import com.gijun.commerce.contracts.vo.ProductId
+import com.gijun.commerce.contracts.vo.Quantity
+import com.gijun.commerce.inventory.domain.stockitem.model.StockItemModel
 import com.gijun.commerce.inventory.infrastructure.adapter.outbound.persistence.InventoryFixtures.MUG
 import com.gijun.commerce.inventory.infrastructure.adapter.outbound.persistence.InventoryFixtures.PLATE
 import com.gijun.commerce.inventory.infrastructure.adapter.outbound.persistence.InventoryFixtures.insertStockItem
@@ -14,6 +17,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.minus
 import org.jetbrains.exposed.v1.core.plus
+import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 
@@ -36,6 +40,24 @@ class StockItemTableTest :
                 plate[StockItemTable.productId] shouldBe PLATE
                 plate[StockItemTable.availableQuantity] shouldBe 7L
                 plate[StockItemTable.reservedQuantity] shouldBe 3L
+            }
+        }
+
+        test("행을 모델로 읽으면 상품 번호와 두 수량이 값 타입으로 담긴다") {
+            TestDatabase.migrated("inventory").use { db ->
+                db.insertStockItem(PLATE, available = 7, reserved = 3) shouldBe null
+
+                StockItemTable.toModel(db.find(PLATE)) shouldBe StockItemModel(ProductId(PLATE), Quantity(7), Quantity(3))
+            }
+        }
+
+        test("모델을 넣고 다시 읽으면 같은 모델이다") {
+            TestDatabase.migrated("inventory").use { db ->
+                val model = StockItemModel(ProductId(MUG), Quantity(4), Quantity(1))
+
+                db.transactions.write { StockItemTable.insert { assign(it, model) } }
+
+                StockItemTable.toModel(db.find(MUG)) shouldBe model
             }
         }
 

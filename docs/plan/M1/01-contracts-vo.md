@@ -7,7 +7,8 @@
 
 - [ ] 1. `libs/contracts/vo`: `UserId` · `ProductId` · `OrderId` · `PaymentId` · `ShipmentId` · `Money` · `Quantity` · `OrderLineItem` + 단위 테스트 (F001 §3 표의 검증 그대로. `UserId`도 UUID 형식이다)
   - [x] `UserId`(`UserIdTest`) · `ProductId` · `Money`(`CatalogValueTest`)
-  - [ ] `OrderId` · `PaymentId` · `ShipmentId` · `Quantity` · `OrderLineItem`. 배송지의 `RecipientName` · `RecipientPhone` · `Address`도 아직 없다 ([M1 계획](../M1-core-loop.md) "주문 찾기 · 모자란 상품 · 배송지 규칙 · 관리자 목록의 백엔드 할 일")
+  - [x] `Quantity`(`QuantityTest`). `>= 0`, `ZERO`, 덧셈(넘치면 실패), 비교. 뺄셈과 `Money × Quantity`는 아직 없다 (재고 예약 · 금액 계산 단계에서 넣는다)
+  - [ ] `OrderId` · `PaymentId` · `ShipmentId` · `OrderLineItem`. 배송지의 `RecipientName` · `RecipientPhone` · `Address`도 아직 없다 ([M1 계획](../M1-core-loop.md) "주문 찾기 · 모자란 상품 · 배송지 규칙 · 관리자 목록의 백엔드 할 일")
 - [ ] 2. enum: `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`
 - [ ] 3. `EventIds`: F001 §7의 `eventId` 규칙 11개. 접두사는 여기 한 곳. 64자 이하 테스트
   - [x] `productPublished`

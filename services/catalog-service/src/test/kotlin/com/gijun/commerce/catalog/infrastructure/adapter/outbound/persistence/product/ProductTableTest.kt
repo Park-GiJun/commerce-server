@@ -14,6 +14,7 @@ import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.shared.testing.TestDatabase
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -201,6 +202,69 @@ class ProductTableTest :
                         it[name] = "세라믹 머그컵"
                     }
                 } shouldBe null
+            }
+        }
+
+        test("이름이 100자면 받는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val longest = "가".repeat(100)
+
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[name] = longest
+                    }
+                } shouldBe null
+                db.find("P0001")[ProductTable.name] shouldBe longest
+            }
+        }
+
+        test("이름이 100자를 넘으면 받지 않는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+
+                shouldThrow<Exception> {
+                    db.violationOf {
+                        ProductTable.insert {
+                            draft(it)
+                            it[name] = "가".repeat(101)
+                        }
+                    }
+                }
+                db.transactions.read { ProductTable.selectAll().count() } shouldBe 0L
+            }
+        }
+
+        test("설명은 비어 있을 수 있고 1,000자까지 들어간다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                val longest = "가".repeat(1_000)
+
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[description] = ""
+                    }
+                    ProductTable.insert {
+                        draft(it, productId = "P0002")
+                        it[description] = longest
+                    }
+                } shouldBe null
+                db.find("P0001")[ProductTable.description] shouldBe ""
+                db.find("P0002")[ProductTable.description] shouldBe longest
+            }
+        }
+
+        test("설명이 1,000자를 넘으면 chk_product_description_length 로 막는다") {
+            TestDatabase.migrated("catalog").use { db ->
+                db.seedTree()
+                db.violationOf {
+                    ProductTable.insert {
+                        draft(it)
+                        it[description] = "가".repeat(1_001)
+                    }
+                } shouldBe "chk_product_description_length"
             }
         }
 

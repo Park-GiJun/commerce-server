@@ -1,6 +1,6 @@
 # M4-11. 공개 API 계약을 `libs/api`의 소스 한 벌로 옮긴다
 
-> 근거: [ADR-0015](../../adr/0015-shared-api-contract-source.md) · [ADR-0011](../../adr/0011-console-client-kmp-compose-html.md) · [ADR-0014](../../adr/0014-image-build-on-build-server.md) · [F001 §2 · §3 · §6](../../design/F001-core-commerce-loop.md). 선행: [M4-06](06-gateway.md)의 조회(단계 1~4).
+> 근거: [ADR-0015](../../adr/0015-shared-api-contract-source.md) · [ADR-0011](../../adr/0011-console-client-kmp-compose-html.md) · [ADR-0017](../../adr/0017-build-on-homeserver-without-registry.md) · [F001 §2 · §3 · §6](../../design/F001-core-commerce-loop.md). 선행: [M4-06](06-gateway.md)의 조회(단계 1~4).
 > 끝나면: 경로 · 헤더 · 에러코드 · 와이어 enum · 값 타입 · 구현된 API의 DTO가 `libs/api/src/commonMain/kotlin` 한 곳에만 있고, 서버 빌드와 `client/` 빌드가 그 소스를 각자 컴파일한다. `client/contract/src`는 비어 있다.
 
 단계마다 두 빌드가 모두 초록이어야 다음으로 간다. 한 단계는 한 PR이다.
@@ -19,14 +19,14 @@ cd client && ./gradlew clean allTests :web:jsBrowserDistribution
 - [ ] 0-1. `:libs:api` 모듈: `commerce.kotlin`, main 소스 폴더 `src/commonMain/kotlin`, test 소스 폴더 `src/commonTest/kotlin`(`kotlin.test`), 의존 없음. `settings.gradle.kts`에 넣는다
 - [ ] 0-2. `client/contract`가 `../../libs/api/src/commonMain/kotlin` · `commonTest/kotlin`을 소스 폴더로 더한다 (자기 소스는 아직 그대로 둔다)
 - [ ] 0-3. `ApiHeaders` 하나를 `com.gijun.commerce.api.path`로 옮기고 그 테스트를 `commonTest`로 옮긴다. 클라이언트의 import를 고친다
-- [ ] 0-4. 콘솔 이미지의 빌드 컨텍스트: `client`와 `libs/api`를 저장소 구조 그대로 담는다. `client/Dockerfile`의 경로, `deploy/deploy.sh`의 컨텍스트와 "바뀐 파일 → 빌드 대상"(`libs/api/**` → 서비스 전부 + 콘솔), `deploy/deploy-test.sh`
+- [ ] 0-4. 콘솔 이미지의 빌드 컨텍스트: `client`와 `libs/api`를 저장소 구조 그대로 담는다. `client/Dockerfile`의 경로, `deploy/docker-compose.yml`의 `console.build.context`, `deploy/deploy.sh`의 "바뀐 파일 → 빌드 대상"(`libs/api/**` → 서비스 전부 + 콘솔), `deploy/deploy-test.sh`
 - [ ] 0-5. 문서: `deploy/README.md`의 콘솔 이미지 대목, `client/README.md`의 "`client/`만 떼어서는 빌드되지 않는다", `CLAUDE.md` "모노레포 구조"의 `libs/` · `client/` 줄
 
 확인 (셋 다 되어야 단계 1로 간다. 하나라도 안 되면 멈추고 ADR-0015를 다시 본다):
 
 - [ ] 같은 `ApiHeaders.kt`와 그 테스트가 고치지 않고 세 곳에서 통과한다: 루트 `./gradlew :libs:api:test`(Kotlin 2.4 jvm), `client/`의 `./gradlew :contract:jvmTest :contract:jsNodeTest`(Kotlin 2.5 jvm · js)
 - [ ] `kotlin.multiplatform`이 프로젝트 폴더 밖의 소스 폴더를 경고 · 오류 없이 받고, IDE가 저장소 루트로 열어도 `client/`로 열어도 `libs/api`의 소스를 읽고 고친다(자동 완성 · 이동 · 테스트 실행)
-- [ ] 콘솔 이미지가 두 경로의 컨텍스트로 빌드된다: 빌더 없이(홈서버 로컬 빌드 경로)와 `COMMERCE_BUILDER`를 준 경로 양쪽. `bash deploy/deploy-test.sh` 통과. 서버 이미지도 그대로 빌드된다
+- [ ] 콘솔 이미지가 `docker compose build console`로 빌드된다. `bash deploy/deploy-test.sh` 통과. 서버 이미지도 그대로 빌드된다
 - [ ] 루트 `./gradlew build`가 `client/`를 건드리지 않고, `client/` 빌드가 루트의 `build-logic` · 버전 카탈로그를 읽지 않는다
 
 ### 1. 이름 — 경로 · 쿼리 · 헤더, 와이어 enum, 에러코드

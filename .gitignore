@@ -29,7 +29,6 @@ Thumbs.db
 
 # 배포 (deploy/deploy.sh, ADR-0009)
 /DEPLOYED_COMMIT
-/.docker-ci/
 
 # 콘솔 (client/, ADR-0011)
 client/.gradle/

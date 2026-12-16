@@ -1,7 +1,7 @@
 # ADR-0015. 공개 API 계약은 `libs/api`의 순수 Kotlin 소스 한 벌이고, 서버 빌드와 클라이언트 빌드가 같은 소스를 각자 컴파일한다
 
 - 상태: Accepted · 2026-12-09
-- 관련: [F001 §3 · §6](../design/F001-core-commerce-loop.md), [ADR-0001](0001-inherit-trading-server-skeleton.md)(버전 정책), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0006](0006-api-version-by-header.md), [ADR-0011](0011-console-client-kmp-compose-html.md)(이 결정이 그 `contract` 모듈과 "계약 값이 두 곳에 있다"는 결과를 바꾼다), [ADR-0014](0014-image-build-on-build-server.md)(이미지 빌드 컨텍스트), `CLAUDE.md` "공유 모듈 세 개", [M4-11](../plan/M4/11-shared-api-contract.md)(옮기는 순서의 진행)
+- 관련: [F001 §3 · §6](../design/F001-core-commerce-loop.md), [ADR-0001](0001-inherit-trading-server-skeleton.md)(버전 정책), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0006](0006-api-version-by-header.md), [ADR-0011](0011-console-client-kmp-compose-html.md)(이 결정이 그 `contract` 모듈과 "계약 값이 두 곳에 있다"는 결과를 바꾼다), [ADR-0017](0017-build-on-homeserver-without-registry.md)(이미지 빌드 컨텍스트), `CLAUDE.md` "공유 모듈 세 개", [M4-11](../plan/M4/11-shared-api-contract.md)(옮기는 순서의 진행)
 
 ## 맥락
 - 서버와 콘솔은 둘 다 Kotlin이고, 둘 사이를 오가는 것(경로 · 헤더 · 에러코드 · enum 이름 · 값의 형식 · 요청과 응답의 모양)은 뜻이 하나다. 그런데 코드는 두 벌이다.
@@ -17,7 +17,7 @@
   - `libs/kernel`의 `ErrorCode`는 순수 Kotlin 인터페이스지만 `DomainException`(→ `RuntimeException`)과 같은 JVM 모듈에 있다.
   - 서버의 응답 DTO는 필드가 원시 타입(`String` · `Long`)이고 값 타입을 `from()`에서 푼다. 다만 `from()`이 application의 결과 타입을 받고, 시각 필드가 `java.time.Instant`다.
   - 두 빌드는 따로다. 서버는 Kotlin 2.4.21(Boot 4.2.0 BOM이 관리하는 값, ADR-0001)과 `build-logic`의 `kotlin.jvm` 플러그인, 클라이언트는 Kotlin 2.5.0과 `kotlin.multiplatform` 플러그인, 자기 wrapper · 버전 카탈로그를 쓴다 (ADR-0011).
-  - 이미지 빌드 컨텍스트도 따로다. 서버 이미지는 루트 `.dockerignore`가 `build-logic` · `gradle` · `libs` · `platform` · `services`만 보내고, 콘솔 이미지는 `git archive HEAD:client`만 받는다 (ADR-0014).
+  - 이미지 빌드 컨텍스트도 따로다. 서버 이미지는 루트 `.dockerignore`가 `build-logic` · `gradle` · `libs` · `platform` · `services`만 보내고, 콘솔 이미지는 `git archive HEAD:client`만 받는다 (ADR-0017).
   - 직렬화가 다르다. 서버는 Jackson 3이 리플렉션으로 쓰고, 클라이언트의 gateway 경로는 자체 `JsonReader`가 `Map`으로 읽어 손으로 옮긴다. `kotlinx.serialization`은 `demo` 모듈이 더미 상태를 저장할 때만 쓴다.
 - 서버와 콘솔은 따로 배포된다 (`deploy.sh`가 바뀐 모듈만 빌드한다). 같은 소스로 컴파일해도 떠 있는 서버와 떠 있는 콘솔의 버전은 어긋날 수 있다.
 
@@ -110,7 +110,7 @@
 - **단계 0은 이 결정의 전제를 확인하는 단계다.** 아래 셋은 문서와 코드를 읽어 판단한 것이고 돌려서 확인한 것이 아니다. 단계 0이 `ApiHeaders` 하나로 확인한다.
   - 같은 소스 파일이 서버의 Kotlin 2.4(jvm)와 클라이언트의 Kotlin 2.5(jvm · js)에서 고치지 않고 컴파일되고, 같은 `commonTest`가 세 곳에서 통과한다.
   - `kotlin.multiplatform`의 `commonMain` · `commonTest`가 프로젝트 폴더 밖(`../../libs/api/src/...`)의 소스 폴더를 받고, IDE가 두 빌드 어느 쪽으로 열어도 그 소스를 읽고 고친다.
-  - 콘솔 이미지의 빌드 컨텍스트에 `client`와 `libs/api`를 저장소 구조 그대로 담아 빌드된다 (홈서버 로컬 빌드와 빌드 서버의 buildx 빌더 양쪽, ADR-0014).
+  - 콘솔 이미지의 빌드 컨텍스트에 `client`와 `libs/api`를 저장소 구조 그대로 담아 빌드된다 (홈서버의 `docker compose build`, ADR-0017).
 - **셋 중 하나라도 안 되면 단계 1로 가지 않고 이 ADR을 다시 본다** ("되돌리는 조건").
 - **문서는 그 내용이 사실이 되는 단계에서 고친다.** 없는 모듈을 있는 것처럼 적지 않는다. 단계 4는 남은 문서를 맞추고 "결과"의 목록을 끝까지 확인하는 단계다.
 

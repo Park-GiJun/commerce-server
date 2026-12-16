@@ -1,6 +1,6 @@
 # ADR-0009. 홈서버에 compose로 올리고, 이미지는 Gitea 레지스트리에 push한 뒤 VERSION 태그로 pull해 배포한다
 
-- 상태: Accepted · 2026-12-04
+- 상태: Accepted · 2026-12-04. "빌드 → push" · "pull → 기동" · "인증"과 그에 딸린 "결과"는 Superseded by [ADR-0017](0017-build-on-homeserver-without-registry.md). "어디에 · 무엇을"은 유효하다
 - 관련: [ADR-0002](0002-discovery-and-config-server.md), [ADR-0004](0004-jwt-es256-gateway-verification.md), [ADR-0007](0007-flyway-container-outside-apps.md), [ADR-0008](0008-kafka-topic-and-group-prefix.md), [ADR-0010](0010-read-replica-for-query-api.md), [ADR-0014](0014-image-build-on-build-server.md)(jar · 이미지를 어디서 어떻게 빌드하는가), [deploy/README.md](../../deploy/README.md), trading-server ADR-0013 · ADR-0014
 
 ## 맥락

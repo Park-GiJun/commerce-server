@@ -1,6 +1,6 @@
 # ADR-0014. jar는 이미지 빌드 안에서 만들고, 이미지는 buildx 빌더가 주어지면 빌드 서버에서 빌드한다
 
-- 상태: Accepted · 2026-12-09
+- 상태: Superseded by [ADR-0017](0017-build-on-homeserver-without-registry.md) · 2026-12-09
 - 관련: [ADR-0009](0009-homeserver-deploy-registry-images.md)(배포. 이 결정이 그 "빌드 → push"의 jar · 이미지 빌드 방식을 바꾼다), [ADR-0011](0011-console-client-kmp-compose-html.md), [deploy/README.md](../../deploy/README.md), homeserver-infra 저장소 `build-server/README.md`
 
 ## 맥락

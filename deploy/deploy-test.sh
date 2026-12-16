@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy/deploy.sh 의 변경 → 대상 매핑, VERSION 태그, 롤백(--tag) 인자를 --dry-run 으로 확인한다. docker · 서버 · 레지스트리가 없어도 돈다.
+# deploy/deploy.sh 의 변경 → 대상 매핑, VERSION, 빌드 · 기동 명령을 --dry-run 으로 확인한다. docker · 서버가 없어도 돈다.
 #   bash deploy/deploy-test.sh
 set -uo pipefail
 
@@ -11,7 +11,7 @@ trap 'rm -rf "$TMP"' EXIT
 ALL_BACKEND="config-server discovery-server api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service display-service"
 CLIENTS="api-gateway user-service catalog-service inventory-service cart-service order-service payment-service shipping-service display-service"
 CONFIG_REPO="platform/config-server/src/main/resources/config-repo"
-HEAD_TAG="$(git -C "$ROOT" show HEAD:VERSION | tr -d '[:space:]')"
+HEAD_VERSION="$(git -C "$ROOT" show HEAD:VERSION | tr -d '[:space:]')"
 
 pass=0
 fail=0
@@ -37,11 +37,10 @@ check() {
     local out
     out="$(plan "$@")"
     expect "$name" "$out" build "$build"
-    expect "$name" "$out" pull "$build"
     expect "$name" "$out" restart "$restart"
     expect "$name" "$out" topics "$topics"
     expect "$name" "$out" compose "$compose"
-    if [[ -n "$build" ]]; then expect "$name" "$out" tag "$HEAD_TAG"; else expect "$name" "$out" tag ""; fi
+    if [[ -n "$build" ]]; then expect "$name" "$out" version "$HEAD_VERSION"; else expect "$name" "$out" version ""; fi
 }
 
 check "문서만" "" "" no no docs/design/F001-core-commerce-loop.md README.md
@@ -88,43 +87,49 @@ if has "DEPLOYED_COMMIT"; then ng "[쉼표 목록] DEPLOYED_COMMIT 을 갱신하
 
 out="$(bash "$DEPLOY" --dry-run all 2>/dev/null)"
 expect "all" "$out" build "$ALL_BACKEND console"
-expect "all" "$out" pull "$ALL_BACKEND console"
 expect "all" "$out" topics "yes"
 if has "DEPLOYED_COMMIT"; then ok; else ng "[all] DEPLOYED_COMMIT 갱신이 없다"; fi
 
 if bash "$DEPLOY" --dry-run "nope-service" >/dev/null 2>&1; then ng "[모르는 대상] 실패해야 한다"; else ok; fi
 
-out="$(plan services/order-service/src/A.kt)"
-if has "docker buildx build --provenance=false --push --build-arg APP=order-service --build-arg GRADLE_TASKS=:services:order-service:bootJar " \
-    && has "-t git.gijun.net/gijunpark/commerce-order-service:$HEAD_TAG -t git.gijun.net/gijunpark/commerce-order-service:latest -f <src>/Dockerfile <src>" \
-    && has "git archive HEAD | tar -x" && has "pull order-service" && ! has "up -d --wait"; then
+if has "up -d --no-build --pull never --wait config-server discovery-server" \
+    && [[ "$(grep -c -- "<src>/deploy/docker-compose.yml .* build " <<<"$out")" -eq 12 ]] \
+    && [[ "$(grep -n " build " <<<"$out" | tail -1 | cut -d: -f1)" -lt "$(grep -n " up -d " <<<"$out" | head -1 | cut -d: -f1)" ]]; then
     ok
 else
-    ng "[서비스 하나] buildx 로 그 모듈의 bootJar 만 빌드해 VERSION 과 latest 를 push 하고 pull 해야 하며 플랫폼을 불필요하게 올리면 안 된다"
+    ng "[all] 이미지 12개를 하나씩 전부 빌드한 뒤에 플랫폼부터 올려야 한다"
 fi
-expect "서비스 하나" "$out" builder "default"
-if has "--builder"; then ng "[서비스 하나] COMMERCE_BUILDER 가 없으면 --builder 를 주면 안 된다"; else ok; fi
-if has "docker manifest inspect git.gijun.net/gijunpark/commerce-order-service:$HEAD_TAG"; then ok; else ng "[서비스 하나] push 전에 레지스트리에서 같은 태그를 확인해야 한다"; fi
-if has "org.opencontainers.image.version=$HEAD_TAG"; then ok; else ng "[서비스 하나] 이미지에 version 라벨이 없다"; fi
-if has "<images.env> \(build\|push\)"; then ng "[서비스 하나] compose 로 빌드 · push 하면 안 된다"; else ok; fi
 
-out="$(COMMERCE_BUILDER=remote bash "$DEPLOY" --dry-run "order-service,cart-service,console" 2>/dev/null)"
-expect "빌더 지정" "$out" builder "remote"
-if has "docker buildx inspect --bootstrap remote" \
-    && [[ "$(grep -c -- "docker buildx build --builder remote --provenance=false --push" <<<"$out")" -eq 3 ]] \
-    && [[ "$(grep -c -- "--build-arg GRADLE_TASKS=:services:cart-service:bootJar :services:order-service:bootJar " <<<"$out")" -eq 2 ]]; then
+out="$(plan services/order-service/src/A.kt)"
+if has "build.gradle_tasks=:services:order-service:bootJar\$" && has "git archive HEAD | tar -x" \
+    && has "docker compose -f <src>/deploy/docker-compose.yml --env-file <env-file> build order-service\$" \
+    && has "up -d --no-build --pull never --no-deps order-service\$" && ! has "up -d .*--wait"; then
     ok
 else
-    ng "[빌더 지정] 세 이미지 모두 그 빌더로 빌드하고, 백엔드 둘은 같은 GRADLE_TASKS 를 받아야 한다 (build 단계 공유)"
+    ng "[서비스 하나] git archive 로 푼 소스에서 그 모듈의 bootJar 만 빌드하고 그 모듈만 올려야 하며 플랫폼을 불필요하게 올리면 안 된다"
+fi
+
+out="$(COMMERCE_BUILDER=remote COMMERCE_BUILDER_ENDPOINT=ssh://remote LOCAL_BUILD=false TAG=0.0.1 REGISTRY_PREFIX=example.invalid bash "$DEPLOY" --dry-run "order-service,cart-service,console" 2>/dev/null)"
+if [[ "$out" == "$(bash "$DEPLOY" --dry-run "order-service,cart-service,console" 2>/dev/null)" ]]; then ok; else ng "[없앤 env] 남아 있는 옛 전역 변수가 결과를 바꾸면 안 된다"; fi
+if has "build.gradle_tasks=:services:cart-service:bootJar :services:order-service:bootJar\$" && [[ "$(grep -c -- " build [a-z-]*\$" <<<"$out")" -eq 3 ]]; then
+    ok
+else
+    ng "[여럿] 이미지는 하나씩 빌드하고 Gradle 태스크는 백엔드 대상 전부여야 한다 (build 단계 공유)"
+fi
+if grep -qE "buildx|push|docker (login|pull|manifest)|compose .* pull |git\.gijun\.net|remote|0\.0\.1" <<<"$out"; then ng "[여럿] 레지스트리 · 원격 빌더를 쓰면 안 된다"; else ok; fi
+
+out="$(plan deploy/docker-compose.yml)"
+if has "docker image inspect commerce-order-service" && has "up -d --no-build --pull never --wait config-server discovery-server" && has "up -d --no-build --pull never --no-deps api-gateway "; then
+    ok
+else
+    ng "[compose] 올리기 전에 이미지가 있는지 보고 전부에 up 을 걸어야 한다"
 fi
 
 out="$(plan client/web/src/jsMain/kotlin/A.kt)"
-if has "git archive HEAD:client | docker buildx build --provenance=false --push" && has "BACKEND_DEFAULT=mixed" && has "APP_VERSION=$HEAD_TAG" \
-    && has "-t git.gijun.net/gijunpark/commerce-console:$HEAD_TAG -t git.gijun.net/gijunpark/commerce-console:latest -\$" && has "pull console" && has "up -d --no-deps console" \
-    && ! has "bootJar" && ! has "git archive HEAD | tar" && ! has "up -d --wait"; then
+if has " build console\$" && has "build.gradle_tasks=\$" && has "up -d --no-build --pull never --no-deps console\$" && ! has "up -d .*--wait"; then
     ok
 else
-    ng "[콘솔] git archive HEAD:client 로 이미지를 빌드해 push · pull · up 해야 하고 백엔드 빌드 · 플랫폼 기동은 없어야 한다"
+    ng "[콘솔] 콘솔 이미지만 빌드해 올려야 하고 백엔드 빌드 · 플랫폼 기동은 없어야 한다"
 fi
 if grep -q "정하지 못한" "$TMP/err"; then ng "[콘솔] 대상을 정하지 못했다는 경고가 없어야 한다"; else ok; fi
 
@@ -132,41 +137,14 @@ out="$(bash "$DEPLOY" --dry-run console 2>/dev/null)"
 expect "콘솔만 고르기" "$out" build "console"
 if has "DEPLOYED_COMMIT"; then ng "[콘솔만 고르기] DEPLOYED_COMMIT 을 바꾸면 안 된다"; else ok; fi
 
-out="$(bash "$DEPLOY" --dry-run --tag 0.3.12 console 2>/dev/null)"
-expect "콘솔 롤백" "$out" pull "console"
-if has "buildx"; then ng "[콘솔 롤백] 빌드하면 안 된다"; else ok; fi
-
 out="$(plan "$CONFIG_REPO/order-service.yml")"
-if has "up -d --wait config-server discovery-server" && has "restart order-service"; then
+if has "up -d --no-build --pull never --wait config-server discovery-server" && has "restart order-service"; then
     ok
 else
     ng "[서비스 설정] config-server 를 먼저 올리고 order-service 를 재기동해야 한다"
 fi
 
-out="$(bash "$DEPLOY" --dry-run --tag abc1234 "order-service,payment-service" 2>/dev/null)"
-expect "롤백" "$out" build ""
-expect "롤백" "$out" pull "order-service payment-service"
-expect "롤백" "$out" tag "abc1234"
-expect "롤백" "$out" topics "no"
-expect "롤백" "$out" builder ""
-if has "bootJar" || has "buildx" || has "DEPLOYED_COMMIT"; then ng "[롤백] 빌드 · push · DEPLOYED_COMMIT 갱신을 하면 안 된다"; else ok; fi
-if has "deploy.tags order-service=abc1234" && has "deploy.tags user-service=<running>"; then ok; else ng "[롤백] 대상은 지정 태그, 나머지는 떠 있는 태그여야 한다"; fi
-
-out="$(bash "$DEPLOY" --dry-run --tag abc1234 all 2>/dev/null)"
-expect "롤백 all" "$out" pull "$ALL_BACKEND"
-expect "롤백 all" "$out" build ""
-
-out="$(bash "$DEPLOY" --dry-run --tag 0.3.12 order-service 2>/dev/null)"
-expect "롤백 VERSION" "$out" tag "0.3.12"
-expect "롤백 VERSION" "$out" build ""
-if has "docker manifest inspect"; then ng "[롤백] 레지스트리 확인은 빌드할 때만 한다"; else ok; fi
-
-if bash "$DEPLOY" --dry-run --tag 0.3 all >/dev/null 2>&1; then ng "[롤백] x.y.z 가 아닌 버전은 받지 않는다"; else ok; fi
-if bash "$DEPLOY" --dry-run --tag v0.3.1 all >/dev/null 2>&1; then ng "[롤백] v 접두어는 받지 않는다"; else ok; fi
-if bash "$DEPLOY" --dry-run --tag abc1234 >/dev/null 2>&1; then ng "[롤백] 대상 없이는 실패해야 한다"; else ok; fi
-if bash "$DEPLOY" --dry-run --tag abc1234 changed >/dev/null 2>&1; then ng "[롤백] changed 와 함께 쓰면 실패해야 한다"; else ok; fi
-if bash "$DEPLOY" --dry-run --tag latest all >/dev/null 2>&1; then ng "[롤백] latest 로는 배포하지 않는다"; else ok; fi
-if bash "$DEPLOY" --dry-run --tag abc1234 topics >/dev/null 2>&1; then ng "[롤백] topics 는 대상이 아니다"; else ok; fi
+if bash "$DEPLOY" --dry-run --tag 0.3.12 order-service >/dev/null 2>&1; then ng "[--tag] 없앤 옵션은 실패해야 한다"; else ok; fi
 
 echo "통과 $pass · 실패 $fail"
 [[ "$fail" -eq 0 ]]

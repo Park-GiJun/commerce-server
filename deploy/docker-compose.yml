@@ -1,7 +1,7 @@
-# commerce-server 홈서버 배포. Jenkins 잡 commerce-server 와 수동 배포가 모두 deploy/deploy.sh 로 pull · up 한다 (deploy/README.md, ADR-0009).
+# commerce-server 홈서버 배포. Jenkins 잡 commerce-server 와 수동 배포가 모두 deploy/deploy.sh 로 빌드 · 기동한다 (deploy/README.md, ADR-0009 · ADR-0017).
 #
-# 이미지는 빌드하지 않는다 (build: 가 없다). deploy.sh 가 git.gijun.net 레지스트리에 push 해 둔 이미지를 VERSION 태그로 pull 한다.
-#   IMAGE_PREFIX 와 모듈별 TAG_<MODULE> 은 deploy.sh 가 만든 env 파일로 들어온다. compose 를 직접 부르면 값이 없어 멈춘다 (의도한 것이다).
+# 이미지는 홈서버에서 build: 로 만들고 레지스트리에 push 하지 않는다. 이름은 commerce-<module> 이고, VERSION · 커밋은 라벨로 남긴다.
+#   배포는 deploy.sh 가 하나씩 빌드한 뒤 up 한다. `docker compose build` 를 대상 없이 부르면 한꺼번에 빌드해 홈서버를 밀어내므로 쓰지 않는다.
 # 시크릿은 env 로만 받는다. fallback 기본값을 두지 않는다 (값이 없으면 compose 가 멈춘다).
 # 호스트에 포트를 여는 것은 콘솔(127.0.0.1:19601, 컨테이너 안은 80)뿐이다. 공개 주소 sub.gijun.net 은 호스트 nginx 가 여기로 넘긴다.
 #   콘솔의 nginx 가 /api/** 를 gateway(commerce-net 의 commerce-api-gateway:19600)로, /images/** 를 상품 이미지 저장소(infra-net 의 infra-garage:3902)로 넘기고
@@ -24,6 +24,15 @@ x-service-env: &service-env
   OTLP_TRACING_ENDPOINT: http://lab-alloy:4318/v1/traces
   LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
 
+x-image-labels: &image-labels
+  org.opencontainers.image.version: ${APP_VERSION:-dev}
+  org.opencontainers.image.revision: ${APP_REVISION:-unknown}
+
+# 모듈이 달라도 GRADLE_* 가 같아야 Dockerfile 의 build 단계를 캐시로 함께 쓴다.
+x-gradle-args: &gradle-args
+  GRADLE_TASKS: ${GRADLE_TASKS:-bootJar}
+  GRADLE_WORKERS: ${GRADLE_WORKERS:-2}
+
 x-platform-ready: &platform-ready
   config-server:
     condition: service_healthy
@@ -32,7 +41,13 @@ x-platform-ready: &platform-ready
 
 services:
   config-server:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-config-server:${TAG_CONFIG_SERVER:?TAG_CONFIG_SERVER 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: config-server
+      labels: *image-labels
+    image: commerce-config-server
     container_name: commerce-config-server
     restart: unless-stopped
     mem_limit: 256m
@@ -47,7 +62,13 @@ services:
       start_period: 20s
 
   discovery-server:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-discovery-server:${TAG_DISCOVERY_SERVER:?TAG_DISCOVERY_SERVER 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: discovery-server
+      labels: *image-labels
+    image: commerce-discovery-server
     container_name: commerce-discovery-server
     restart: unless-stopped
     mem_limit: 384m
@@ -62,7 +83,13 @@ services:
       start_period: 20s
 
   api-gateway:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-api-gateway:${TAG_API_GATEWAY:?TAG_API_GATEWAY 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: api-gateway
+      labels: *image-labels
+    image: commerce-api-gateway
     container_name: commerce-api-gateway
     restart: unless-stopped
     mem_limit: 384m
@@ -77,7 +104,13 @@ services:
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY 가 필요하다}
 
   user-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-user-service:${TAG_USER_SERVICE:?TAG_USER_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: user-service
+      labels: *image-labels
+    image: commerce-user-service
     container_name: commerce-user-service
     restart: unless-stopped
     mem_limit: 512m
@@ -91,7 +124,13 @@ services:
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY 가 필요하다}
 
   catalog-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-catalog-service:${TAG_CATALOG_SERVICE:?TAG_CATALOG_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: catalog-service
+      labels: *image-labels
+    image: commerce-catalog-service
     container_name: commerce-catalog-service
     restart: unless-stopped
     mem_limit: 512m
@@ -104,7 +143,13 @@ services:
       CATALOG_DB_READ: ${CATALOG_DB_READ:-${CATALOG_DB}}
 
   inventory-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-inventory-service:${TAG_INVENTORY_SERVICE:?TAG_INVENTORY_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: inventory-service
+      labels: *image-labels
+    image: commerce-inventory-service
     container_name: commerce-inventory-service
     restart: unless-stopped
     mem_limit: 512m
@@ -117,7 +162,13 @@ services:
       INVENTORY_DB_READ: ${INVENTORY_DB_READ:-${INVENTORY_DB}}
 
   cart-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-cart-service:${TAG_CART_SERVICE:?TAG_CART_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: cart-service
+      labels: *image-labels
+    image: commerce-cart-service
     container_name: commerce-cart-service
     restart: unless-stopped
     mem_limit: 512m
@@ -130,7 +181,13 @@ services:
       CART_DB_READ: ${CART_DB_READ:-${CART_DB}}
 
   order-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-order-service:${TAG_ORDER_SERVICE:?TAG_ORDER_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: order-service
+      labels: *image-labels
+    image: commerce-order-service
     container_name: commerce-order-service
     restart: unless-stopped
     mem_limit: 512m
@@ -143,7 +200,13 @@ services:
       ORDER_DB_READ: ${ORDER_DB_READ:-${ORDER_DB}}
 
   payment-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-payment-service:${TAG_PAYMENT_SERVICE:?TAG_PAYMENT_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: payment-service
+      labels: *image-labels
+    image: commerce-payment-service
     container_name: commerce-payment-service
     restart: unless-stopped
     mem_limit: 512m
@@ -156,7 +219,13 @@ services:
       PAYMENT_DB_READ: ${PAYMENT_DB_READ:-${PAYMENT_DB}}
 
   shipping-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-shipping-service:${TAG_SHIPPING_SERVICE:?TAG_SHIPPING_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: shipping-service
+      labels: *image-labels
+    image: commerce-shipping-service
     container_name: commerce-shipping-service
     restart: unless-stopped
     mem_limit: 512m
@@ -169,7 +238,13 @@ services:
       SHIPPING_DB_READ: ${SHIPPING_DB_READ:-${SHIPPING_DB}}
 
   display-service:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-display-service:${TAG_DISPLAY_SERVICE:?TAG_DISPLAY_SERVICE 가 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ..
+      args:
+        <<: *gradle-args
+        APP: display-service
+      labels: *image-labels
+    image: commerce-display-service
     container_name: commerce-display-service
     restart: unless-stopped
     mem_limit: 512m
@@ -182,7 +257,13 @@ services:
       DISPLAY_DB_READ: ${DISPLAY_DB_READ:-${DISPLAY_DB}}
 
   console:
-    image: ${IMAGE_PREFIX:?IMAGE_PREFIX 가 필요하다 (deploy/deploy.sh 로 배포한다)}/commerce-console:${TAG_CONSOLE:?TAG_CONSOLE 이 필요하다 (deploy/deploy.sh 로 배포한다)}
+    build:
+      context: ../client
+      args:
+        BACKEND_DEFAULT: ${CONSOLE_BACKEND_DEFAULT:-mixed}
+        APP_VERSION: ${APP_VERSION:-dev}
+      labels: *image-labels
+    image: commerce-console
     container_name: commerce-console
     restart: unless-stopped
     mem_limit: 64m

@@ -60,9 +60,8 @@ private fun Page(route: Route) {
     }
     when (route) {
         Route.Main -> MainPage()
-        Route.Products -> ProductsPage(null)
         is Route.Exhibition -> ExhibitionPage(route.exhibitionId)
-        is Route.Category -> ProductsPage(route.categoryId)
+        Route.Products, is Route.Category -> ProductsPage((route as? Route.Category)?.categoryId)
         is Route.Product -> ProductPage(route.productId)
         Route.Cart -> CartPage()
         Route.Checkout -> CheckoutPage()

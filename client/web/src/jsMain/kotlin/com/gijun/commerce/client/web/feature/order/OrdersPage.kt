@@ -3,9 +3,11 @@ package com.gijun.commerce.client.web.feature.order
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.OrderPage
 import com.gijun.commerce.client.core.model.OrderQuery
@@ -24,7 +26,7 @@ import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
-import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.Tone
@@ -49,6 +51,7 @@ fun OrdersPage() {
     val query = OrderQuery(params.status)
     var page by remember(query) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
     var loadingMore by remember(query) { mutableStateOf(false) }
+    val latest by rememberUpdatedState(query)
     val scope = rememberCoroutineScope()
     LaunchedEffect(query) { page = Load.of { Backend.api.orders(query) } }
 
@@ -79,8 +82,8 @@ fun OrdersPage() {
             AppLink(OrderListParams(status).toUrl(), "chip", current = params.status == status) { Text(OrderText.status(status)) }
         }
     }
-    val filter = params.status
-    LoadView(page, "주문 내역을 불러오는 중") { loaded ->
+    ListLoadView(query, page, "주문 내역을 불러오는 중") { shown, loaded ->
+        val filter = shown.status
         if (loaded.items.isEmpty()) {
             Card {
                 if (filter == null) {
@@ -91,11 +94,11 @@ fun OrdersPage() {
                     StateBlock("receipt", "${OrderText.status(filter)} 상태의 주문이 없습니다", "다른 상태를 골라 보세요.")
                 }
             }
-            return@LoadView
+            return@ListLoadView
         }
         val now = BrowserClock.nowMillis()
         Ul({ classes("order-list") }) {
-            loaded.items.forEach { order -> Li { OrderCard(order, now) } }
+            loaded.items.forEach { order -> key(order.orderId) { Li { OrderCard(order, now) } } }
         }
         val cursor = loaded.nextCursor
         if (cursor != null) {
@@ -108,7 +111,7 @@ fun OrdersPage() {
                             val next = Backend.api.orders(query.copy(cursor = cursor))
                             page = Load.Ready(OrderPage(loaded.items + next.items, next.nextCursor))
                             val firstNew = next.items.firstOrNull()?.orderId
-                            if (firstNew != null) {
+                            if (firstNew != null && latest == query) {
                                 awaitNextFrame()
                                 document.getElementById(orderLinkId(firstNew)).unsafeCast<HTMLElement?>()?.focus()
                             }

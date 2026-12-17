@@ -104,7 +104,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | `Main.kt` | 진입점. 테마 · 라우터를 시작하고, 라우트를 화면에 잇는다 (로그인 · 관리자 확인, 없는 화면) | 전부 |
 | `platform/` | 브라우저 어댑터: `BrowserStorage` · `BrowserClock` · `FetchTransport` · `ImageFiles`, 시각 포맷, `StateFlow` → Compose 상태 | 없음 |
 | `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
-| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
+| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView`) · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
 | `shell/` | 셸: `Shell`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
 | `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `QuantityStepper` · `Breadcrumb` · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
@@ -140,6 +140,11 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 - 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이다. 768px 이하에서는 메뉴를 접고 상단 바의 버튼으로 펴며, 검색창은 상단 바의 둘째 줄로 내려간다.
 - **인기상품 순위 띠**는 분류 줄의 오른쪽 끝에 있고 관리자 화면을 뺀 모든 화면에 나온다 (768px 이하에서는 분류 줄 아래의 한 줄). 평소에는 "순위 + 상품 이름" 한 줄이 3초마다 다음 순위로 넘어가고, `prefers-reduced-motion`이면 1위에서 멈춘다. 마우스를 올리거나 버튼을 누르면(Enter · 탭) 1~10위의 그림 · 이름 · 가격이 아래로 열리고, Esc · 바깥을 누르기 · 초점이 나가면 닫힌다. 넘어가는 글자는 버튼의 이름(`aria-label`)에 넣지 않아 낭독기가 따라 읽지 않는다. 순위가 비었거나 불러오지 못하면 띠를 숨긴다. 셸은 `feature`를 import하지 않으므로 `Shell`의 `barEnd` 자리에 `Main.kt`가 `PopularTicker`를 꽂는다.
 - **메인의 기획전**은 제목 탭(`role="tablist"`, ← · → · Home · End)과 고른 기획전 하나다. 저절로 넘어가지 않는다. 기획전이 하나면 탭 없이 그 하나만 보인다. 768px 이하에서는 상품 줄이 옆으로 넘긴다.
+- **화면 전환과 불러오기**
+  - 조건(분류 · 검색어 · 정렬 · 상태)이 바뀌는 목록은 `ListLoadView`로 그린다. 새 결과가 올 때까지 앞 목록을 그대로 두고 `aria-busy`로 알리며, 그동안 앞 목록은 누를 수 없다(`inert`). 180ms가 넘으면 흐려진다. 내용은 그 목록을 부른 조건을 함께 받으니, 빈 목록의 문구와 "더 보기"는 지금 주소가 아니라 그 조건으로 쓴다. 실패하면 앞 목록을 버리고 오류를 보인다. 다른 상품 · 다른 공지처럼 대상이 바뀌는 화면은 `LoadView`를 쓴다.
+  - 스피너는 180ms가 넘을 때만 보인다(`ui/Spinner`). 불러오는 동안 본문은 화면 높이를 지켜 꼬리말이 올라오지 않는다.
+  - 본문에 새로 들어온 내용만 `--ds-motion-duration-base`로 나타난다. 상단 바 · 꼬리말 · 스피너는 움직이지 않고, 주소의 쿼리만 바뀌면 본문을 다시 나타내지 않는다. `prefers-reduced-motion`이면 끈다.
+  - 스크롤바 자리는 늘 비워 둔다(`scrollbar-gutter`). 이동한 뒤 본문에 초점을 줄 때는 스크롤을 움직이지 않는다.
 - 강조색은 앱 변수 `--cm-accent*`이고 `styles.css` 맨 위에서 디자인 시스템의 brand 토큰(`--ds-color-brand-*`)을 가리킨다.
 - 자주 묻는 질문의 펼침은 질문마다 제목(`h2`, 고객센터의 카드 안에서는 `h3`) 안의 버튼이다. 버튼이 `aria-expanded` · `aria-controls`를 갖고 답은 `role="region"`으로 그 버튼을 가리킨다. 여러 개를 함께 펼칠 수 있고 Enter · Space로 여닫는다.
 - 상품 이미지는 `Thumb`가 그린다. 주소가 없거나 읽지 못하면 같은 자리에 아이콘을 놓는다. 이미지는 장식이라 `alt`를 비운다 (이름이 바로 옆에 있다).

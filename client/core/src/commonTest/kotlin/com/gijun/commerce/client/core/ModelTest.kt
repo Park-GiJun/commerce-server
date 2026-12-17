@@ -6,7 +6,9 @@ import com.gijun.commerce.client.core.format.Format
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.model.ExactMath
+import com.gijun.commerce.client.core.state.Listed
 import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.state.listed
 import com.gijun.commerce.client.core.text.ErrorText
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -52,5 +54,17 @@ class ModelTest :
             val failed = Load.of<Int> { throw ApiException(ApiErrorCode.PRODUCT_NOT_FOUND) }
             failed.shouldBeInstanceOf<Load.Failed>()
             failed.message shouldBe "상품을 찾을 수 없습니다"
+        }
+
+        test("새 조건을 불러오는 동안에는 앞 조건의 목록을 그 조건과 함께 보인다") {
+            val last = Listed("최신순", listOf(1, 2))
+            Load.Loading.listed("낮은 가격순", last) shouldBe last
+            Load.Loading.listed<String, List<Int>>("최신순", null) shouldBe null
+        }
+
+        test("새 조건의 결과가 오면 앞 목록을 버린다") {
+            val last = Listed("최신순", listOf(1, 2))
+            Load.Ready(listOf(3)).listed("낮은 가격순", last) shouldBe Listed("낮은 가격순", listOf(3))
+            Load.Failed("실패", IllegalStateException()).listed("낮은 가격순", last) shouldBe null
         }
     })

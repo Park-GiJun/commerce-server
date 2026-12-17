@@ -20,6 +20,7 @@ import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.IconButton
+import com.gijun.commerce.client.web.ui.dsObject
 import kotlinx.browser.document
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Header
@@ -51,7 +52,7 @@ fun Shell(
         document.title = ShopText.pageTitle(route.title)
         menuOpen = false
         categoriesOpen = false
-        if (entered) document.getElementById(MAIN_ID).unsafeCast<HTMLElement?>()?.focus()
+        if (entered) document.getElementById(MAIN_ID)?.asDynamic()?.focus(dsObject("preventScroll" to true))
         entered = true
     }
     LaunchedEffect(route, email) {

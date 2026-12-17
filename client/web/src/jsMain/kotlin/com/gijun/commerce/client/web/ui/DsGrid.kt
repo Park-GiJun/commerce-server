@@ -52,7 +52,6 @@ fun DsGrid(
     TagElement<HTMLElement>(
         tagName = "ds-grid",
         applyAttrs = {
-            attr("empty-text", emptyText)
             if (height != null) attr("height", height.toString())
             if (onRowClick != null) classes("is-clickable")
             if (label != null) attr("aria-label", label)
@@ -79,6 +78,10 @@ fun DsGrid(
         content = null,
     )
     val mounted = element
+    DisposableEffect(mounted, emptyText) {
+        mounted?.setAttribute("empty-text", emptyText)
+        onDispose { }
+    }
     DisposableEffect(mounted, rows) {
         if (mounted != null) mounted.asDynamic().rows = rows.toTypedArray()
         onDispose { }

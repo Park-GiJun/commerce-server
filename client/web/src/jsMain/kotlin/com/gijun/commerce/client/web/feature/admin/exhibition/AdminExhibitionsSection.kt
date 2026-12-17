@@ -29,7 +29,7 @@ import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
-import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.toast
@@ -60,14 +60,14 @@ private fun DemoAdminExhibitionsSection() {
     }
 
     FilterChips("기획전 상태로 좁히기", displayStatusChips(AdminSection.EXHIBITIONS, params.status))
-    LoadView(page, DisplayText.LOADING_EXHIBITIONS) { loaded ->
+    ListLoadView(query, page, DisplayText.LOADING_EXHIBITIONS) { listed, loaded ->
         val rows = remember(loaded) { exhibitionRows(loaded.items) }
         val columns = remember { exhibitionColumns() }
         AdminLayout(
             panelTitle = "기획전 만들기",
             panel = { ExhibitionCreateForm(products) { version++ } },
         ) {
-            val filter = params.status
+            val filter = listed.status
             DsGrid(
                 columns,
                 rows,

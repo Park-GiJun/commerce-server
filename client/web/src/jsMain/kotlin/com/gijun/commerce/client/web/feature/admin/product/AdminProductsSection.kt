@@ -23,7 +23,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.ChipLink
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
-import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.confirm
@@ -62,14 +62,14 @@ fun AdminProductsSection() {
         listOf(ChipLink(AdminText.ALL, AdminProductParams().toUrl(), params.status == null)) +
             ProductStatus.entries.map { ChipLink(AdminText.status(it), AdminProductParams(it).toUrl(), params.status == it) },
     )
-    LoadView(page, "상품을 불러오는 중") { loaded ->
+    ListLoadView(query, page, "상품을 불러오는 중") { listed, loaded ->
         val rows = remember(loaded, tree) { productRows(loaded.items, tree) }
         val columns = remember { productColumns() }
         AdminLayout(
             panelTitle = "상품 등록",
             panel = { ProductCreateForm(tree) { merge(it) } },
         ) {
-            val filter = params.status
+            val filter = listed.status
             DsGrid(
                 columns,
                 rows,

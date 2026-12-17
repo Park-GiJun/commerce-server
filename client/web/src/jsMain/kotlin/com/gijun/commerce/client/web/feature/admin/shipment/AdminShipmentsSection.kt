@@ -25,7 +25,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.ChipLink
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
-import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.confirm
@@ -54,7 +54,7 @@ fun AdminShipmentsSection() {
         listOf(ChipLink(AdminText.ALL, AdminShipmentParams().toUrl(), params.status == null)) +
             ShipmentStatus.entries.map { ChipLink(ShipmentText.status(it), AdminShipmentParams(it).toUrl(), params.status == it) },
     )
-    LoadView(page, "배송을 불러오는 중") { loaded ->
+    ListLoadView(query, page, "배송을 불러오는 중") { listed, loaded ->
         val rows = remember(loaded) { shipmentRows(loaded.items) }
         val columns = remember { shipmentColumns() }
         val selected = loaded.items.firstOrNull { it.shipmentId == selectedId && ShipmentRules.canShip(it.status) }
@@ -71,7 +71,7 @@ fun AdminShipmentsSection() {
                 }
             },
         ) {
-            val filter = params.status
+            val filter = listed.status
             DsGrid(
                 columns,
                 rows,

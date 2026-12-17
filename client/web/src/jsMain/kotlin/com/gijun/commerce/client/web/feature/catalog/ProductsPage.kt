@@ -3,9 +3,11 @@ package com.gijun.commerce.client.web.feature.catalog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.model.ProductPage
@@ -25,7 +27,7 @@ import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
 import com.gijun.commerce.client.web.ui.Icon
-import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.Tone
@@ -50,6 +52,7 @@ fun ProductsPage(categoryId: String?) {
     val query = ProductQuery(categoryId = categoryId, q = params.q, sort = params.sort)
     var page by remember(query) { mutableStateOf<Load<ProductPage>>(Load.Loading) }
     var loadingMore by remember(query) { mutableStateOf(false) }
+    val latest by rememberUpdatedState(query)
     val scope = rememberCoroutineScope()
     LaunchedEffect(query) { page = Load.of { Backend.api.products(query) } }
     val here = categoryId?.let { Route.categoryUrl(it) } ?: Route.PRODUCTS_URL
@@ -72,19 +75,19 @@ fun ProductsPage(categoryId: String?) {
                 }
             }
             CategoryChips(CategoryTree.narrowing(tree, path), categoryId, params)
-            LoadView(page, "상품을 불러오는 중") { loaded ->
+            ListLoadView(query, page, "상품을 불러오는 중") { shown, loaded ->
                 if (loaded.items.isEmpty()) {
                     Card {
                         StateBlock(
                             "package",
-                            if (params.q == null) ShopText.EMPTY_CATEGORY_TITLE else ShopText.EMPTY_SEARCH_TITLE,
-                            if (params.q == null) ShopText.EMPTY_CATEGORY_BODY else ShopText.EMPTY_SEARCH_BODY,
+                            if (shown.q == null) ShopText.EMPTY_CATEGORY_TITLE else ShopText.EMPTY_SEARCH_TITLE,
+                            if (shown.q == null) ShopText.EMPTY_CATEGORY_BODY else ShopText.EMPTY_SEARCH_BODY,
                         )
                     }
-                    return@LoadView
+                    return@ListLoadView
                 }
                 Ul({ classes("product-grid") }) {
-                    loaded.items.forEach { product -> Li { ProductCard(product, tree) } }
+                    loaded.items.forEach { product -> key(product.productId) { Li { ProductCard(product, tree) } } }
                 }
                 val cursor = loaded.nextCursor
                 if (cursor != null) {
@@ -97,7 +100,7 @@ fun ProductsPage(categoryId: String?) {
                                     val next = Backend.api.products(query.copy(cursor = cursor))
                                     page = Load.Ready(ProductPage(loaded.items + next.items, next.nextCursor))
                                     val firstNew = next.items.firstOrNull()?.productId
-                                    if (firstNew != null) {
+                                    if (firstNew != null && latest == query) {
                                         awaitNextFrame()
                                         document.getElementById(productCardId(firstNew)).unsafeCast<HTMLElement?>()?.focus()
                                     }

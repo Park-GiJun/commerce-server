@@ -26,7 +26,7 @@ import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
-import com.gijun.commerce.client.web.ui.LoadView
+import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.toast
@@ -52,14 +52,14 @@ private fun DemoAdminPromotionsSection() {
     LaunchedEffect(query, version) { page = Load.of { Backend.display.adminPromotions(query) } }
 
     FilterChips("이벤트 상태로 좁히기", displayStatusChips(AdminSection.PROMOTIONS, params.status))
-    LoadView(page, DisplayText.LOADING_PROMOTIONS) { loaded ->
+    ListLoadView(query, page, DisplayText.LOADING_PROMOTIONS) { listed, loaded ->
         val rows = remember(loaded) { promotionRows(loaded.items) }
         val columns = remember { promotionColumns() }
         AdminLayout(
             panelTitle = "이벤트 만들기",
             panel = { PromotionCreateForm { version++ } },
         ) {
-            val filter = params.status
+            val filter = listed.status
             DsGrid(
                 columns,
                 rows,

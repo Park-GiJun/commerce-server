@@ -2,11 +2,14 @@ package com.gijun.commerce.client.web.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.state.Listed
 import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.state.listed
 import org.jetbrains.compose.web.dom.Div
 
 @Composable
@@ -31,5 +34,37 @@ fun <T> LoadView(
         is Load.Loading -> Div({ classes("state") }) { Spinner(loadingLabel) }
         is Load.Failed -> StateBlock("circle-alert", "불러오지 못했습니다", load.message, danger = true)
         is Load.Ready -> content(load.value)
+    }
+}
+
+private class Kept<K, T> {
+    var last: Listed<K, T>? = null
+}
+
+@Composable
+fun <K, T> ListLoadView(
+    key: K,
+    load: Load<T>,
+    loadingLabel: String,
+    content: @Composable (K, T) -> Unit,
+) {
+    val kept = remember { Kept<K, T>() }
+    val shown = load.listed(key, kept.last)
+    SideEffect { kept.last = shown }
+    if (shown == null) {
+        LoadView(load, loadingLabel) {}
+        return
+    }
+    val stale = load is Load.Loading
+    val slow = rememberSlow(stale)
+    Div({
+        classes("load-list")
+        if (slow) classes("is-stale")
+        if (stale) attr("aria-busy", "true")
+    }) {
+        Div({
+            classes("load-list-body")
+            if (stale) attr("inert", "")
+        }) { content(shown.key, shown.value) }
     }
 }

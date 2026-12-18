@@ -117,6 +117,16 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
 - 테스트: `QuantityTest`, `StockItemModelTest`, `StockItemTableTest`(`toModel` · `assign` 왕복), `StockItemPersistencePortAdaptersTest`(없으면 넣고 `true`, 가용 7 · 예약 3인 행이 있으면 `false`이고 수량 그대로, 다른 상품의 행은 그대로), `ProductPublishedMessageListenerTest`(UseCase는 손으로 쓴 가짜).
 - 확인: `./gradlew :libs:contracts:spotlessApply :libs:contracts:test :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(contracts 42개, 전에는 36개. inventory 67개, `InventoryArchitectureTest` 포함). `Quantity`는 새 파일이라 `libs/contracts`에 의존하는 다른 모듈(`libs/shared` · 다른 서비스 · gateway)과 콘솔은 돌리지 않았다. 스프링 컨텍스트를 띄우는 테스트는 없고, 띄워서 Kafka 레코드를 받는지 · 계약 위반이 DLT로 가는지는 보지 않았다.
 
+### 9. 재고 행 만들기의 핸들러 (2026-12-18)
+
+위 "남은 것" 가운데 핸들러와 그 테스트가 들어왔다. 단계 9는 끝나지 않았다. 입고와 재고 조회가 남았다.
+
+- `StockItemCommandHandler`(`application/handler`, `CreateStockItemUseCase` 구현). `write { }` 한 번 안에서 `processed_event`(`inventory-service.product-published`, `eventId`)를 먼저 남기고, 처음 보는 이벤트일 때만 `StockItemModel.create(productId)`를 `insertIfAbsent`로 넣는다. 재처리는 아무것도 하지 않고 끝난다. `Clock`은 받지 않는다.
+- 멱등 기록은 새로 남았는데 재고 행이 이미 있으면 오류가 아니다. 수량을 그대로 두고 멱등 기록만 남긴다 (F001 §9-1에서 끌어낸 동작이다).
+- `CreateStockItemUseCase` 빈이 생겨 리스너가 주입받는다. "핸들러가 들어올 때까지 배포하지 않는다"는 풀렸다. 다만 띄워서 확인하지는 않았다.
+- 테스트: `StockItemCommandHandlerTest` 6개(진짜 PostgreSQL). 처음 받은 이벤트의 재고 행(0 · 0)과 멱등 기록, 같은 이벤트의 재처리, 수량이 바뀐 뒤의 재처리가 수량을 되돌리지 않는 것, 이미 있는 행의 수량 유지, 상품마다 따로, 재고 행을 쓰지 못하면 멱등 기록도 남지 않고 다시 받으면 생기는 것(같은 트랜잭션). 마지막만 실패를 일으키는 손으로 쓴 가짜 포트를 쓴다.
+- 확인: `./gradlew :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(73개, 전에는 67개. `InventoryArchitectureTest` 포함). `libs/**` · 다른 서비스 · gateway · 콘솔은 바뀐 것이 없어 돌리지 않았다. 스프링 컨텍스트를 띄워 빈이 주입되는지, Kafka 레코드로 재고 행이 생기는지는 보지 않았다.
+
 ### 10. gateway의 `/api/admin/categories/**` 라우트 (2026-12-13)
 
 - `config-repo/api-gateway.yml`의 catalog 라우트 `Path`에 `/api/admin/categories/**`를 더했다. 분류의 관리자 명령 셋과 `GET /api/admin/categories`가 gateway에서 404였다. `SecurityConfig`는 고치지 않았다 (`/api/admin/**`은 이미 `SCOPE_ADMIN`).

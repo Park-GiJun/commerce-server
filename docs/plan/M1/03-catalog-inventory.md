@@ -138,6 +138,7 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
   - 입고와 재고 조회 둘의 요청 · 응답 본문의 칸 (F001 §6에 "`inventory`의 요청과 응답"이 없다. 표에는 "200 수량"뿐이다).
   - 입고 수량의 상한 (F001 §2 · §5.3).
   - 멱등 키의 값 규칙과 값 타입의 자리 (F001 §3 표에 없다. `stock_event.ref_id`는 `VARCHAR(64)`다).
+- 위 셋을 F001에 정했다 (2026-12-18): §2 · §3 · §5.3 · §6 "`inventory`의 요청과 응답". 입고 수량은 1~1,000,000(`ReceiptQuantity`, `inventory`의 `domain/stockitem/vo`), 멱등 키는 `^[A-Za-z0-9_-]{1,64}$`(`IdempotencyKey`, `libs/contracts/vo`), 본문은 `quantity`, 응답은 `productId` · `availableQuantity` · `reservedQuantity`다. 두 값 타입과 application · web 계층은 아직 없다. 콘솔의 `StockRules.receiptQuantity`에는 상한이 없다.
 - 테스트: `StockItemModelTest`에 입고 6개(`kotest-property`로 총량이 입고 수량만큼만 느는 것 포함), `StockItemExceptionsTest` 2개.
 - 확인: `./gradlew :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(81개, 전에는 73개). `libs/**` · 다른 서비스 · gateway · 콘솔은 바뀐 것이 없어 돌리지 않았다.
 

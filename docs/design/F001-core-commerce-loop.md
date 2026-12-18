@@ -23,7 +23,7 @@
 | 상품 이미지 | 상품마다 대표 이미지가 많아야 하나다. 관리자가 등록 때 이미지의 주소(URL)를 넣고, 넣지 않을 수 있다. 주소는 파일을 올려 받은 것이거나 밖의 것이다. 올리는 파일은 JPEG · PNG · WebP, 2MiB(2,097,152바이트)까지이고 받은 그대로 보관한다 (§5.2 "상품 이미지 올리기", [ADR-0013](../adr/0013-product-image-upload-object-storage.md)). M1에는 바꾸는 API가 없다 (상품 수정은 M2) |
 | 상품 찾기 | 공개된 상품을 분류 · 검색어 · 정렬로 찾는다. 검색어는 상품명의 부분 일치이고 분류와 함께 쓸 수 있다. 정렬은 최신순(기본) · 낮은 가격순 · 높은 가격순이다. 목록은 페이지로 끊어 준다 (§5.2 "상품 찾기") |
 | 가격 | 원(KRW) 정수. 공개 때 정한 값이고 M1에는 바꾸는 API가 없다 (가격 변경은 M2) |
-| 재고 | 상품마다 `inventory`가 가진다. 공개되면 0으로 생기고, 관리자가 입고해 늘린다 |
+| 재고 | 상품마다 `inventory`가 가진다. 공개되면 0으로 생기고, 관리자가 입고해 늘린다. 한 번의 입고는 1~1,000,000개다 |
 | 장바구니 | 회원마다 하나. 상품당 한 줄, 수량 1~99, 20줄 이하. 공개된 상품만 담는다. 주문의 재고가 잡히면 주문한 줄 가운데 접수 뒤 바뀌지 않은 것이 비워지고, 거절된 주문은 장바구니가 그대로 남는다 (§8.2) |
 | 주문 | 장바구니 전체를 한 번에 주문한다. 한 주문은 1~20줄. 주문 때 배송지(받는 사람 · 연락처 · 주소)를 받는다 |
 | 배송지 | 받는 사람은 1~50자, 주소는 1~200자다 (앞뒤 공백을 지운 뒤). 연락처는 숫자와 하이픈(`-`)만 9~13자다. 셋 다 있어야 하고, 어긋나면 주문 접수가 400이다 (§3 · §6). 실제로 있는 주소 · 번호인지는 보지 않는다 (§11) |
@@ -79,11 +79,12 @@
 | 커서 | `cursor` (`nextCursor`) | 목록의 다음 페이지가 시작하는 자리를 가리키는 값. 서버가 만들고 클라이언트는 뜻을 풀지 않고 그대로 돌려보낸다 |
 | 페이지 크기 | `size` | 한 번에 받는 목록의 행 수 |
 | 사본 | `product_copy` | 다른 서비스가 이벤트로 받아 둔 상품 값. 원본을 고치지 않는다 |
-| 멱등 키 | `Idempotency-Key` (`idempotency_key`) | 같은 쓰기 요청의 재시도를 한 번으로 묶는 값. 클라이언트가 헤더로 보낸다 (§6) |
+| 멱등 키 | `Idempotency-Key` (`idempotency_key`, `IdempotencyKey`) | 같은 쓰기 요청의 재시도를 한 번으로 묶는 값. 클라이언트가 헤더로 보낸다 (§6). 영문 · 숫자 · 하이픈(`-`) · 밑줄(`_`)만 1~64자 |
 | 재고 | `stock_item` | 상품 하나의 수량. `available_quantity` + `reserved_quantity` |
 | 가용 재고 | `available_quantity` | 지금 주문에 잡을 수 있는 수량 |
 | 예약 재고 | `reserved_quantity` | 주문에 잡혀 결제를 기다리는 수량 |
 | 입고 | `receive` | 관리자가 가용 재고를 늘린다. 총량이 는다 |
+| 입고 수량 | `quantity` (`ReceiptQuantity`) | 한 번의 입고로 늘리는 수량. 1~1,000,000개 |
 | 예약 | `reservation` · `reserve` | 주문 하나에 잡은 재고. 가용 → 예약 이동 |
 | 확정 | `commit` | 결제된 주문의 예약 재고를 판매로 뺀다. 총량이 준다 |
 | 해제 | `release` | 취소 · 만료된 주문의 예약 재고를 가용으로 돌린다 |
@@ -118,7 +119,7 @@
 | 감사 컬럼 | `created_at` · `created_by` · `updated_at` · `updated_by` | 행을 만든 시각 · 행위자와 마지막으로 고친 시각 · 행위자. 사람이 직접 만들고 고치는 표에만 둔다 (§5 "감사 컬럼") |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에 둔다. 이메일 `Email` · 비밀번호 `RawPassword` · 비밀번호 해시 `PasswordHash`는 `user`의 `domain/user/vo`에, 역할 `UserRole`은 `user`의 `domain/user/enums`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에, 입고 수량 `ReceiptQuantity`(1~1,000,000)는 `inventory`의 `domain/stockitem/vo`에 둔다. 멱등 키 `IdempotencyKey`는 이벤트에 실리지 않지만 `order` · `payment` · `inventory`가 같은 규칙으로 받으므로 여기에 둔다. 이메일 `Email` · 비밀번호 `RawPassword` · 비밀번호 해시 `PasswordHash`는 `user`의 `domain/user/vo`에, 역할 `UserRole`은 `user`의 `domain/user/enums`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -134,6 +135,7 @@
 | `Address` | `String` | 앞뒤 공백을 지운 뒤 1~200자 |
 | `Money` | `Long` (원) | `>= 0`, 덧셈 · 곱셈은 `Math.*Exact` |
 | `Quantity` | `Long` (개) | `>= 0` |
+| `IdempotencyKey` | `String` | `^[A-Za-z0-9_-]{1,64}$`. 값을 바꾸지 않는다 (대소문자를 가린다) |
 | `OrderLineItem` | `ProductId` · `Quantity` | 수량 `> 0` |
 | `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason` | enum | §7 |
 
@@ -334,6 +336,7 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 - 총량(`available + reserved`)을 바꾸는 줄은 `RECEIVE`(+)와 `COMMIT`(-)뿐이다 (§9-1).
 - **예약은 한 트랜잭션이다.** 주문의 줄을 `product_id` 오름차순으로 `SELECT … FOR UPDATE`로 잠그고, 순수 함수(`reserve`)가 줄마다 가용 재고가 충분한지 판단한다. 모두 충분하면 줄마다 조건부 UPDATE(`available_quantity >= q`)를 하고, 하나라도 모자라면 아무 수량도 바꾸지 않고 거절한다. 잠금 순서가 같아 두 주문이 서로를 기다리지 않는다.
 - `seq`는 그 `stock_item` 행을 잠근 뒤 `max(seq) + 1`로 매긴다.
+- **입고는 한 트랜잭션이다.** `stock_item` 행을 `SELECT … FOR UPDATE`로 잠근다. 행이 없으면 404 `PRODUCT_NOT_FOUND`다. 같은 (`RECEIVE`, 멱등 키, 상품)의 원장 줄이 있으면 수량을 바꾸지 않고 §6의 멱등 규칙대로 답한다. 없으면 순수 함수(`receive`)가 낸 가용 수량으로 행을 고치고 원장 줄(`RECEIVE`, `+q`, `ref_id` = 멱등 키, `occurred_at` = `Clock`의 시각)을 넣는다. 수량은 `ReceiptQuantity`(§3)다. 입고는 이벤트를 내지 않는다 (재고 수량을 사본으로 갖는 서비스가 없다).
 
 **재고 여러 건 조회**
 
@@ -343,7 +346,7 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 |---|---|---|---|
 | `productIds` | 쉼표로 이은 상품 ID 1~50개 (`P0001,P0002`) | 400 | 같은 ID가 여러 번 오면 한 번으로 센다 |
 
-- 응답은 `items[]`(`productId` · 가용 · 예약)이고 `product_id` 오름차순이다. 페이지로 끊지 않는다.
+- 응답은 `items[]`이고 `product_id` 오름차순이다. 페이지로 끊지 않는다. 항목의 칸은 §6 "`inventory`의 요청과 응답"이다.
 - 재고 행이 없는 상품(공개되지 않았거나 `product.published`가 아직 오지 않았다)은 `items[]`에 싣지 않는다. 상품 하나를 묻는 조회는 그때 404 `PRODUCT_NOT_FOUND`이지만, 여러 건 조회는 하나가 없다고 전체를 거절하지 않는다. 방금 공개한 상품이 섞인 목록도 나머지의 재고를 보여 주어야 하기 때문이다. 부른 쪽은 돌아오지 않은 ID를 "재고 행이 아직 없다"로 읽는다.
 - `productIds`가 없거나 비었거나, 51개 이상이거나, `ProductId`로 만들 수 없는 값이 섞이면 400 `INVALID_REQUEST`다 (§6).
 - 한 문장(`WHERE product_id IN (…)`)으로 읽는다. 상품 사이의 수량은 같은 시점의 값이다.
@@ -463,7 +466,7 @@ stateDiagram-v2
 
 ## 6. 진입점 API (gateway 뒤)
 
-인증이 필요한 요청은 gateway가 JWT를 검증하고 `X-User-Id`를 넣는다. `/api/admin/**`은 gateway가 토큰의 `scope`에 `ADMIN`이 있을 때만 통과시킨다 (ADR-0004). 버전은 헤더 `X-API-Version`(없으면 1, ADR-0006). 쓰기 요청 중 재시도가 돈 · 재고를 바꾸는 것은 `Idempotency-Key` 헤더가 필수다.
+인증이 필요한 요청은 gateway가 JWT를 검증하고 `X-User-Id`를 넣는다. `/api/admin/**`은 gateway가 토큰의 `scope`에 `ADMIN`이 있을 때만 통과시킨다 (ADR-0004). 버전은 헤더 `X-API-Version`(없으면 1, ADR-0006). 쓰기 요청 중 재시도가 돈 · 재고를 바꾸는 것은 `Idempotency-Key` 헤더가 필수다. 값은 §3의 `IdempotencyKey`다. 헤더가 없으면 프레임워크의 400이고 `IdempotencyKey`로 만들 수 없는 값이면 400 `INVALID_REQUEST`다.
 
 감사 컬럼이 있는 표(§5 "감사 컬럼")를 만들거나 고치는 명령은 `X-User-Id`를 행위자로 쓴다. WebAdapter가 헤더를 `UserId`로 만들어 커맨드에 싣고(`actorId`), 핸들러가 `Clock`의 시각과 함께 행에 적는다. `catalog`의 관리자 명령(분류 생성 · 이름 변경 · 비활성화, 상품 등록 · 공개)과 `cart`의 담기가 여기에 든다. 헤더가 없으면 프레임워크의 400이고 `UserId`로 만들 수 없는 값이면 400 `INVALID_REQUEST`다. 가입은 토큰이 없어 새 회원 자신이 행위자다 (§5.1). 상품 이미지 올리기는 표를 건드리지 않아 행위자를 쓰지 않는다.
 
@@ -502,7 +505,7 @@ stateDiagram-v2
 | `POST /api/admin/products` | catalog | `ProductAdminCommandWebAdapter` | 201 `DRAFT` (`categoryId` 필수, 활성 소분류. 이름 1~100자, 설명 0~1,000자. `imageUrl`은 선택이고 올려 받은 주소나 밖의 주소다) |
 | `POST /api/admin/products/{productId}/publish` | catalog | `ProductAdminCommandWebAdapter` | 200 `PUBLISHED` (이미 공개됐으면 아무것도 바꾸지 않고 그대로 200. §8.1) |
 | `GET /api/admin/products?status=&size=&cursor=` | catalog | `ProductAdminQueryWebAdapter` | 200 `items[]` · `nextCursor` (`DRAFT` 포함). 순서 · 페이지는 §5.2 "관리자의 상품 목록". 행은 공개 목록의 행에 `status`를 더한 것이다 (아래 "`catalog` 관리자 조회의 응답") |
-| `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 수량 |
+| `POST /api/admin/inventory/{productId}/receipts` (`Idempotency-Key`) | inventory | `StockItemAdminCommandWebAdapter` | 200 입고 뒤의 가용 · 예약. 본문은 입고 수량(`quantity`, 1~1,000,000). 재고 행이 없으면 404 `PRODUCT_NOT_FOUND` (아래 "`inventory`의 요청과 응답") |
 | `GET /api/admin/inventory/{productId}` | inventory | `StockItemAdminQueryWebAdapter` | 200 가용 · 예약. 재고 행이 없으면 404 `PRODUCT_NOT_FOUND` |
 | `GET /api/admin/inventory?productIds=` | inventory | `StockItemAdminQueryWebAdapter` | 200 `items[]`(`productId` · 가용 · 예약). 상품 ID 1~50개, 재고 행이 없는 상품은 싣지 않는다. §5.3 "재고 여러 건 조회" |
 | `POST /api/admin/shipments/{shipmentId}/ship` | shipping | `ShipmentAdminCommandWebAdapter` | 200 `SHIPPED`. 본문은 송장 번호(`trackingNo`, §3의 `TrackingNo`) |
@@ -604,11 +607,29 @@ stateDiagram-v2
 - 분류의 상태를 보지 않는다. 비활성 분류에 붙은 상품도 나온다.
 - 틀린 `status` · `size` · `cursor`는 400 `INVALID_REQUEST`다. 받지 않는 쿼리(`categoryId` · `q` · `sort`)는 무시한다. 다른 `status`로 받은 `cursor`는 오류가 아니다 (§5.2 "관리자의 상품 목록").
 
+**`inventory`의 요청과 응답** (`data`의 모양)
+
+입고의 요청 본문은 `quantity`(정수) 하나이고 필수다. §3의 `ReceiptQuantity`(1~1,000,000)로 만들 수 없는 값은 400 `INVALID_REQUEST`다. 경로의 `productId`가 `ProductId`로 만들 수 없는 값일 때도 같다 (재고 조회도 같다).
+
+입고와 재고 조회 둘은 같은 모양의 재고를 준다. 입고와 상품 하나의 조회는 `data`가 재고 하나이고, 여러 건 조회는 `data.items[]`의 항목이 재고다.
+
+| 칸 | 타입 | `null` | 뜻 |
+|---|---|---|---|
+| `productId` | 문자열 | 아니다 | `ProductId` |
+| `availableQuantity` | 정수 | 아니다 | 가용 재고. 주문이 잡을 수 있는 수량 |
+| `reservedQuantity` | 정수 | 아니다 | 예약 재고. 결제 대기 주문이 잡아 둔 수량 |
+
+- 입고의 응답은 그 트랜잭션이 primary에서 읽은 수량이다. 같은 멱등 키로 다시 온 입고는 다시 더하지 않고 지금 수량을 준다 (아래 "멱등"). 그 사이 예약 · 다른 입고가 있었으면 처음 응답과 다르다.
+- 재고 조회는 replica에서 읽어 방금 한 입고보다 늦을 수 있다 (아래 "조회의 지연"). 입고 직후의 화면은 입고 응답의 수량을 쓴다.
+- 재고 행은 `catalog.product.published.v1`을 받아야 생긴다 (§8.1). 공개 직후의 입고 · 조회는 그 이벤트가 닿기 전이면 404 `PRODUCT_NOT_FOUND`다. 지연이지 오류가 아니다 (§4-4).
+- 입고 한 번의 상한은 1,000,000개다. 여러 번 입고해 가용 재고가 `Long`을 넘는 경우는 다루지 않는다 (`ArithmeticException`, 500).
+- 원장(`stock_event`)을 읽는 API는 M1에 없다.
+
 **오류**
 
 | HTTP | 코드 예 | 언제 |
 |---|---|---|
-| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 이메일 · 비밀번호 · 배송지 · 분류 이름 · 상품 이름 · 상품 설명 · 송장 번호 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`, 재고 여러 건 조회의 틀린 `productIds`도 여기다 (§5.2 · §5.3 · §5.5 · §5.7) |
+| 400 | `INVALID_REQUEST` | VO로 만들 수 없는 값 (규칙에 어긋난 이메일 · 비밀번호 · 배송지 · 분류 이름 · 상품 이름 · 상품 설명 · 송장 번호 · 입고 수량 · 멱등 키 포함, §3). 목록의 틀린 `sort` · `status` · `size` · `q` · `cursor`, 재고 여러 건 조회의 틀린 `productIds`도 여기다 (§5.2 · §5.3 · §5.5 · §5.7) |
 | 400 · 404 · 405 … | HTTP status 이름 (`BAD_REQUEST` · `NOT_FOUND` · `METHOD_NOT_ALLOWED` …) | 프레임워크가 낸 오류: 필수 헤더 누락, 읽을 수 없는 본문, 지원하지 않는 `X-API-Version`(ADR-0006), 없는 경로 · 메서드 |
 | 401 | - | 토큰 없음 · 만료 (gateway) |
 | 401 | `LOGIN_FAILED` | 로그인 실패 (`user`). 없는 이메일과 틀린 비밀번호를 가르지 않는다 |
@@ -657,6 +678,8 @@ stateDiagram-v2
 | `POST /api/payments` | (회원, 키): `payment` UNIQUE | `order_id` · `card_last4` | 그 `payment` 행의 결과 (`APPROVED` · `DECLINED`) |
 | `POST /api/admin/inventory/{productId}/receipts` | (상품, 키): `stock_event` UNIQUE (`event_type`, `ref_id`, `product_id`) | 수량 (`available_delta`) | 다시 더하지 않고 지금 수량 |
 
+- 키의 값은 §3의 `IdempotencyKey`다. 서버는 값을 바꾸지 않고 그대로 비교한다.
+- 입고의 키는 상품마다 따로다. 같은 키를 다른 상품의 입고에 쓰면 서로 다른 입고다.
 - 키는 행이 생긴 요청에만 남는다. 거절된 요청(404 · 409 · 422 · 503)은 키를 남기지 않으므로 같은 키로 다시 보내면 새로 처리한다.
 - 결제는 카드 번호 전체를 저장하지 않아 끝 네 자리까지만 비교한다. 모의 PG가 끝 네 자리만 보므로(§2) 결과가 달라지지 않는다.
 - 같은 키의 요청 둘이 동시에 오면 한쪽은 UNIQUE 위반으로 실패한다. 제약 이름으로 판별하고(`ConstraintViolations`) 먼저 들어간 행을 다시 읽어 위 표대로 답한다.

@@ -127,6 +127,20 @@ catalog-service가 Eureka에 올라 gateway가 알아보기까지 30초쯤 걸�
 - 테스트: `StockItemCommandHandlerTest` 6개(진짜 PostgreSQL). 처음 받은 이벤트의 재고 행(0 · 0)과 멱등 기록, 같은 이벤트의 재처리, 수량이 바뀐 뒤의 재처리가 수량을 되돌리지 않는 것, 이미 있는 행의 수량 유지, 상품마다 따로, 재고 행을 쓰지 못하면 멱등 기록도 남지 않고 다시 받으면 생기는 것(같은 트랜잭션). 마지막만 실패를 일으키는 손으로 쓴 가짜 포트를 쓴다.
 - 확인: `./gradlew :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(73개, 전에는 67개. `InventoryArchitectureTest` 포함). `libs/**` · 다른 서비스 · gateway · 콘솔은 바뀐 것이 없어 돌리지 않았다. 스프링 컨텍스트를 띄워 빈이 주입되는지, Kafka 레코드로 재고 행이 생기는지는 보지 않았다.
 
+### 9. 입고의 도메인 (2026-12-18)
+
+입고에서 설계가 이미 정해진 도메인 부분만 만들었다. 단계 9는 끝나지 않았다.
+
+- `InventoryErrorCode`: `INVALID_REQUEST` · `PRODUCT_NOT_FOUND` · `IDEMPOTENCY_KEY_REUSED` (F001 §6 오류 표).
+- `domain/stockitem/exception`: `ProductNotFoundException`(404, 재고 행이 없는 상품) · `IdempotencyKeyReusedException`(422). 아직 던지는 곳이 없다.
+- `StockItemModel.receive(quantity)`: 가용 수량에 더한 새 모델을 준다. 예약 수량은 그대로다. 수량 0은 `IllegalArgumentException`이다 (`stock_event`의 `RECEIVE`는 `available_delta > 0`). `Long`을 넘으면 `Quantity`의 덧셈이 `ArithmeticException`을 던진다.
+- 남은 것. application · web 계층은 아래 셋이 F001에 정해진 뒤에 한다.
+  - 입고와 재고 조회 둘의 요청 · 응답 본문의 칸 (F001 §6에 "`inventory`의 요청과 응답"이 없다. 표에는 "200 수량"뿐이다).
+  - 입고 수량의 상한 (F001 §2 · §5.3).
+  - 멱등 키의 값 규칙과 값 타입의 자리 (F001 §3 표에 없다. `stock_event.ref_id`는 `VARCHAR(64)`다).
+- 테스트: `StockItemModelTest`에 입고 6개(`kotest-property`로 총량이 입고 수량만큼만 느는 것 포함), `StockItemExceptionsTest` 2개.
+- 확인: `./gradlew :services:inventory-service:spotlessApply :services:inventory-service:test` 통과(81개, 전에는 73개). `libs/**` · 다른 서비스 · gateway · 콘솔은 바뀐 것이 없어 돌리지 않았다.
+
 ### 10. gateway의 `/api/admin/categories/**` 라우트 (2026-12-13)
 
 - `config-repo/api-gateway.yml`의 catalog 라우트 `Path`에 `/api/admin/categories/**`를 더했다. 분류의 관리자 명령 셋과 `GET /api/admin/categories`가 gateway에서 404였다. `SecurityConfig`는 고치지 않았다 (`/api/admin/**`은 이미 `SCOPE_ADMIN`).

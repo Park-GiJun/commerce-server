@@ -8,6 +8,11 @@ data class StockItemModel(
     val availableQuantity: Quantity,
     val reservedQuantity: Quantity,
 ) {
+    fun receive(quantity: Quantity): StockItemModel {
+        require(quantity > Quantity.ZERO) { "입고 수량은 1 이상이다: $quantity" }
+        return copy(availableQuantity = availableQuantity + quantity)
+    }
+
     companion object {
         fun create(productId: ProductId): StockItemModel =
             StockItemModel(

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.DisplayRules
 import com.gijun.commerce.client.contract.PromotionPlacement
@@ -22,8 +21,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.attempt
-import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.selected
@@ -43,38 +41,22 @@ fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
     var form by remember { mutableStateOf(PromotionForm()) }
     var startText by remember { mutableStateOf("") }
     var endText by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitState()
     val problems = form.problems
 
-    fun error(field: DisplayField): String? = DisplayText.problem(field).takeIf { submitted && field in problems }
+    fun error(field: DisplayField): String? = DisplayText.problem(field).takeIf { submit.submitted && field in problems }
 
     Form(attrs = {
         classes("admin-form")
         attr("novalidate", "")
         onSubmit { event ->
             event.preventDefault()
-            submitted = true
-            val request = form.toRequest()
-            if (request == null) {
-                DisplayField.entries.firstOrNull { it in problems }?.let { focusById(it.promotionInputId) }
-                return@onSubmit
-            }
-            if (busy) return@onSubmit
-            busy = true
-            failure = null
-            scope.attempt(onFailure = {
-                failure = it
-                busy = false
-            }) {
-                val created = Backend.display.createPromotion(request)
+            submit.submit(DisplayField.entries.firstOrNull { it in problems }?.promotionInputId) {
+                val created = Backend.display.createPromotion(form.toRequest() ?: return@submit)
                 form = PromotionForm(placement = form.placement)
                 startText = ""
                 endText = ""
-                submitted = false
-                busy = false
+                submit.reset()
                 toast(DisplayText.created(created.title), Tone.Success)
                 onCreated(created)
             }
@@ -124,7 +106,7 @@ fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
         DisplayOrderField(DisplayField.DISPLAY_ORDER.promotionInputId, form.displayOrder, error(DisplayField.DISPLAY_ORDER)) {
             form = form.copy(displayOrder = it)
         }
-        FormError(failure)
-        Button("초안으로 만들기", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
+        FormError(submit.failure)
+        Button("초안으로 만들기", ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
     }
 }

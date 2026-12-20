@@ -8,6 +8,8 @@ import com.gijun.commerce.client.core.rule.ImageFileProblem
 import com.gijun.commerce.client.core.rule.ProductField
 
 object AdminText {
+    private const val BYTES_PER_MEBIBYTE = 1_048_576
+
     const val ALL = "전체"
     const val ADMIN_ONLY_TITLE = "관리자만 볼 수 있습니다"
     const val ADMIN_ONLY_BODY = "분류 · 상품 · 재고 · 배송은 관리자 계정으로 로그인해야 다룰 수 있습니다."
@@ -27,7 +29,6 @@ object AdminText {
     const val MORE = "더 보기"
     const val BACK = "돌아가기"
     const val STOP = "그만두기"
-    const val RETRY = "다시 시도"
     const val CLOSE = "닫기"
     const val PUBLISH = "공개"
     const val RECEIVE = "입고"
@@ -115,7 +116,8 @@ object AdminText {
     val imageUrlRule: String =
         "http:// · https://로 시작하는 주소나 /로 시작하는 경로를 공백 없이 ${Format.number(CommerceRules.IMAGE_URL_MAX_LENGTH.toLong())}자 안으로 입력해 주세요"
 
-    const val IMAGE_FILE_HINT = "JPEG · PNG · WebP, 2MB까지 올릴 수 있습니다. 올리면 아래 주소 칸이 채워집니다."
+    val imageFileHint: String =
+        "JPEG · PNG · WebP, ${CommerceRules.IMAGE_FILE_MAX_BYTES / BYTES_PER_MEBIBYTE}MiB까지 올릴 수 있습니다. 올리면 아래 주소 칸이 채워집니다."
     const val IMAGE_FILE_EMPTY = "빈 파일입니다. 그림 파일을 골라 주세요"
     const val IMAGE_UPLOADING = "그림을 올리는 중입니다"
     const val IMAGE_UPLOADED = "그림을 올렸습니다"

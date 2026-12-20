@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.core
 
 import com.gijun.commerce.client.contract.CategoryStatus
+import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.contract.UserRole
@@ -24,6 +25,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 
 class AdminTest :
     FunSpec({
@@ -125,6 +127,11 @@ class AdminTest :
             }
             ProductRules.problems(good.copy(imageUrl = "/a b.webp")) shouldBe setOf(ProductField.IMAGE_URL)
             ProductField.entries.map { AdminText.problem(it) }.toSet().size shouldBe ProductField.entries.size
+        }
+
+        test("이미지 올리기 안내의 크기는 판매 규칙의 값이다") {
+            CommerceRules.IMAGE_FILE_MAX_BYTES shouldBe 2 * 1_048_576
+            AdminText.imageFileHint shouldContain "2MiB까지"
         }
 
         test("DRAFT 만 공개할 수 있고 상태마다 문구가 따로 있다") {

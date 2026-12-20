@@ -30,7 +30,7 @@ fun ProductImageUpload(
     onUploaded: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    FormField(IMAGE_FILE_ID, "대표 이미지 올리기 (선택)", error = error, hint = AdminText.IMAGE_FILE_HINT) { describedBy ->
+    FormField(IMAGE_FILE_ID, "대표 이미지 올리기 (선택)", error = error, hint = AdminText.imageFileHint) { describedBy ->
         Input(InputType.File) {
             id(IMAGE_FILE_ID)
             classes("file-input")

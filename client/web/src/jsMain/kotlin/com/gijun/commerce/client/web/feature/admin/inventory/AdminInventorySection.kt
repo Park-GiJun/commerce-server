@@ -15,13 +15,15 @@ import com.gijun.commerce.client.web.ui.MoreButton
 import com.gijun.commerce.client.web.ui.focusGridActionSoon
 import com.gijun.commerce.client.web.ui.focusSoon
 import com.gijun.commerce.client.web.ui.rememberCursorListState
+import com.gijun.commerce.client.web.ui.rememberRetry
 
 @Composable
 fun AdminInventorySection() {
-    val list = rememberCursorListState<StockRow> { it.product.productId }
+    val retry = rememberRetry()
+    val list = rememberCursorListState<StockRow>(retry.turn) { it.product.productId }
     var selectedId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { list.load { loadStocks(null) } }
+    LaunchedEffect(retry.turn) { list.load { loadStocks(null) } }
     val selected = list.items.firstOrNull { it.product.productId == selectedId }
 
     AdminLayout(
@@ -39,7 +41,7 @@ fun AdminInventorySection() {
             }
         },
     ) {
-        LoadView(list.load, "재고를 불러오는 중") { loaded ->
+        LoadView(list.load, "재고를 불러오는 중", onRetry = retry::again) { loaded ->
             val rows = remember(loaded) { stockRows(loaded.items) }
             val columns = remember { stockColumns() }
             DsGrid(

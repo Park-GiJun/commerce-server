@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Category
@@ -22,8 +21,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.attempt
-import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
@@ -58,16 +56,13 @@ fun ProductCreateForm(
     onCreated: (Product) -> Unit,
 ) {
     var form by remember { mutableStateOf(ProductForm()) }
-    var submitted by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
+    val submit = rememberSubmitState()
     var uploading by remember { mutableStateOf(false) }
     var fileError by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val leaves = CategoryTree.activeLeaves(tree)
     val problems = ProductRules.problems(form)
 
-    fun error(field: ProductField): String? = AdminText.problem(field).takeIf { submitted && field in problems }
+    fun error(field: ProductField): String? = AdminText.problem(field).takeIf { submit.submitted && field in problems }
 
     if (leaves.isEmpty()) {
         PanelHint(AdminText.NO_LEAF)
@@ -78,25 +73,15 @@ fun ProductCreateForm(
         attr("novalidate", "")
         onSubmit { event ->
             event.preventDefault()
-            submitted = true
-            val firstWrong = ProductField.entries.firstOrNull { it in problems }
             val price = form.priceValue
-            if (firstWrong != null || price == null) {
-                focusById((firstWrong ?: ProductField.PRICE).inputId)
-                return@onSubmit
-            }
-            if (busy || uploading) return@onSubmit
-            busy = true
-            failure = null
-            scope.attempt(onFailure = {
-                failure = it
-                busy = false
-            }) {
-                val created = Backend.api.createProduct(form.categoryId, form.name, form.description, price, form.imageUrlValue)
+            val firstWrong = ProductField.entries.firstOrNull { it in problems } ?: ProductField.PRICE.takeIf { price == null }
+            if (firstWrong == null && uploading) return@onSubmit
+            submit.submit(firstWrong?.inputId) {
+                val created =
+                    Backend.api.createProduct(form.categoryId, form.name, form.description, price ?: return@submit, form.imageUrlValue)
                 form = ProductForm(categoryId = form.categoryId)
                 fileError = null
-                submitted = false
-                busy = false
+                submit.reset()
                 toast(AdminText.registered(created.name), Tone.Success)
                 onCreated(created)
             }
@@ -192,7 +177,7 @@ fun ProductCreateForm(
                 onInput { form = form.copy(imageUrl = it.value) }
             }
         }
-        FormError(failure)
-        Button("공개 전 상태로 등록", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy && !uploading, submit = true)
+        FormError(submit.failure)
+        Button("공개 전 상태로 등록", ButtonVariant.Primary, icon = "plus", block = true, enabled = !uploading, busy = submit.busy, submit = true)
     }
 }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Category
@@ -16,8 +15,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.attempt
-import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
@@ -33,31 +31,16 @@ fun CategoryRenameForm(
     onDone: () -> Unit,
 ) {
     var name by remember(target.categoryId) { mutableStateOf(target.name) }
-    var submitted by remember(target.categoryId) { mutableStateOf(false) }
-    var busy by remember(target.categoryId) { mutableStateOf(false) }
-    var failure by remember(target.categoryId) { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    val nameError = AdminText.categoryNameRule.takeIf { submitted && CategoryRules.name(name) == null }
+    val submit = rememberSubmitState(target.categoryId)
+    val nameError = AdminText.categoryNameRule.takeIf { submit.submitted && CategoryRules.name(name) == null }
 
     Form(attrs = {
         classes("admin-form")
         attr("novalidate", "")
         onSubmit { event ->
             event.preventDefault()
-            submitted = true
-            if (CategoryRules.name(name) == null) {
-                focusById(RENAME_ID)
-                return@onSubmit
-            }
-            if (busy) return@onSubmit
-            busy = true
-            failure = null
-            scope.attempt(onFailure = {
-                failure = it
-                busy = false
-            }) {
+            submit.submit(RENAME_ID.takeIf { CategoryRules.name(name) == null }) {
                 val renamed = Backend.api.renameCategory(target.categoryId, name)
-                busy = false
                 toast(AdminText.renamed(renamed.name), Tone.Success)
                 onDone()
             }
@@ -76,8 +59,8 @@ fun CategoryRenameForm(
                 onInput { name = it.value }
             }
         }
-        FormError(failure)
-        Button("이름 바꾸기", ButtonVariant.Primary, icon = "pencil", block = true, enabled = !busy, submit = true)
+        FormError(submit.failure)
+        Button("이름 바꾸기", ButtonVariant.Primary, icon = "pencil", block = true, busy = submit.busy, submit = true)
         Button(AdminText.STOP, ButtonVariant.Secondary, block = true) { onDone() }
     }
 }

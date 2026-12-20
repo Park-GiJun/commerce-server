@@ -2,14 +2,10 @@ package com.gijun.commerce.client.web.feature.admin.product
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.core.model.AdminProductQuery
-import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.nav.AdminProductParams
 import com.gijun.commerce.client.core.state.Load
@@ -28,21 +24,20 @@ import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.confirm
 import com.gijun.commerce.client.web.ui.rememberCursorListState
+import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 
 @Composable
 fun AdminProductsSection() {
     val params = AdminProductParams.parse(Router.search)
     val query = AdminProductQuery(params.status)
-    val list = rememberCursorListState<Product>(query) { it.productId }
-    var tree by remember { mutableStateOf<Load<List<Category>>>(Load.Loading) }
-    var treeAttempt by remember { mutableStateOf(0) }
+    val retry = rememberRetry()
+    val list = rememberCursorListState<Product>(query, retry.turn) { it.productId }
+    val treeRetry = rememberRetry()
+    val tree = rememberLoad(treeRetry.turn) { Backend.api.adminCategories() }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(treeAttempt) {
-        tree = Load.Loading
-        tree = Load.of { Backend.api.adminCategories() }
-    }
-    LaunchedEffect(query) { list.load { productPage(query) } }
+    LaunchedEffect(query, retry.turn) { list.load { productPage(query) } }
     val categories = (tree as? Load.Ready)?.value.orEmpty()
 
     fun shows(product: Product): Boolean = params.status == null || params.status == product.status
@@ -56,12 +51,12 @@ fun AdminProductsSection() {
         panelTitle = "상품 등록",
         panelHint = AdminText.PRODUCT_REGISTER_HINT,
         panel = {
-            PanelLoad(tree, AdminText.LOADING_CATEGORIES, AdminText.CATEGORIES_FAILED, { treeAttempt++ }) { loadedTree ->
+            PanelLoad(tree, AdminText.LOADING_CATEGORIES, AdminText.CATEGORIES_FAILED, treeRetry::again) { loadedTree ->
                 ProductCreateForm(loadedTree) { list.put(it, keep = shows(it), addNew = true) }
             }
         },
     ) {
-        ListLoadView(query, list.load, AdminText.LOADING_PRODUCTS) { listed, loaded ->
+        ListLoadView(query, list.load, AdminText.LOADING_PRODUCTS, onRetry = retry::again) { listed, loaded ->
             val rows = remember(loaded, categories, list.busyKeys) { productRows(loaded.items, categories, list.busyKeys) }
             val columns = remember { productColumns() }
             DsGrid(

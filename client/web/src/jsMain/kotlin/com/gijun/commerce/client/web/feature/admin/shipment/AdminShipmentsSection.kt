@@ -30,17 +30,19 @@ import com.gijun.commerce.client.web.ui.focusGridActionSoon
 import com.gijun.commerce.client.web.ui.focusSoon
 import com.gijun.commerce.client.web.ui.rememberCursorListState
 import com.gijun.commerce.client.web.ui.rememberNarrow
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 
 @Composable
 fun AdminShipmentsSection() {
     val params = AdminShipmentParams.parse(Router.search)
     val query = AdminShipmentQuery(params.status)
-    val list = rememberCursorListState<Shipment>(query) { it.shipmentId }
+    val retry = rememberRetry()
+    val list = rememberCursorListState<Shipment>(query, retry.turn) { it.shipmentId }
     var selectedId by remember(query) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val narrow = rememberNarrow()
-    LaunchedEffect(query) { list.load { shipmentPage(query) } }
+    LaunchedEffect(query, retry.turn) { list.load { shipmentPage(query) } }
     val selected = list.items.firstOrNull { it.shipmentId == selectedId && ShipmentRules.canShip(it.status) }
 
     fun shows(shipment: Shipment): Boolean = params.status == null || params.status == shipment.status
@@ -68,7 +70,7 @@ fun AdminShipmentsSection() {
             }
         },
     ) {
-        ListLoadView(query, list.load, "배송을 불러오는 중") { listed, loaded ->
+        ListLoadView(query, list.load, "배송을 불러오는 중", onRetry = retry::again) { listed, loaded ->
             val rows = remember(loaded, list.busyKeys) { shipmentRows(loaded.items, list.busyKeys) }
             val columns = remember { shipmentColumns() }
             DsGrid(

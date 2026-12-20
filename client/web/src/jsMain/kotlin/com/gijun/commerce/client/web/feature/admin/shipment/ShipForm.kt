@@ -17,10 +17,10 @@ import com.gijun.commerce.client.web.ui.Field
 import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.confirm
-import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.dom.Div
@@ -36,29 +36,22 @@ fun ShipForm(
     onShipped: (Shipment) -> Unit,
 ) {
     var text by remember(shipment.shipmentId) { mutableStateOf("") }
-    var submitted by remember(shipment.shipmentId) { mutableStateOf(false) }
-    var busy by remember(shipment.shipmentId) { mutableStateOf(false) }
-    var failure by remember(shipment.shipmentId) { mutableStateOf<String?>(null) }
+    val submit = rememberSubmitState(shipment.shipmentId)
     val scope = rememberCoroutineScope()
     val trackingNo = ShipmentRules.trackingNo(text)
-    val error = AdminText.trackingNoRule.takeIf { submitted && trackingNo == null }
+    val error = AdminText.trackingNoRule.takeIf { submit.submitted && trackingNo == null }
 
     Form(attrs = {
         classes("admin-form")
         attr("novalidate", "")
         onSubmit { event ->
             event.preventDefault()
-            submitted = true
             if (trackingNo == null) {
-                focusById(TRACKING_ID)
+                submit.submit(TRACKING_ID) {}
                 return@onSubmit
             }
-            if (busy) return@onSubmit
-            failure = null
-            scope.attempt(onFailure = {
-                failure = it
-                busy = false
-            }) {
+            if (submit.busy) return@onSubmit
+            scope.launch {
                 val agreed =
                     confirm(
                         title = AdminText.SHIP,
@@ -66,12 +59,12 @@ fun ShipForm(
                         confirmText = AdminText.SHIP,
                         cancelText = AdminText.BACK,
                     )
-                if (!agreed || busy) return@attempt
-                busy = true
-                val shipped = Backend.api.shipShipment(shipment.shipmentId, trackingNo)
-                busy = false
-                toast(AdminText.shipped(shipped.trackingNo ?: trackingNo), Tone.Success)
-                onShipped(shipped)
+                if (!agreed) return@launch
+                submit.submit {
+                    val shipped = Backend.api.shipShipment(shipment.shipmentId, trackingNo)
+                    toast(AdminText.shipped(shipped.trackingNo ?: trackingNo), Tone.Success)
+                    onShipped(shipped)
+                }
             }
         }
     }) {
@@ -94,8 +87,8 @@ fun ShipForm(
                 onInput { text = it.value }
             }
         }
-        FormError(failure)
-        Button(AdminText.SHIP, ButtonVariant.Primary, icon = "truck", block = true, enabled = !busy, submit = true)
+        FormError(submit.failure)
+        Button(AdminText.SHIP, ButtonVariant.Primary, icon = "truck", block = true, busy = submit.busy, submit = true)
         Button(AdminText.STOP, ButtonVariant.Secondary, block = true) { onCancel() }
     }
 }

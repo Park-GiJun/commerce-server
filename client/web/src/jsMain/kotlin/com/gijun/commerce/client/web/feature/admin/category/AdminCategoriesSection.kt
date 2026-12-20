@@ -35,7 +35,10 @@ fun AdminCategoriesSection() {
     }
     LaunchedEffect(Unit) { reload() }
 
-    LoadView(tree, "분류를 불러오는 중") { loaded ->
+    LoadView(tree, AdminText.LOADING_CATEGORIES, onRetry = {
+        tree = Load.Loading
+        scope.attempt { reload() }
+    }) { loaded ->
         val flat = remember(loaded) { CategoryTree.flatten(loaded) }
         val target = renaming?.let { old -> flat.firstOrNull { it.categoryId == old.categoryId } }
         AdminLayout(

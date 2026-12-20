@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Category
@@ -17,8 +16,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.attempt
-import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
@@ -41,35 +39,20 @@ fun CategoryCreateForm(
     onCreated: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitState()
     val parents = flat.filter { CategoryRules.canAddChild(it) }
     val parent = parents.firstOrNull { it.categoryId == parentId }
-    val nameError = AdminText.categoryNameRule.takeIf { submitted && CategoryRules.name(name) == null }
+    val nameError = AdminText.categoryNameRule.takeIf { submit.submitted && CategoryRules.name(name) == null }
 
     Form(attrs = {
         classes("admin-form")
         attr("novalidate", "")
         onSubmit { event ->
             event.preventDefault()
-            submitted = true
-            if (CategoryRules.name(name) == null) {
-                focusById(NAME_ID)
-                return@onSubmit
-            }
-            if (busy) return@onSubmit
-            busy = true
-            failure = null
-            scope.attempt(onFailure = {
-                failure = it
-                busy = false
-            }) {
+            submit.submit(NAME_ID.takeIf { CategoryRules.name(name) == null }) {
                 val created = Backend.api.createCategory(name, parent?.categoryId)
                 name = ""
-                submitted = false
-                busy = false
+                submit.reset()
                 toast(AdminText.created(created.name), Tone.Success)
                 onCreated()
             }
@@ -104,7 +87,7 @@ fun CategoryCreateForm(
                 onInput { name = it.value }
             }
         }
-        FormError(failure)
-        Button("${AdminText.childDepth(parent?.depth)} 만들기", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
+        FormError(submit.failure)
+        Button("${AdminText.childDepth(parent?.depth)} 만들기", ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
     }
 }

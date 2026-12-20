@@ -26,6 +26,7 @@ import com.gijun.commerce.client.web.ui.MoreButton
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.rememberCursorListState
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 
 @Composable
@@ -41,9 +42,10 @@ fun AdminPromotionsSection() {
 private fun DemoAdminPromotionsSection() {
     val params = AdminDisplayParams.parse(Router.search)
     val query = AdminDisplayQuery(params.status)
-    val list = rememberCursorListState<AdminPromotion>(query) { it.promotionId }
+    val retry = rememberRetry()
+    val list = rememberCursorListState<AdminPromotion>(query, retry.turn) { it.promotionId }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query) { list.load { promotionPage(query) } }
+    LaunchedEffect(query, retry.turn) { list.load { promotionPage(query) } }
 
     fun shows(promotion: AdminPromotion): Boolean = params.status == null || params.status == promotion.status
 
@@ -53,7 +55,7 @@ private fun DemoAdminPromotionsSection() {
         panelHint = DisplayText.NO_EDIT_HINT,
         panel = { PromotionCreateForm { list.put(it, keep = shows(it), addNew = true) } },
     ) {
-        ListLoadView(query, list.load, DisplayText.LOADING_PROMOTIONS) { listed, loaded ->
+        ListLoadView(query, list.load, DisplayText.LOADING_PROMOTIONS, onRetry = retry::again) { listed, loaded ->
             val rows = remember(loaded, list.busyKeys) { promotionRows(loaded.items, list.busyKeys) }
             val columns = remember { promotionColumns() }
             DsGrid(

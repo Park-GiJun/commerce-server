@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.model.ShippingAddress
@@ -12,15 +11,12 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.AddressRules
 import com.gijun.commerce.client.core.rule.OrderAmounts
-import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.OrderLineRow
 import com.gijun.commerce.client.web.platform.newIdempotencyKey
 import com.gijun.commerce.client.web.ui.Card
-import com.gijun.commerce.client.web.ui.focusById
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.launch
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.dom.Div
@@ -34,10 +30,7 @@ fun CheckoutForm(cart: Cart) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var address by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    val form = rememberSubmitState()
     val entered = ShippingAddress(name, phone, address)
     val idempotencyKeys = remember { mutableMapOf<ShippingAddress, String>() }
     val problems = AddressRules.problems(entered)
@@ -48,40 +41,25 @@ fun CheckoutForm(cart: Cart) {
         attr("novalidate", "")
         onSubmit { event ->
             event.preventDefault()
-            submitted = true
             val typed = AddressRules.trimmed(ShippingAddress(name, phone, address))
             val wrong = AddressRules.problems(typed)
             val firstWrong = AddressField.entries.firstOrNull { it in wrong }
-            if (firstWrong != null) {
-                focusById(firstWrong.inputId)
-                return@onSubmit
-            }
-            if (busy || !amounts.withinLimit) return@onSubmit
-            scope.launch {
-                busy = true
-                failure = null
-                try {
-                    val placed = Backend.api.placeOrder(idempotencyKeys.getOrPut(typed) { newIdempotencyKey() }, typed)
-                    Router.replace(Route.orderUrl(placed.orderId))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failure = ErrorText.of(e)
-                } finally {
-                    busy = false
-                }
+            form.submit(firstWrong?.inputId) {
+                if (!amounts.withinLimit) return@submit
+                val placed = Backend.api.placeOrder(idempotencyKeys.getOrPut(typed) { newIdempotencyKey() }, typed)
+                Router.replace(Route.orderUrl(placed.orderId))
             }
         }
     }) {
         Div({ classes("checkout-main") }) {
             Card("배송지", "checkout-address") {
-                AddressInput(AddressField.RECIPIENT_NAME, name, InputType.Text, problems[AddressField.RECIPIENT_NAME].takeIf { submitted }) {
+                AddressInput(AddressField.RECIPIENT_NAME, name, InputType.Text, problems[AddressField.RECIPIENT_NAME].takeIf { form.submitted }) {
                     name = it
                 }
-                AddressInput(AddressField.RECIPIENT_PHONE, phone, InputType.Tel, problems[AddressField.RECIPIENT_PHONE].takeIf { submitted }) {
+                AddressInput(AddressField.RECIPIENT_PHONE, phone, InputType.Tel, problems[AddressField.RECIPIENT_PHONE].takeIf { form.submitted }) {
                     phone = it
                 }
-                AddressInput(AddressField.ADDRESS, address, InputType.Text, problems[AddressField.ADDRESS].takeIf { submitted }) {
+                AddressInput(AddressField.ADDRESS, address, InputType.Text, problems[AddressField.ADDRESS].takeIf { form.submitted }) {
                     address = it
                 }
             }
@@ -95,6 +73,6 @@ fun CheckoutForm(cart: Cart) {
                 }
             }
         }
-        CheckoutSummary(amounts, failure, busy)
+        CheckoutSummary(amounts, form.failure, form.busy)
     }
 }

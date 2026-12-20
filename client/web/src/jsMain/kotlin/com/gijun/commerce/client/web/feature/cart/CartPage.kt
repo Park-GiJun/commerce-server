@@ -32,7 +32,7 @@ fun CartPage() {
     val scope = rememberCoroutineScope()
 
     PageHeader("장바구니", SalesText.cartLimits)
-    LoadView(state.cart, "장바구니를 불러오는 중") { current ->
+    LoadView(state.cart, "장바구니를 불러오는 중", onRetry = state::retry) { current ->
         if (current.lines.isEmpty()) {
             Card {
                 StateBlock("shopping-cart", ShopText.EMPTY_CART_TITLE, ShopText.EMPTY_CART_BODY) {

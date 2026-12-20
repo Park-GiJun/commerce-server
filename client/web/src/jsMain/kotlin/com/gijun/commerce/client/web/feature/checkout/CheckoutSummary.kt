@@ -10,6 +10,7 @@ import com.gijun.commerce.client.web.ui.AmountSummary
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
+import com.gijun.commerce.client.web.ui.Icon
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.attributes.type
@@ -57,8 +58,17 @@ fun CheckoutSummary(
             classes("ds-button", "ds-button-block", "ds-button-lg")
             type(ButtonType.Submit)
             attr("aria-describedby", SUBMIT_ERROR_ID)
-            if (!amounts.withinLimit || busy) disabled()
-        }) { Span { Text(CheckoutText.orderButton(amounts.totalAmount)) } }
+            if (busy) {
+                attr("aria-busy", "true")
+                attr("aria-disabled", "true")
+            } else if (!amounts.withinLimit) {
+                disabled()
+            }
+            onClick { event -> if (busy) event.preventDefault() }
+        }) {
+            if (busy) Icon("loader-circle", "spinner-icon")
+            Span { Text(CheckoutText.orderButton(amounts.totalAmount)) }
+        }
         P({ classes("cart-hint") }) { Text(SalesText.orderSteps) }
         Button("장바구니로 돌아가기", ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
     }

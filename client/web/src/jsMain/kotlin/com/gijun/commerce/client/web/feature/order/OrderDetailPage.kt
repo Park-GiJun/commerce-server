@@ -32,7 +32,7 @@ fun OrderDetailPage(orderId: String) {
         Icon("chevron-left")
         Span { Text("주문 내역") }
     }
-    LoadView(state.view, "주문을 불러오는 중") { loaded ->
+    LoadView(state.view, "주문을 불러오는 중", onRetry = state::retry) { loaded ->
         val current = loaded.order
         PageHeader("주문 상세", "${formatDateTime(current.placedAtMillis)} 주문") {
             OrderStatusBadge(current, state.now)

@@ -20,8 +20,8 @@ import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
-import kotlin.coroutines.cancellation.CancellationException
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
 import org.jetbrains.compose.web.attributes.readOnly
@@ -40,10 +40,10 @@ fun PayBox(
 ) {
     var card by remember { mutableStateOf("") }
     var attempt by remember { mutableStateOf(0) }
-    var submitted by remember { mutableStateOf(false) }
+    val form = rememberSubmitState()
     var declined by remember { mutableStateOf<Payment?>(null) }
     val idempotencyKey = remember(card, attempt) { newIdempotencyKey() }
-    val invalid = open && submitted && !CardNumber.isValid(card)
+    val invalid = open && form.submitted &&!CardNumber.isValid(card)
 
     Form(attrs = {
         classes("pay-box")
@@ -53,29 +53,19 @@ fun PayBox(
         onSubmit { event ->
             event.preventDefault()
             if (!open) return@onSubmit
-            submitted = true
-            if (!CardNumber.isValid(card)) {
-                focusById(CARD_ID)
-                return@onSubmit
-            }
-            state.act {
-                val payment =
-                    try {
-                        Backend.api.pay(idempotencyKey, order.orderId, card)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        focusById(CARD_ID)
-                        throw e
-                    }
-                card = ""
-                submitted = false
-                attempt++
-                declined = payment.takeIf { it.status != PaymentStatus.APPROVED }
-                state.refresh()
-                if (payment.status == PaymentStatus.APPROVED) toast(PaymentText.APPROVED, Tone.Success)
-                awaitNextFrame()
-                focusById(if (payment.status == PaymentStatus.APPROVED) STATUS_NOTE_TITLE_ID else CARD_ID)
+            form.submit(CARD_ID.takeIf { !CardNumber.isValid(card) }) {
+                state
+                    .act {
+                        val payment = Backend.api.pay(idempotencyKey, order.orderId, card)
+                        card = ""
+                        form.reset()
+                        attempt++
+                        declined = payment.takeIf { it.status != PaymentStatus.APPROVED }
+                        state.refresh()
+                        if (payment.status == PaymentStatus.APPROVED) toast(PaymentText.APPROVED, Tone.Success)
+                        awaitNextFrame()
+                        focusById(if (payment.status == PaymentStatus.APPROVED) STATUS_NOTE_TITLE_ID else CARD_ID)
+                    }?.join()
             }
         }
     }) {
@@ -109,6 +99,7 @@ fun PayBox(
             icon = "credit-card",
             block = true,
             enabled = open && !state.busy,
+            busy = form.busy,
             submit = true,
             extraClass = "ds-button-lg",
         )

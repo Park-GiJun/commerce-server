@@ -32,6 +32,7 @@ import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
@@ -50,13 +51,14 @@ private const val EXPIRY_POLL_TICKS = 5
 fun OrdersPage() {
     val params = OrderListParams.parse(Router.search)
     val query = OrderQuery(params.status)
-    var page by remember(query) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
+    val retry = rememberRetry()
+    var page by remember(query, retry.turn) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
     var loadingMore by remember(query) { mutableStateOf(false) }
     var now by remember { mutableStateOf(BrowserClock.nowMillis()) }
     var settlingWaited by remember(query) { mutableStateOf(0L) }
     val latest by rememberUpdatedState(query)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query) { page = Load.of { Backend.api.orders(query) } }
+    LaunchedEffect(query, retry.turn) { page =Load.of { Backend.api.orders(query) } }
 
     suspend fun reload(orderIds: List<String>) {
         val fresh = orderIds.mapNotNull { orderId -> (Load.of { Backend.api.order(orderId) } as? Load.Ready)?.value }
@@ -100,7 +102,7 @@ fun OrdersPage() {
             AppLink(OrderListParams(status).toUrl(), "chip", current = params.status == status) { Text(OrderText.status(status)) }
         }
     }
-    ListLoadView(query, page, "주문 내역을 불러오는 중") { shown, loaded ->
+    ListLoadView(query, page, "주문 내역을 불러오는 중", onRetry = retry::again) { shown, loaded ->
         val filter = shown.status
         if (loaded.items.isEmpty()) {
             Card {
@@ -120,7 +122,7 @@ fun OrdersPage() {
         val cursor = loaded.nextCursor
         if (cursor != null) {
             Div({ classes("more") }) {
-                Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg") {
+                Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg", busy = loadingMore) {
                     if (loadingMore) return@Button
                     scope.launch {
                         loadingMore = true

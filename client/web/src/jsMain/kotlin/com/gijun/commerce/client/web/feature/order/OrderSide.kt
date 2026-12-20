@@ -1,7 +1,10 @@
 package com.gijun.commerce.client.web.feature.order
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.rule.OrderRules
@@ -27,6 +30,7 @@ fun OrderSide(
     val now = state.now
     val payable = OrderRules.canPay(order, now)
     val opened = remember(order.orderId, order.status) { payable }
+    var cancelling by remember { mutableStateOf(false) }
     Aside({
         classes("card", "order-side")
         attr("aria-label", "결제")
@@ -37,7 +41,7 @@ fun OrderSide(
         if (order.status == OrderStatus.AWAITING_PAYMENT && deadline != null) PaymentDeadline(order, deadline, now)
         if (payable || (opened && OrderRules.isOverdue(order, now))) PayBox(order, state, open = payable)
         if (OrderRules.canCancel(order.status)) {
-            Button(OrderText.CANCEL_TITLE, ButtonVariant.DangerSoft, block = true, enabled = !state.busy) {
+            Button(OrderText.CANCEL_TITLE, ButtonVariant.DangerSoft, block = true, enabled = !state.busy, busy = cancelling) {
                 state.act(
                     ask = {
                         confirm(
@@ -49,8 +53,13 @@ fun OrderSide(
                         )
                     },
                 ) {
-                    Backend.api.cancelOrder(order.orderId)
-                    state.refresh()
+                    cancelling = true
+                    try {
+                        Backend.api.cancelOrder(order.orderId)
+                        state.refresh()
+                    } finally {
+                        cancelling = false
+                    }
                     toast(OrderText.CANCELLED, Tone.Info)
                     awaitNextFrame()
                     focusById(STATUS_NOTE_TITLE_ID)

@@ -16,10 +16,12 @@ import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
+import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberSubmitState
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
@@ -33,9 +35,9 @@ private const val EMAIL_ID = "login-email"
 @Composable
 fun LoginPage() {
     var email by remember { mutableStateOf("") }
-    var submitted by remember { mutableStateOf(false) }
+    val form = rememberSubmitState()
 
-    val shownError = AuthText.EMAIL_INVALID.takeIf { submitted && !EmailRules.isEmail(email) }
+    val shownError = AuthText.EMAIL_INVALID.takeIf { form.submitted && !EmailRules.isEmail(email) }
     LaunchedEffect(Unit) {
         awaitNextFrame()
         focusById(EMAIL_ID)
@@ -48,14 +50,11 @@ fun LoginPage() {
             attr("novalidate", "")
             onSubmit { event ->
                 event.preventDefault()
-                submitted = true
-                if (!EmailRules.isEmail(email)) {
-                    focusById(EMAIL_ID)
-                    return@onSubmit
+                form.submit(EMAIL_ID.takeIf { !EmailRules.isEmail(email) }) {
+                    Session.signIn(email)
+                    toast(AdminText.signedInAs(Session.isAdmin), Tone.Success)
+                    Router.leaveLogin()
                 }
-                Session.signIn(email)
-                toast(AdminText.signedInAs(Session.isAdmin), Tone.Success)
-                Router.leaveLogin()
             }
         }) {
             FormField(EMAIL_ID, "이메일", error = shownError) { describedBy ->
@@ -70,7 +69,8 @@ fun LoginPage() {
                     if (describedBy != null) attr("aria-describedby", describedBy)
                 }
             }
-            Button("로그인", ButtonVariant.Primary, block = true, submit = true)
+            FormError(form.failure)
+            Button("로그인", ButtonVariant.Primary, block = true, submit = true, busy = form.busy)
             P({ classes("login-note") }) {
                 Text(AdminText.loginNote(DemoAccounts.ADMIN_EMAIL))
             }

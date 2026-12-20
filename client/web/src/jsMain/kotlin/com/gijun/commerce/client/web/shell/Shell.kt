@@ -16,8 +16,8 @@ import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.Session
 import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.dsObject
+import com.gijun.commerce.client.web.ui.rememberNarrow
 import kotlinx.browser.document
-import kotlinx.browser.window
 import org.jetbrains.compose.web.dom.A
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Header
@@ -28,7 +28,6 @@ import org.w3c.dom.events.Event
 
 private const val MAIN_ID = "main"
 private const val MENU_SCOPE = ".$TOP_NAV, .$MENU_BUTTON"
-private const val NARROW = "(max-width: 768px)"
 private const val DENSITY_BUYER = "comfortable"
 private const val DENSITY_ADMIN = "compact"
 
@@ -117,18 +116,6 @@ fun Shell(
         }
         ShellFoot(route)
     }
-}
-
-@Composable
-private fun rememberNarrow(): Boolean {
-    val query = remember { window.matchMedia(NARROW) }
-    var narrow by remember { mutableStateOf(query.matches) }
-    DisposableEffect(query) {
-        val listener: (Event) -> Unit = { narrow = query.matches }
-        query.asDynamic().addEventListener("change", listener)
-        onDispose { query.asDynamic().removeEventListener("change", listener) }
-    }
-    return narrow
 }
 
 private fun focusMain(scroll: Boolean) {

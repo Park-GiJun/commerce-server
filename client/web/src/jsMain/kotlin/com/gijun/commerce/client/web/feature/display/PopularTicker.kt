@@ -8,7 +8,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.core.model.RankedProduct
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
@@ -26,7 +25,6 @@ import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 
-private const val SIZE = 10
 private const val ROTATE_MILLIS = 3000L
 private const val ROOT = "popular-ticker"
 private const val BUTTON = "popular-ticker-button"
@@ -37,7 +35,7 @@ private const val MOUSE = "mouse"
 @Composable
 fun PopularTicker(refreshKey: Any?) {
     if (!Backend.DEMO_MODE) return
-    var ranked by remember { mutableStateOf(emptyList<RankedProduct>()) }
+    val ranked = (PopularRanking.load as? Load.Ready)?.value.orEmpty()
     var hovered by remember { mutableStateOf(false) }
     var pinned by remember { mutableStateOf(false) }
     var turn by remember { mutableStateOf(0) }
@@ -49,8 +47,7 @@ fun PopularTicker(refreshKey: Any?) {
     }
     LaunchedEffect(refreshKey) {
         close()
-        val loaded = Load.of { Backend.display.popularRanking(SIZE) }
-        if (loaded is Load.Ready) ranked = loaded.value
+        PopularRanking.refresh()
     }
     LaunchedEffect(ranked.size, open) {
         if (open || ranked.size < 2 || window.matchMedia(REDUCED_MOTION).matches) return@LaunchedEffect

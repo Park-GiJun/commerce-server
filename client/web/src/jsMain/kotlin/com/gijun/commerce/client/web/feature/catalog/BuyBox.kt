@@ -13,11 +13,11 @@ import com.gijun.commerce.client.core.rule.CartRules
 import com.gijun.commerce.client.core.rule.OrderAmounts
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CartBadge
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.Session
-import com.gijun.commerce.client.web.feature.common.Price
 import com.gijun.commerce.client.web.feature.common.QuantityStepper
 import com.gijun.commerce.client.web.ui.AmountRow
 import com.gijun.commerce.client.web.ui.Button
@@ -46,12 +46,12 @@ fun BuyBox(product: Product) {
         attr("aria-label", "구매")
     }) {
         H2({ classes("sr-only") }) { Text("구매") }
-        Price(product.price, "price-lg")
-        AmountRow("배송비", SalesText.shippingFee(lineAmount))
+        AmountRow("가격", Format.won(product.price))
         Div({ classes("amount-row") }) {
             Span({ classes("amount-label") }) { Text("수량") }
             QuantityStepper(quantity, "수량", live = true) { quantity = it }
         }
+        AmountRow("배송비", SalesText.shippingFee(lineAmount))
         AmountRow("상품 금액", Format.won(lineAmount), total = true)
         Button("장바구니 담기", ButtonVariant.Primary, icon = "shopping-cart", block = true, extraClass = "ds-button-lg") {
             if (busy) return@Button
@@ -71,9 +71,7 @@ fun BuyBox(product: Product) {
                     val next = CartRules.quantityAfterAdd(held, quantity)
                     val cart = Backend.api.setCartLine(product.productId, next)
                     CartBadge.show(cart.lines.size)
-                    val message = SalesText.added(next, capped = next < held + quantity)
-                    notice = message
-                    toast(message, Tone.Success)
+                    notice = SalesText.added(next, capped = next < held + quantity)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -88,6 +86,6 @@ fun BuyBox(product: Product) {
         P({
             classes("buy-notice")
             attr("role", "status")
-        }) { Text(notice ?: if (Session.isSignedIn) "" else "담으려면 로그인이 필요합니다.") }
+        }) { Text(notice ?: if (Session.isSignedIn) "" else ShopText.SIGN_IN_TO_ADD) }
     }
 }

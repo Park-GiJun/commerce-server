@@ -26,6 +26,7 @@ import org.jetbrains.compose.web.dom.Text
 
 private const val RANKING_SIZE = 10
 private const val RECOMMENDATION_SIZE = 10
+private const val CARD_HEADING = 3
 
 @Composable
 fun MainPage() {
@@ -48,7 +49,6 @@ private fun DemoMainPage() {
     val promotions = rememberLoad(promotionTry) { Backend.display.promotions() }
     val exhibitions = rememberLoad(exhibitionTry) { Backend.display.exhibitions() }
     val realtime = rememberLoad(realtimeTry) { Backend.display.realtimeRanking(RANKING_SIZE) }
-    val popular = rememberLoad { Backend.display.popularRanking(RANKING_SIZE) }
     val recommendations =
         rememberLoad(recommendationTry, email) { if (email == null) null else Backend.display.recommendations(RECOMMENDATION_SIZE) }
 
@@ -57,14 +57,17 @@ private fun DemoMainPage() {
         title = DisplayText.PROMOTION,
         load = promotions,
         loadingLabel = DisplayText.LOADING_PROMOTIONS,
+        slot = DisplaySlot.Banner,
         isEmpty = { it.strip == null && it.banners.isEmpty() },
         onRetry = { promotionTry++ },
+        titleHidden = true,
     ) { loaded -> PromotionArea(loaded) }
     Shortcuts()
     DisplayArea(
         title = DisplayText.EXHIBITIONS,
         load = exhibitions,
         loadingLabel = DisplayText.LOADING_EXHIBITIONS,
+        slot = DisplaySlot.Exhibition,
         isEmpty = { it.isEmpty() },
         onRetry = { exhibitionTry++ },
     ) { loaded -> ExhibitionTabs(loaded) }
@@ -72,6 +75,7 @@ private fun DemoMainPage() {
         title = DisplayText.REALTIME,
         load = realtime,
         loadingLabel = DisplayText.LOADING_REALTIME,
+        slot = DisplaySlot.Ranking,
         isEmpty = { it.isEmpty() },
         onRetry = { realtimeTry++ },
         sub = DisplayText.REALTIME_SUB,
@@ -83,12 +87,13 @@ private fun DemoMainPage() {
             title = DisplayText.RECOMMENDATIONS,
             load = recommendations,
             loadingLabel = DisplayText.LOADING_RECOMMENDATIONS,
+            slot = DisplaySlot.Shelf,
             isEmpty = { it == null || it.items.isEmpty() },
             onRetry = { recommendationTry++ },
             sub = (recommendations as? Load.Ready<Recommendations?>)?.value?.let { DisplayText.basis(it.basis) },
-        ) { loaded -> if (loaded != null) ProductShelf(loaded.items) }
+        ) { loaded -> if (loaded != null) ProductShelf(loaded.items, CARD_HEADING) }
     }
-    if (MainDisplay.nothingToShow(promotions, exhibitions, realtime, popular, recommendations)) {
+    if (MainDisplay.nothingToShow(promotions, exhibitions, realtime, PopularRanking.load, recommendations)) {
         Card {
             StateBlock("store", DisplayText.MAIN_EMPTY_TITLE, DisplayText.MAIN_EMPTY_BODY) {
                 Button(ShopText.ALL_PRODUCTS, ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }

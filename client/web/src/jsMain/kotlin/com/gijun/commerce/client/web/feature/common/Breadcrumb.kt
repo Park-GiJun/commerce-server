@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.common
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.ui.AppLink
 import org.jetbrains.compose.web.dom.Li
 import org.jetbrains.compose.web.dom.Nav
@@ -10,30 +11,36 @@ import org.jetbrains.compose.web.dom.Ol
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
-private const val HOME = "홈"
+class Crumb(
+    val label: String,
+    val url: String? = null,
+)
 
-@Composable
-fun Breadcrumb(
+fun categoryCrumbs(
     path: List<Category>,
     last: String? = null,
-) {
-    val tail = path.size - 1
+): List<Crumb> =
+    path.mapIndexed { index, category ->
+        Crumb(category.name, Route.categoryUrl(category.categoryId).takeIf { last != null || index < path.lastIndex })
+    } + listOfNotNull(last?.let { Crumb(it) })
+
+@Composable
+fun Breadcrumb(crumbs: List<Crumb>) {
     Nav({
         classes("breadcrumb")
         attr("aria-label", "지금 위치")
     }) {
         Ol {
-            Li { AppLink(Route.MAIN_URL) { Text(HOME) } }
-            path.forEachIndexed { index, category ->
+            Li { AppLink(Route.MAIN_URL) { Text(DisplayText.MAIN) } }
+            crumbs.forEach { crumb ->
                 Li {
-                    if (index == tail && last == null) {
-                        Span({ attr("aria-current", "page") }) { Text(category.name) }
+                    if (crumb.url == null) {
+                        Span({ attr("aria-current", "page") }) { Text(crumb.label) }
                     } else {
-                        AppLink(Route.categoryUrl(category.categoryId)) { Text(category.name) }
+                        AppLink(crumb.url) { Text(crumb.label) }
                     }
                 }
             }
-            if (last != null) Li { Span({ attr("aria-current", "page") }) { Text(last) } }
         }
     }
 }

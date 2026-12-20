@@ -40,6 +40,11 @@ object SalesText {
         return if (remaining == 0L) "배송비가 없는 주문입니다" else "${Format.won(remaining)}을 더 담으면 배송비가 없습니다"
     }
 
+    fun freeShippingHint(amounts: OrderAmounts): String? =
+        if (amounts.shippingFee == 0L) null else untilFreeShipping(amounts.itemsAmount)
+
+    const val REMOVED_FROM_CART = "장바구니에서 뺐습니다"
+
     fun lineCount(count: Int): String = "$count / ${CommerceRules.CART_LINE_LIMIT}줄"
 
     fun added(

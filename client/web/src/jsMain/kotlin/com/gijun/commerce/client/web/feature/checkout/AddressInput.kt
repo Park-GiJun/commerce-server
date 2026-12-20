@@ -4,16 +4,11 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.AddressProblem
 import com.gijun.commerce.client.core.text.CheckoutText
+import com.gijun.commerce.client.web.ui.FormField
 import org.jetbrains.compose.web.attributes.InputType
-import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Input
-import org.jetbrains.compose.web.dom.Label
-import org.jetbrains.compose.web.dom.Span
-import org.jetbrains.compose.web.dom.Text
 
 private const val FIELD_ID_PREFIX = "checkout-"
-private const val ERROR_ID_SUFFIX = "-error"
-private const val HINT_ID_SUFFIX = "-hint"
 
 val AddressField.inputId: String
     get() =
@@ -40,11 +35,12 @@ fun AddressInput(
     problem: AddressProblem?,
     onValue: (String) -> Unit,
 ) {
-    val errorId = field.inputId + ERROR_ID_SUFFIX
-    val hintId = field.inputId + HINT_ID_SUFFIX
-    val invalid = problem != null
-    Div({ classes("ds-field") }) {
-        Label(forId = field.inputId, attrs = { classes("ds-field-label") }) { Text(CheckoutText.label(field)) }
+    FormField(
+        inputId = field.inputId,
+        label = CheckoutText.label(field),
+        error = problem?.let { CheckoutText.problem(field, it) },
+        hint = CheckoutText.rule(field),
+    ) { describedBy ->
         Input(type) {
             id(field.inputId)
             classes("ds-input")
@@ -53,18 +49,8 @@ fun AddressInput(
             attr("maxlength", CheckoutText.maxLength(field).toString())
             value(value)
             onInput { onValue(it.value) }
-            if (invalid) attr("aria-invalid", "true")
-            attr("aria-describedby", if (invalid) "$errorId $hintId" else hintId)
+            if (problem != null) attr("aria-invalid", "true")
+            if (describedBy != null) attr("aria-describedby", describedBy)
         }
-        if (problem != null) {
-            Span({
-                id(errorId)
-                classes("ds-field-error")
-            }) { Text(CheckoutText.problem(field, problem)) }
-        }
-        Span({
-            id(hintId)
-            classes("ds-field-hint")
-        }) { Text(CheckoutText.rule(field)) }
     }
 }

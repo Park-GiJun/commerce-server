@@ -1,11 +1,35 @@
 package com.gijun.commerce.client.core.rule
 
+import com.gijun.commerce.client.contract.CancelReason
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.contract.PaymentStatus
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.ShippingAddress
+
+enum class OrderTone {
+    INFO,
+    WARNING,
+    DANGER,
+    SUCCESS,
+    BRAND,
+    NEUTRAL,
+}
+
+enum class OrderPhase(
+    val tone: OrderTone,
+) {
+    SETTLING(OrderTone.INFO),
+    REJECTED(OrderTone.DANGER),
+    AWAITING_PAYMENT(OrderTone.WARNING),
+    OVERDUE(OrderTone.DANGER),
+    CANCELLED(OrderTone.NEUTRAL),
+    EXPIRED(OrderTone.NEUTRAL),
+    PAID(OrderTone.BRAND),
+    SHIPPED(OrderTone.BRAND),
+    DELIVERED(OrderTone.SUCCESS),
+}
 
 object OrderRules {
     fun isSettling(status: OrderStatus): Boolean = status == OrderStatus.PENDING
@@ -27,6 +51,28 @@ object OrderRules {
         val deadline = order.paymentDeadlineMillis ?: return false
         return order.status == OrderStatus.AWAITING_PAYMENT && !PaymentWindow.isOpen(nowMillis, deadline)
     }
+
+    fun isExpiryDue(
+        order: Order,
+        nowMillis: Long,
+    ): Boolean {
+        val deadline = order.paymentDeadlineMillis ?: return false
+        return order.status == OrderStatus.AWAITING_PAYMENT && PaymentWindow.isExpired(nowMillis, deadline)
+    }
+
+    fun phase(
+        order: Order,
+        nowMillis: Long,
+    ): OrderPhase =
+        when (order.status) {
+            OrderStatus.PENDING -> OrderPhase.SETTLING
+            OrderStatus.REJECTED -> OrderPhase.REJECTED
+            OrderStatus.AWAITING_PAYMENT -> if (isOverdue(order, nowMillis)) OrderPhase.OVERDUE else OrderPhase.AWAITING_PAYMENT
+            OrderStatus.CANCELLED -> if (order.cancelReason == CancelReason.PAYMENT_EXPIRED) OrderPhase.EXPIRED else OrderPhase.CANCELLED
+            OrderStatus.PAID -> OrderPhase.PAID
+            OrderStatus.SHIPPED -> OrderPhase.SHIPPED
+            OrderStatus.DELIVERED -> OrderPhase.DELIVERED
+        }
 
     fun hasShipment(status: OrderStatus): Boolean =
         status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED

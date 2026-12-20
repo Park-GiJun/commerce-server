@@ -5,6 +5,7 @@ import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.PaymentText
 import com.gijun.commerce.client.web.feature.common.Price
 import com.gijun.commerce.client.web.feature.common.Thumb
 import com.gijun.commerce.client.web.platform.formatDateTime
@@ -24,6 +25,7 @@ fun orderLinkId(orderId: String): String = ORDER_LINK_ID_PREFIX + orderId
 fun OrderCard(
     order: Order,
     now: Long,
+    settlingWaitedMillis: Long,
 ) {
     val url = Route.orderUrl(order.orderId)
     val payable = OrderRules.canPay(order, now)
@@ -32,7 +34,7 @@ fun OrderCard(
     Article({ classes("card", "order-card") }) {
         Div({ classes("order-card-head") }) {
             Span({ classes("order-card-date") }) { Text("${formatDateTime(order.placedAtMillis)} 주문") }
-            OrderStatusBadge(order.status)
+            OrderStatusBadge(order, now)
         }
         Div({ classes("order-card-body") }) {
             Div({ classes("order-card-thumbs") }) {
@@ -48,9 +50,9 @@ fun OrderCard(
                 Span({ classes("order-card-note") }) {
                     Text(
                         if (payable && deadline != null) {
-                            "${formatDateTime(deadline)}까지 결제해 주세요"
+                            PaymentText.payWithin(now, deadline)
                         } else {
-                            OrderText.note(order, now).headline
+                            OrderText.note(order, now, settlingWaitedMillis).headline
                         },
                     )
                 }

@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.catalog
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
@@ -11,10 +12,13 @@ import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.nav.ListParams
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.ProductList
+import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.app.Router
+import com.gijun.commerce.client.web.app.ScrollRestore
 import com.gijun.commerce.client.web.feature.common.Breadcrumb
+import com.gijun.commerce.client.web.feature.common.Crumb
 import com.gijun.commerce.client.web.feature.common.ProductCard
 import com.gijun.commerce.client.web.feature.common.categoryCrumbs
 import com.gijun.commerce.client.web.platform.awaitNextFrame
@@ -48,14 +52,21 @@ fun ProductsPage(categoryId: String?) {
     val state = rememberProductListState(query)
     val latest by rememberUpdatedState(query)
     val here = listUrl(categoryId)
+    val unnamed = categoryId != null && path.isEmpty()
+    val drawn = state.page is Load.Ready
+    LaunchedEffect(state, drawn) {
+        if (!drawn) return@LaunchedEffect
+        awaitNextFrame()
+        ScrollRestore.settle()
+    }
 
-    Breadcrumb(categoryCrumbs(path))
+    Breadcrumb(if (unnamed) listOf(Crumb(ShopText.CATEGORY_PRODUCTS)) else categoryCrumbs(path))
     Div({ classes("catalog") }) {
-        Aside({ classes("catalog-side") }) { SideMenu(tree, path, params) }
+        Aside({ classes("catalog-side") }) { SideMenu(tree, path, params, categoryId) }
         Div({ classes("catalog-main") }) {
             PageHeader(
-                path.lastOrNull()?.name ?: ShopText.ALL_PRODUCTS,
-                ShopText.TAGLINE.takeIf { path.isEmpty() && params.q == null },
+                if (categoryId == null) ShopText.ALL_PRODUCTS else path.lastOrNull()?.name ?: ShopText.CATEGORY_PRODUCTS,
+                ShopText.TAGLINE.takeIf { categoryId == null && params.q == null },
             ) {
                 SortSelect(params.sort) { Router.go(here + params.copy(sort = it).toSearch()) }
             }
@@ -76,7 +87,13 @@ fun ProductsPage(categoryId: String?) {
                 val cursor = loaded.nextCursor
                 if (cursor != null) {
                     Div({ classes("more") }) {
-                        Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg") {
+                        Button(
+                            "더 보기",
+                            ButtonVariant.Secondary,
+                            icon = "chevron-down",
+                            extraClass = "ds-button-lg",
+                            busy = state.loadingMore,
+                        ) {
                             state.more(cursor) { firstNew ->
                                 if (latest != shown) return@more
                                 awaitNextFrame()

@@ -4,6 +4,7 @@ object ShopText {
     const val NAME = "Takt"
     const val TAGLINE = "키보드 · 마우스 · 헤드셋, 게이밍 주변기기 브랜드"
     const val ALL_PRODUCTS = "전체 상품"
+    const val CATEGORY_PRODUCTS = "분류의 상품"
     const val SEARCH_LABEL = "상품명 검색"
     const val SEARCH_PLACEHOLDER = "Kadenz, 마우스, 헤드셋 같은 상품명으로 찾기"
     const val EMPTY_CATEGORY_TITLE = "이 분류에는 공개된 상품이 없습니다"

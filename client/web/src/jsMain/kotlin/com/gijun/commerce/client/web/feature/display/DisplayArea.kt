@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.display
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Icon
@@ -58,7 +59,7 @@ fun <T> DisplayArea(
                 }) {
                     Icon("circle-alert")
                     Span { Text(DisplayText.failed(title, load.message)) }
-                    Button(DisplayText.RETRY, ButtonVariant.Secondary, icon = "refresh-cw", small = true) { onRetry() }
+                    Button(ErrorText.RETRY, ButtonVariant.Secondary, icon = "refresh-cw", small = true) { onRetry() }
                 }
             is Load.Ready -> content(load.value)
         }

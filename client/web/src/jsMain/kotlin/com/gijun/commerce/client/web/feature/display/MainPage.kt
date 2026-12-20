@@ -1,10 +1,6 @@
 package com.gijun.commerce.client.web.feature.display
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.Promotions
 import com.gijun.commerce.client.core.model.Recommendations
 import com.gijun.commerce.client.core.nav.Route
@@ -21,6 +17,7 @@ import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Card
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.Text
 
@@ -42,15 +39,17 @@ fun MainPage() {
 @Composable
 private fun DemoMainPage() {
     val email = Session.email
-    var promotionTry by remember { mutableStateOf(0) }
-    var exhibitionTry by remember { mutableStateOf(0) }
-    var realtimeTry by remember { mutableStateOf(0) }
-    var recommendationTry by remember { mutableStateOf(0) }
-    val promotions = rememberLoad(promotionTry) { Backend.display.promotions() }
-    val exhibitions = rememberLoad(exhibitionTry) { Backend.display.exhibitions() }
-    val realtime = rememberLoad(realtimeTry) { Backend.display.realtimeRanking(RANKING_SIZE) }
+    val promotionRetry = rememberRetry()
+    val exhibitionRetry = rememberRetry()
+    val realtimeRetry = rememberRetry()
+    val recommendationRetry = rememberRetry()
+    val promotions = rememberLoad(promotionRetry.turn) { Backend.display.promotions() }
+    val exhibitions = rememberLoad(exhibitionRetry.turn) { Backend.display.exhibitions() }
+    val realtime = rememberLoad(realtimeRetry.turn) { Backend.display.realtimeRanking(RANKING_SIZE) }
     val recommendations =
-        rememberLoad(recommendationTry, email) { if (email == null) null else Backend.display.recommendations(RECOMMENDATION_SIZE) }
+        rememberLoad(recommendationRetry.turn, email) {
+            if (email == null) null else Backend.display.recommendations(RECOMMENDATION_SIZE)
+        }
 
     H1({ classes("sr-only") }) { Text(ShopText.NAME) }
     DisplayArea(
@@ -59,7 +58,7 @@ private fun DemoMainPage() {
         loadingLabel = DisplayText.LOADING_PROMOTIONS,
         slot = DisplaySlot.Banner,
         isEmpty = { it.strip == null && it.banners.isEmpty() },
-        onRetry = { promotionTry++ },
+        onRetry = promotionRetry::again,
         titleHidden = true,
     ) { loaded -> PromotionArea(loaded) }
     Shortcuts()
@@ -69,7 +68,7 @@ private fun DemoMainPage() {
         loadingLabel = DisplayText.LOADING_EXHIBITIONS,
         slot = DisplaySlot.Exhibition,
         isEmpty = { it.isEmpty() },
-        onRetry = { exhibitionTry++ },
+        onRetry = exhibitionRetry::again,
     ) { loaded -> ExhibitionTabs(loaded) }
     DisplayArea(
         title = DisplayText.REALTIME,
@@ -77,7 +76,7 @@ private fun DemoMainPage() {
         loadingLabel = DisplayText.LOADING_REALTIME,
         slot = DisplaySlot.Ranking,
         isEmpty = { it.isEmpty() },
-        onRetry = { realtimeTry++ },
+        onRetry = realtimeRetry::again,
         sub = DisplayText.REALTIME_SUB,
     ) { loaded -> RankList(loaded) }
     if (email == null) {
@@ -89,7 +88,7 @@ private fun DemoMainPage() {
             loadingLabel = DisplayText.LOADING_RECOMMENDATIONS,
             slot = DisplaySlot.Shelf,
             isEmpty = { it == null || it.items.isEmpty() },
-            onRetry = { recommendationTry++ },
+            onRetry = recommendationRetry::again,
             sub = (recommendations as? Load.Ready<Recommendations?>)?.value?.let { DisplayText.basis(it.basis) },
         ) { loaded -> if (loaded != null) ProductShelf(loaded.items, CARD_HEADING) }
     }

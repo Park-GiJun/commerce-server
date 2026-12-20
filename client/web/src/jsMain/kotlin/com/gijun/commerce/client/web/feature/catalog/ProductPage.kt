@@ -25,6 +25,7 @@ import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H1
 import org.jetbrains.compose.web.dom.Li
@@ -35,7 +36,8 @@ import org.jetbrains.compose.web.dom.Ul
 
 @Composable
 fun ProductPage(productId: String) {
-    val product = rememberLoad(productId) { Backend.api.product(productId) }
+    val retry = rememberRetry()
+    val product = rememberLoad(productId, retry.turn) { Backend.api.product(productId) }
     val gone = ((product as? Load.Failed)?.cause as? ApiException)?.errorCode == ApiErrorCode.PRODUCT_NOT_FOUND
     if (gone) {
         Breadcrumb(listOf(Crumb(ShopText.PRODUCT)))
@@ -47,7 +49,7 @@ fun ProductPage(productId: String) {
         }
         return
     }
-    LoadView(product, ShopText.LOADING_PRODUCT) { found ->
+    LoadView(product, ShopText.LOADING_PRODUCT, retry::again) { found ->
         Breadcrumb(categoryCrumbs(CategoryTree.path(CategoryMenu.tree, found.categoryId), found.name))
         Div({ classes("product-detail") }) {
             Thumb(found.imageUrl, "product-image")

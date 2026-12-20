@@ -31,7 +31,6 @@ object DisplayText {
     const val LOADING_REALTIME = "실시간랭킹을 불러오는 중"
     const val LOADING_RECOMMENDATIONS = "맞춤상품을 불러오는 중"
     const val FAILED_SUFFIX = "을(를) 불러오지 못했습니다"
-    const val RETRY = "다시 불러오기"
     const val MAIN_EMPTY_TITLE = "지금 진행 중인 이벤트와 집계된 판매가 없습니다"
     const val MAIN_EMPTY_BODY = "전체 상품에서 Takt 라인업을 둘러보세요."
     const val EXHIBITION_GONE_TITLE = "지금은 볼 수 없는 기획전입니다"

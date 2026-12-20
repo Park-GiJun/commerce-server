@@ -19,6 +19,7 @@ import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Text
 
@@ -37,7 +38,8 @@ fun ExhibitionPage(exhibitionId: String) {
 
 @Composable
 private fun DemoExhibitionPage(exhibitionId: String) {
-    val load = rememberLoad(exhibitionId) { Backend.display.exhibition(exhibitionId) }
+    val retry = rememberRetry()
+    val load = rememberLoad(exhibitionId, retry.turn) { Backend.display.exhibition(exhibitionId) }
     val gone = ((load as? Load.Failed)?.cause as? ApiException)?.errorCode == ApiErrorCode.EXHIBITION_NOT_FOUND
     if (gone) {
         Breadcrumb(listOf(Crumb(DisplayText.EXHIBITION)))
@@ -50,7 +52,7 @@ private fun DemoExhibitionPage(exhibitionId: String) {
         return
     }
     Breadcrumb(listOf(Crumb((load as? Load.Ready)?.value?.title ?: DisplayText.EXHIBITION)))
-    LoadView(load, DisplayText.EXHIBITION_LOADING) { exhibition ->
+    LoadView(load, DisplayText.EXHIBITION_LOADING, retry::again) { exhibition ->
         PageHeader(exhibition.title, exhibition.description.ifEmpty { null })
         P({ classes("exhibition-period") }) {
             Text(formatPeriod(exhibition.startsAtMillis, exhibition.endsAtMillis) + " · " + DisplayText.productCount(exhibition.products.size))

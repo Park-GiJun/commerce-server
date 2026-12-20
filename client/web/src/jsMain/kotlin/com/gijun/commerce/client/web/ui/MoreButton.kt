@@ -10,6 +10,6 @@ fun MoreButton(
     onClick: () -> Unit,
 ) {
     Div({ classes("more") }) {
-        Button(label, ButtonVariant.Secondary, icon = "chevron-down", enabled = !loading, onClick = onClick)
+        Button(label, ButtonVariant.Secondary, icon = "chevron-down", busy = loading, onClick = onClick)
     }
 }

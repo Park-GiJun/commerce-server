@@ -13,6 +13,7 @@ import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
@@ -20,9 +21,10 @@ import org.jetbrains.compose.web.dom.Text
 
 @Composable
 fun NoticePage(noticeId: String) {
-    val load = rememberLoad(noticeId) { Backend.support.notice(noticeId) }
+    val retry = rememberRetry()
+    val load = rememberLoad(noticeId, retry.turn) { Backend.support.notice(noticeId) }
     SupportCrumbs(SupportText.NOTICES, Route.NOTICES_URL)
-    LoadView(load, SupportText.LOADING_NOTICE) { notice ->
+    LoadView(load, SupportText.LOADING_NOTICE, retry::again) { notice ->
         if (notice == null) {
             PageHeader(SupportText.NOTICES)
             Card {

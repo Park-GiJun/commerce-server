@@ -28,6 +28,9 @@ class ContractTest :
 
         test("에러코드는 전송 이름 그대로일 때만 읽는다") {
             ApiErrorCode.of("CART_LINE_LIMIT") shouldBe ApiErrorCode.CART_LINE_LIMIT
+            ApiErrorCode.of("LOGIN_FAILED") shouldBe ApiErrorCode.LOGIN_FAILED
+            ApiErrorCode.of("USER_NOT_FOUND") shouldBe ApiErrorCode.USER_NOT_FOUND
+            ApiErrorCode.of("EMAIL_DUPLICATED") shouldBe ApiErrorCode.EMAIL_DUPLICATED
             ApiErrorCode.of("cart_line_limit") shouldBe null
             ApiErrorCode.of("HTTP_418") shouldBe null
             ApiErrorCode.of(null) shouldBe null

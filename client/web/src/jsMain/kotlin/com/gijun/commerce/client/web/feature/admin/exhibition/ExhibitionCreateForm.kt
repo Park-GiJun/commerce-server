@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.DisplayRules
+import com.gijun.commerce.client.core.model.AdminExhibition
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.rule.DisplayField
 import com.gijun.commerce.client.core.rule.ExhibitionForm
@@ -46,7 +47,7 @@ private val DisplayField.exhibitionInputId: String get() = if (this == DisplayFi
 @Composable
 fun ExhibitionCreateForm(
     products: List<Product>,
-    onCreated: () -> Unit,
+    onCreated: (AdminExhibition) -> Unit,
 ) {
     var form by remember { mutableStateOf(ExhibitionForm()) }
     var startText by remember { mutableStateOf("") }
@@ -85,7 +86,7 @@ fun ExhibitionCreateForm(
                 submitted = false
                 busy = false
                 toast(DisplayText.created(created.title), Tone.Success)
-                onCreated()
+                onCreated(created)
             }
         }
     }) {
@@ -150,6 +151,5 @@ fun ExhibitionCreateForm(
         }
         FormError(failure)
         Button("초안으로 만들기", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
-        PanelHint(DisplayText.NO_EDIT_HINT)
     }
 }

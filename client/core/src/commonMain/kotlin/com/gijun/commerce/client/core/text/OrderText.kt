@@ -12,7 +12,10 @@ import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.Shortage
 import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.AddressProblem
+import com.gijun.commerce.client.core.rule.OrderPhase
 import com.gijun.commerce.client.core.rule.OrderRules
+import com.gijun.commerce.client.core.rule.PaymentWindow
+import com.gijun.commerce.client.core.rule.SettlingWait
 import com.gijun.commerce.client.core.rule.StepState
 
 data class StatusNote(
@@ -36,6 +39,30 @@ object OrderText {
             OrderStatus.DELIVERED -> "배송 완료"
         }
 
+    fun badge(phase: OrderPhase): String =
+        when (phase) {
+            OrderPhase.SETTLING -> status(OrderStatus.PENDING)
+            OrderPhase.REJECTED -> status(OrderStatus.REJECTED)
+            OrderPhase.AWAITING_PAYMENT -> status(OrderStatus.AWAITING_PAYMENT)
+            OrderPhase.OVERDUE -> "결제 시한 지남"
+            OrderPhase.CANCELLED -> status(OrderStatus.CANCELLED)
+            OrderPhase.EXPIRED -> "주문 만료"
+            OrderPhase.PAID -> status(OrderStatus.PAID)
+            OrderPhase.SHIPPED -> status(OrderStatus.SHIPPED)
+            OrderPhase.DELIVERED -> status(OrderStatus.DELIVERED)
+        }
+
+    const val CANCEL_TITLE = "주문 취소"
+    const val CANCEL_MESSAGE = "이 주문을 취소할까요? 잡아 둔 재고가 풀리고 되돌릴 수 없습니다."
+    const val CANCEL_CONFIRM = "주문 취소"
+    const val CANCEL_BACK = "돌아가기"
+    const val CANCELLED = "주문을 취소했습니다"
+    const val EMPTY_FILTERED_BODY = "다른 상태를 골라 보세요."
+
+    fun emptyFiltered(status: OrderStatus): String = "${status(status)} 상태의 주문이 없습니다"
+
+    fun allSeen(count: Int): String = "주문 ${count}건을 모두 봤습니다"
+
     fun step(status: OrderStatus): String = if (status == OrderStatus.PENDING) "주문 접수" else status(status)
 
     fun stepState(state: StepState): String =
@@ -55,13 +82,19 @@ object OrderText {
     fun note(
         order: Order,
         nowMillis: Long,
+        waitedMillis: Long = 0L,
     ): StatusNote =
         when (order.status) {
-            OrderStatus.PENDING -> StatusNote("재고를 확인하고 있습니다", "잠시만 기다려 주세요. 재고가 잡히면 바로 결제할 수 있습니다.")
+            OrderStatus.PENDING ->
+                if (SettlingWait.isSlow(waitedMillis)) {
+                    StatusNote("재고 확인이 생각보다 오래 걸립니다", "이 화면을 떠나도 주문은 그대로 진행됩니다. 주문 내역에서 다시 확인할 수 있습니다.")
+                } else {
+                    StatusNote("재고를 확인하고 있습니다", "잠시만 기다려 주세요. 재고가 잡히면 바로 결제할 수 있습니다.")
+                }
             OrderStatus.REJECTED -> rejected(order.rejectReason)
             OrderStatus.AWAITING_PAYMENT ->
                 if (OrderRules.isOverdue(order, nowMillis)) {
-                    StatusNote("결제 시한이 지났습니다", "이 주문은 곧 만료되고 잡아 둔 재고가 풀립니다. 다시 사려면 새로 주문해 주세요.")
+                    StatusNote("결제 시한이 지났습니다", "이 주문은 곧 만료되고 잡아 둔 재고가 풀립니다. 바로 풀려면 주문을 취소해 주세요. 다시 사려면 새로 주문해 주세요.")
                 } else {
                     StatusNote("재고를 잡았습니다. 결제해 주세요", SalesText.paymentWindow + ". 만료되면 잡아 둔 재고가 풀립니다.")
                 }
@@ -135,12 +168,18 @@ object PaymentText {
 
     fun remaining(millis: Long): String = "남은 시간 ${Format.countdown(millis)}"
 
+    fun payWithin(
+        nowMillis: Long,
+        deadlineMillis: Long,
+    ): String = "${PaymentWindow.remainingMinutes(nowMillis, deadlineMillis)}분 안에 결제해 주세요"
+
     fun payButton(amount: Long): String = "${Format.won(amount)} 결제하기"
 }
 
 object ShipmentText {
     const val NOT_YET = "아직"
     const val NO_TRACKING = "출고되면 붙습니다"
+    const val PREPARING = "배송 정보를 준비하고 있습니다. 잠시 뒤 새로 고쳐 주세요."
 
     fun status(status: ShipmentStatus): String =
         when (status) {

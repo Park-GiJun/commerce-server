@@ -7,6 +7,7 @@ object PaymentWindow {
     private const val MILLIS_PER_MINUTE = 60_000L
     const val WINDOW_MILLIS = CommerceRules.PAYMENT_WINDOW_MINUTES * MILLIS_PER_MINUTE
     const val GRACE_MILLIS = CommerceRules.EXPIRY_GRACE_MINUTES * MILLIS_PER_MINUTE
+    const val URGENT_MILLIS = 5 * MILLIS_PER_MINUTE
 
     fun deadline(reservedAtMillis: Long): Long = ExactMath.add(reservedAtMillis, WINDOW_MILLIS)
 
@@ -26,4 +27,14 @@ object PaymentWindow {
         nowMillis: Long,
         deadlineMillis: Long,
     ): Long = if (isOpen(nowMillis, deadlineMillis)) deadlineMillis - nowMillis else 0L
+
+    fun remainingMinutes(
+        nowMillis: Long,
+        deadlineMillis: Long,
+    ): Long = (remainingMillis(nowMillis, deadlineMillis) + MILLIS_PER_MINUTE - 1) / MILLIS_PER_MINUTE
+
+    fun isUrgent(
+        nowMillis: Long,
+        deadlineMillis: Long,
+    ): Boolean = isOpen(nowMillis, deadlineMillis) && remainingMillis(nowMillis, deadlineMillis) <= URGENT_MILLIS
 }

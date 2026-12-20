@@ -23,10 +23,16 @@ private const val WIDTH_STATUS = 100
 private const val WIDTH_TRACKING = 130
 private const val WIDTH_ACTION = 96
 
-fun shipmentRows(shipments: List<Shipment>): List<Any> =
+val SHIPMENT_NARROW_HIDDEN = setOf("createdAt", "recipientPhone")
+
+fun shipmentRows(
+    shipments: List<Shipment>,
+    busyIds: Set<String> = emptySet(),
+): List<Any> =
     shipments.map { shipment ->
         dsObject(
             "shipmentId" to shipment.shipmentId,
+            "busy" to (shipment.shipmentId in busyIds),
             "createdAt" to formatDateTime(shipment.createdAtMillis),
             "orderId" to shipment.orderId,
             "recipientName" to shipment.shippingAddress.recipientName,
@@ -51,10 +57,22 @@ fun shipmentColumns(): List<GridColumn> =
         GridColumn("trackingNo", "송장 번호", width = WIDTH_TRACKING),
         GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
             val status = ShipmentStatus.of(row.status.toString()) ?: ShipmentStatus.DELIVERED
-            when {
-                ShipmentRules.canShip(status) -> actionButtonHtml(ACTION_SHIP, row.shipmentId.toString(), "출고")
-                ShipmentRules.canDeliver(status) -> actionButtonHtml(ACTION_DELIVER, row.shipmentId.toString(), "배송 완료")
-                else -> ""
+            val action =
+                when {
+                    ShipmentRules.canShip(status) -> ACTION_SHIP to AdminText.SHIP
+                    ShipmentRules.canDeliver(status) -> ACTION_DELIVER to AdminText.DELIVER
+                    else -> null
+                }
+            if (action == null) {
+                ""
+            } else {
+                actionButtonHtml(
+                    action.first,
+                    row.shipmentId.toString(),
+                    action.second,
+                    disabled = row.busy == true,
+                    ariaLabel = AdminText.actionOn(AdminText.shipmentOf(row.recipientName.toString()), action.second),
+                )
             }
         }),
     )

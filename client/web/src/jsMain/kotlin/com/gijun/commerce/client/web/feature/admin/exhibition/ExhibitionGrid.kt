@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.admin.exhibition
 
 import com.gijun.commerce.client.core.model.AdminExhibition
+import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.feature.admin.display.displayPeriod
 import com.gijun.commerce.client.web.feature.admin.display.displayStatusColumns
 import com.gijun.commerce.client.web.ui.GridColumn
@@ -11,10 +12,14 @@ const val ACTION_SHOW = "show"
 private const val WIDTH_COUNT = 76
 private const val WIDTH_SHOW = 76
 
-fun exhibitionRows(exhibitions: List<AdminExhibition>): List<Any> =
+fun exhibitionRows(
+    exhibitions: List<AdminExhibition>,
+    busyIds: Set<String> = emptySet(),
+): List<Any> =
     exhibitions.map { row ->
         dsObject(
             "id" to row.exhibitionId,
+            "busy" to (row.exhibitionId in busyIds),
             "title" to row.title,
             "productCount" to row.productCount,
             "period" to displayPeriod(row.startsAtMillis, row.endsAtMillis),
@@ -29,6 +34,11 @@ fun exhibitionColumns(): List<GridColumn> =
         GridColumn("title", "제목"),
         GridColumn("productCount", "상품 수", width = WIDTH_COUNT, numeric = true),
         GridColumn("show", "상품", width = WIDTH_SHOW, sortable = false, render = { _, row ->
-            actionButtonHtml(ACTION_SHOW, row.id.toString(), "보기")
+            actionButtonHtml(
+                ACTION_SHOW,
+                row.id.toString(),
+                "보기",
+                ariaLabel = AdminText.actionOn(row.title.toString(), AdminText.SHOW_PRODUCTS),
+            )
         }),
     ) + displayStatusColumns()

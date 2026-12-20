@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.admin.display
 
 import com.gijun.commerce.client.contract.DisplayStatus
+import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.confirm
@@ -11,9 +12,25 @@ suspend fun confirmDisplayAction(
     status: DisplayStatus,
 ): Boolean =
     if (action == DISPLAY_ACTION_PUBLISH) {
-        confirm("공개", "\"$title\"을(를) 공개할까요? ${DisplayText.PUBLISH_WARNING}", "공개", "돌아가기")
+        confirm(AdminText.PUBLISH, AdminText.publishConfirm(title, DisplayText.PUBLISH_WARNING), AdminText.PUBLISH, AdminText.BACK)
     } else {
         val label = DisplayText.endAction(status)
-        val warning = if (status == DisplayStatus.DRAFT) DisplayText.DISCARD_WARNING else DisplayText.END_WARNING
-        confirm(label, "\"$title\"을(를) ${label}할까요? $warning", label, "돌아가기", Tone.Danger)
+        val message =
+            if (status == DisplayStatus.DRAFT) {
+                AdminText.discardConfirm(title, DisplayText.DISCARD_WARNING)
+            } else {
+                AdminText.endConfirm(title, DisplayText.END_WARNING)
+            }
+        confirm(label, message, label, AdminText.BACK, Tone.Danger)
+    }
+
+fun displayActionDone(
+    before: DisplayStatus,
+    after: DisplayStatus,
+    title: String,
+): String =
+    when {
+        after == DisplayStatus.PUBLISHED -> DisplayText.published(title)
+        before == DisplayStatus.DRAFT -> DisplayText.discarded(title)
+        else -> DisplayText.ended(title)
     }

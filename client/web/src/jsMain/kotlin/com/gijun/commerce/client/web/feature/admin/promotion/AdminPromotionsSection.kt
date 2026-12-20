@@ -2,35 +2,31 @@ package com.gijun.commerce.client.web.feature.admin.promotion
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.contract.DisplayStatus
 import com.gijun.commerce.client.core.model.AdminDisplayQuery
 import com.gijun.commerce.client.core.model.AdminPromotion
-import com.gijun.commerce.client.core.model.AdminPromotionPage
 import com.gijun.commerce.client.core.nav.AdminDisplayParams
 import com.gijun.commerce.client.core.nav.AdminSection
-import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
 import com.gijun.commerce.client.web.feature.admin.display.DISPLAY_ACTION_PUBLISH
 import com.gijun.commerce.client.web.feature.admin.display.confirmDisplayAction
+import com.gijun.commerce.client.web.feature.admin.display.displayActionDone
 import com.gijun.commerce.client.web.feature.admin.display.displayStatusChips
 import com.gijun.commerce.client.web.feature.common.DisplayUnconnected
-import com.gijun.commerce.client.web.ui.Button
-import com.gijun.commerce.client.web.ui.ButtonVariant
+import com.gijun.commerce.client.web.ui.CursorPage
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
 import com.gijun.commerce.client.web.ui.ListLoadView
+import com.gijun.commerce.client.web.ui.MoreButton
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
+import com.gijun.commerce.client.web.ui.rememberCursorListState
 import com.gijun.commerce.client.web.ui.toast
-import org.jetbrains.compose.web.dom.Div
 
 @Composable
 fun AdminPromotionsSection() {
@@ -45,56 +41,48 @@ fun AdminPromotionsSection() {
 private fun DemoAdminPromotionsSection() {
     val params = AdminDisplayParams.parse(Router.search)
     val query = AdminDisplayQuery(params.status)
-    var version by remember { mutableStateOf(0) }
-    var page by remember(query) { mutableStateOf<Load<AdminPromotionPage>>(Load.Loading) }
-    var loadingMore by remember(query) { mutableStateOf(false) }
+    val list = rememberCursorListState<AdminPromotion>(query) { it.promotionId }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query, version) { page = Load.of { Backend.display.adminPromotions(query) } }
+    LaunchedEffect(query) { list.load { promotionPage(query) } }
+
+    fun shows(promotion: AdminPromotion): Boolean = params.status == null || params.status == promotion.status
 
     FilterChips("이벤트 상태로 좁히기", displayStatusChips(AdminSection.PROMOTIONS, params.status))
-    ListLoadView(query, page, DisplayText.LOADING_PROMOTIONS) { listed, loaded ->
-        val rows = remember(loaded) { promotionRows(loaded.items) }
-        val columns = remember { promotionColumns() }
-        AdminLayout(
-            panelTitle = "이벤트 만들기",
-            panel = { PromotionCreateForm { version++ } },
-        ) {
-            val filter = listed.status
+    AdminLayout(
+        panelTitle = "이벤트 만들기",
+        panelHint = DisplayText.NO_EDIT_HINT,
+        panel = { PromotionCreateForm { list.put(it, keep = shows(it), addNew = true) } },
+    ) {
+        ListLoadView(query, list.load, DisplayText.LOADING_PROMOTIONS) { listed, loaded ->
+            val rows = remember(loaded, list.busyKeys) { promotionRows(loaded.items, list.busyKeys) }
+            val columns = remember { promotionColumns() }
             DsGrid(
                 columns,
                 rows,
                 "id",
-                if (filter == null) "이벤트가 없습니다" else "${DisplayText.status(filter)} 상태의 이벤트가 없습니다",
+                AdminText.noPromotions(listed.status?.let { DisplayText.status(it) }),
                 label = "이벤트 목록",
+                sortable = loaded.nextCursor == null,
             ) { action, promotionId ->
                 val row = loaded.items.firstOrNull { it.promotionId == promotionId } ?: return@DsGrid
                 scope.attempt {
                     if (!confirmDisplayAction(action, row.title, row.status)) return@attempt
-                    val changed: AdminPromotion =
-                        if (action == DISPLAY_ACTION_PUBLISH) Backend.display.publishPromotion(promotionId) else Backend.display.endPromotion(promotionId)
-                    toast(
-                        if (changed.status == DisplayStatus.PUBLISHED) DisplayText.published(changed.title) else DisplayText.ended(changed.title),
-                        Tone.Success,
-                    )
-                    version++
-                }
-            }
-            val cursor = loaded.nextCursor
-            if (cursor != null) {
-                Div({ classes("more") }) {
-                    Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", enabled = !loadingMore) {
-                        loadingMore = true
-                        scope.attempt {
-                            try {
-                                val next = Backend.display.adminPromotions(query.copy(cursor = cursor))
-                                page = Load.Ready(AdminPromotionPage(loaded.items + next.items, next.nextCursor))
-                            } finally {
-                                loadingMore = false
-                            }
-                        }
+                    list.busy(promotionId) {
+                        val changed =
+                            if (action == DISPLAY_ACTION_PUBLISH) Backend.display.publishPromotion(promotionId) else Backend.display.endPromotion(promotionId)
+                        list.put(changed, keep = shows(changed))
+                        toast(displayActionDone(row.status, changed.status, changed.title), Tone.Success)
                     }
                 }
             }
+            if (loaded.nextCursor != null) {
+                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { promotionPage(query.copy(cursor = it)) } }
+            }
         }
     }
+}
+
+private suspend fun promotionPage(query: AdminDisplayQuery): CursorPage<AdminPromotion> {
+    val page = Backend.display.adminPromotions(query)
+    return CursorPage(page.items, page.nextCursor)
 }

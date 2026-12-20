@@ -165,7 +165,6 @@ fun ProductCreateForm(
             },
         ) { form = form.copy(imageUrl = it) }
         val previewUrl = form.imageUrlValue?.takeIf { ProductField.IMAGE_URL !in problems }
-        if (uploading) PanelHint(AdminText.IMAGE_UPLOADING)
         if (previewUrl != null) {
             Div({ classes("image-preview") }) {
                 Thumb(previewUrl, "image-preview-thumb")
@@ -186,7 +185,7 @@ fun ProductCreateForm(
                 classes("ds-input")
                 attr("inputmode", "url")
                 attr("autocomplete", "off")
-                attr("placeholder", "https://… 또는 /images/…")
+                attr("placeholder", AdminText.IMAGE_URL_PLACEHOLDER)
                 if (error(ProductField.IMAGE_URL) != null) attr("aria-invalid", "true")
                 if (describedBy != null) attr("aria-describedby", describedBy)
                 value(form.imageUrl)
@@ -195,6 +194,5 @@ fun ProductCreateForm(
         }
         FormError(failure)
         Button("공개 전 상태로 등록", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy && !uploading, submit = true)
-        PanelHint("등록한 상품은 표에서 \"공개\"를 눌러야 구매자에게 보입니다.")
     }
 }

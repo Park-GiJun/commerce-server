@@ -18,6 +18,7 @@ import com.gijun.commerce.client.web.ui.FormError
 import com.gijun.commerce.client.web.ui.FormField
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
+import com.gijun.commerce.client.web.ui.confirm
 import com.gijun.commerce.client.web.ui.focusById
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.InputType
@@ -31,6 +32,7 @@ const val TRACKING_ID = "shipment-tracking"
 @Composable
 fun ShipForm(
     shipment: Shipment,
+    onCancel: () -> Unit,
     onShipped: (Shipment) -> Unit,
 ) {
     var text by remember(shipment.shipmentId) { mutableStateOf("") }
@@ -52,12 +54,20 @@ fun ShipForm(
                 return@onSubmit
             }
             if (busy) return@onSubmit
-            busy = true
             failure = null
             scope.attempt(onFailure = {
                 failure = it
                 busy = false
             }) {
+                val agreed =
+                    confirm(
+                        title = AdminText.SHIP,
+                        message = AdminText.shipConfirm(shipment.shippingAddress.recipientName, trackingNo),
+                        confirmText = AdminText.SHIP,
+                        cancelText = AdminText.BACK,
+                    )
+                if (!agreed || busy) return@attempt
+                busy = true
                 val shipped = Backend.api.shipShipment(shipment.shipmentId, trackingNo)
                 busy = false
                 toast(AdminText.shipped(shipped.trackingNo ?: trackingNo), Tone.Success)
@@ -85,6 +95,7 @@ fun ShipForm(
             }
         }
         FormError(failure)
-        Button("출고", ButtonVariant.Primary, icon = "truck", block = true, enabled = !busy, submit = true)
+        Button(AdminText.SHIP, ButtonVariant.Primary, icon = "truck", block = true, enabled = !busy, submit = true)
+        Button(AdminText.STOP, ButtonVariant.Secondary, block = true) { onCancel() }
     }
 }

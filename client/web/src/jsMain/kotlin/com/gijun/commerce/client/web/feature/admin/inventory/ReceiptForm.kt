@@ -33,6 +33,7 @@ private const val QUANTITY_DIGITS = 9
 @Composable
 fun ReceiptForm(
     row: StockRow,
+    onCancel: () -> Unit,
     onReceived: (Stock) -> Unit,
 ) {
     val productId = row.product.productId
@@ -92,6 +93,7 @@ fun ReceiptForm(
             }
         }
         FormError(failure)
-        Button("입고", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
+        Button(AdminText.RECEIVE, ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
+        Button(AdminText.STOP, ButtonVariant.Secondary, block = true) { onCancel() }
     }
 }

@@ -10,74 +10,76 @@ import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Shipment
-import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.nav.AdminShipmentParams
 import com.gijun.commerce.client.core.rule.ShipmentRules
-import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ShipmentText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
-import com.gijun.commerce.client.web.feature.admin.PanelHint
-import com.gijun.commerce.client.web.ui.Button
-import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.ChipLink
+import com.gijun.commerce.client.web.ui.CursorPage
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
 import com.gijun.commerce.client.web.ui.ListLoadView
+import com.gijun.commerce.client.web.ui.MoreButton
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.confirm
+import com.gijun.commerce.client.web.ui.focusGridActionSoon
 import com.gijun.commerce.client.web.ui.focusSoon
+import com.gijun.commerce.client.web.ui.rememberCursorListState
+import com.gijun.commerce.client.web.ui.rememberNarrow
 import com.gijun.commerce.client.web.ui.toast
-import org.jetbrains.compose.web.dom.Div
 
 @Composable
 fun AdminShipmentsSection() {
     val params = AdminShipmentParams.parse(Router.search)
     val query = AdminShipmentQuery(params.status)
-    var page by remember(query) { mutableStateOf<Load<ShipmentPage>>(Load.Loading) }
+    val list = rememberCursorListState<Shipment>(query) { it.shipmentId }
     var selectedId by remember(query) { mutableStateOf<String?>(null) }
-    var loadingMore by remember(query) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query) { page = Load.of { Backend.api.adminShipments(query) } }
+    val narrow = rememberNarrow()
+    LaunchedEffect(query) { list.load { shipmentPage(query) } }
+    val selected = list.items.firstOrNull { it.shipmentId == selectedId && ShipmentRules.canShip(it.status) }
 
-    fun merge(changed: Shipment) {
-        val shown = (page as? Load.Ready)?.value ?: return
-        val keeps = params.status == null || params.status == changed.status
-        page = Load.Ready(shown.copy(items = shown.items.mapNotNull { if (it.shipmentId != changed.shipmentId) it else changed.takeIf { keeps } }))
-    }
+    fun shows(shipment: Shipment): Boolean = params.status == null || params.status == shipment.status
 
     FilterChips(
         "배송 상태로 좁히기",
         listOf(ChipLink(AdminText.ALL, AdminShipmentParams().toUrl(), params.status == null)) +
             ShipmentStatus.entries.map { ChipLink(ShipmentText.status(it), AdminShipmentParams(it).toUrl(), params.status == it) },
     )
-    ListLoadView(query, page, "배송을 불러오는 중") { listed, loaded ->
-        val rows = remember(loaded) { shipmentRows(loaded.items) }
-        val columns = remember { shipmentColumns() }
-        val selected = loaded.items.firstOrNull { it.shipmentId == selectedId && ShipmentRules.canShip(it.status) }
-        AdminLayout(
-            panelTitle = "출고",
-            panel = {
-                if (selected == null) {
-                    PanelHint(AdminText.PICK_SHIPMENT)
-                } else {
-                    ShipForm(selected) {
+    AdminLayout(
+        panelTitle = AdminText.SHIP,
+        panelHint = AdminText.PICK_SHIPMENT.takeIf { selected == null },
+        panel = {
+            if (selected != null) {
+                ShipForm(
+                    selected,
+                    onCancel = {
                         selectedId = null
-                        merge(it)
-                    }
+                        scope.focusGridActionSoon(ACTION_SHIP, selected.shipmentId)
+                    },
+                ) {
+                    selectedId = null
+                    list.put(it, keep = shows(it))
                 }
-            },
-        ) {
-            val filter = listed.status
+            }
+        },
+    ) {
+        ListLoadView(query, list.load, "배송을 불러오는 중") { listed, loaded ->
+            val rows = remember(loaded, list.busyKeys) { shipmentRows(loaded.items, list.busyKeys) }
+            val columns = remember { shipmentColumns() }
             DsGrid(
                 columns,
                 rows,
                 "shipmentId",
-                if (filter == null) "배송이 없습니다. 주문이 결제되면 배송 준비가 생깁니다" else "${ShipmentText.status(filter)} 상태의 배송이 없습니다",
+                AdminText.noShipments(listed.status?.let { ShipmentText.status(it) }),
                 label = "배송 목록",
+                currentKey = selected?.shipmentId,
+                sortable = loaded.nextCursor == null,
+                hiddenKeys = if (narrow) SHIPMENT_NARROW_HIDDEN else emptySet(),
             ) { action, shipmentId ->
                 val shipment = loaded.items.firstOrNull { it.shipmentId == shipmentId } ?: return@DsGrid
                 when (action) {
@@ -89,36 +91,28 @@ fun AdminShipmentsSection() {
                         scope.attempt {
                             val agreed =
                                 confirm(
-                                    title = "배송 완료",
-                                    message = "${shipment.shippingAddress.recipientName} 님의 배송을 배송 완료로 바꿀까요? ${AdminText.DELIVER_WARNING}",
-                                    confirmText = "배송 완료",
-                                    cancelText = "돌아가기",
+                                    title = AdminText.DELIVER,
+                                    message = AdminText.deliverConfirm(shipment.shippingAddress.recipientName),
+                                    confirmText = AdminText.DELIVER,
+                                    cancelText = AdminText.BACK,
                                 )
-                            if (agreed) {
-                                merge(Backend.api.deliverShipment(shipmentId))
+                            if (!agreed) return@attempt
+                            list.busy(shipmentId) {
+                                val delivered = Backend.api.deliverShipment(shipmentId)
+                                list.put(delivered, keep = shows(delivered))
                                 toast(AdminText.DELIVERED, Tone.Success)
                             }
                         }
                 }
             }
-            val cursor = loaded.nextCursor
-            if (cursor != null) {
-                Div({ classes("more") }) {
-                    Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", enabled = !loadingMore) {
-                        loadingMore = true
-                        scope.attempt {
-                            try {
-                                val next = Backend.api.adminShipments(query.copy(cursor = cursor))
-                                val shown = (page as? Load.Ready)?.value ?: loaded
-                                val known = shown.items.map { it.shipmentId }.toSet()
-                                page = Load.Ready(ShipmentPage(shown.items + next.items.filter { it.shipmentId !in known }, next.nextCursor))
-                            } finally {
-                                loadingMore = false
-                            }
-                        }
-                    }
-                }
+            if (loaded.nextCursor != null) {
+                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { shipmentPage(query.copy(cursor = it)) } }
             }
         }
     }
+}
+
+private suspend fun shipmentPage(query: AdminShipmentQuery): CursorPage<Shipment> {
+    val page = Backend.api.adminShipments(query)
+    return CursorPage(page.items, page.nextCursor)
 }

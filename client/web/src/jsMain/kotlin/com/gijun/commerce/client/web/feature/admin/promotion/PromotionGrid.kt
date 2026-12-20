@@ -10,10 +10,14 @@ import com.gijun.commerce.client.web.ui.dsObject
 
 private const val WIDTH_PLACEMENT = 84
 
-fun promotionRows(promotions: List<AdminPromotion>): List<Any> =
+fun promotionRows(
+    promotions: List<AdminPromotion>,
+    busyIds: Set<String> = emptySet(),
+): List<Any> =
     promotions.map { row ->
         dsObject(
             "id" to row.promotionId,
+            "busy" to (row.promotionId in busyIds),
             "placement" to DisplayText.placement(row.placement),
             "title" to row.title,
             "linkUrl" to (row.linkUrl ?: AdminText.NO_VALUE),

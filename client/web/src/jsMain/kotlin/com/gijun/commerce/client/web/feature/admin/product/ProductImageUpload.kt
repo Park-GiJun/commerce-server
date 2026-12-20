@@ -15,6 +15,8 @@ import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.toast
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.dom.Input
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLInputElement
 import org.w3c.files.get
 
@@ -41,21 +43,28 @@ fun ProductImageUpload(
                 val picked = input.files?.get(0) ?: return@onChange
                 onProgress(true, null)
                 scope.attempt(onFailure = { onProgress(false, it) }) {
-                    val tooLarge = !CommerceRules.isImageFileSize(picked.size.toInt().coerceAtLeast(1))
-                    val image = if (tooLarge) null else ImageFiles.read(picked)
-                    val problem = if (image == null) ImageFileProblem.TOO_LARGE else ImageFileRules.problem(image.bytes)
                     var failure: String? = null
-                    if (image == null || problem != null) {
-                        failure = AdminText.problem(problem ?: ImageFileProblem.TOO_LARGE)
-                    } else {
-                        val uploaded = Backend.api.uploadProductImage(image)
-                        onUploaded(uploaded.imageUrl)
-                        toast(AdminText.IMAGE_UPLOADED, Tone.Success)
+                    try {
+                        val tooLarge = !CommerceRules.isImageFileSize(picked.size.toInt().coerceAtLeast(1))
+                        val image = if (tooLarge) null else ImageFiles.read(picked)
+                        val problem = if (image == null) ImageFileProblem.TOO_LARGE else ImageFileRules.problem(image.bytes)
+                        if (image == null || problem != null) {
+                            failure = AdminText.problem(problem ?: ImageFileProblem.TOO_LARGE)
+                        } else {
+                            val uploaded = Backend.api.uploadProductImage(image)
+                            onUploaded(uploaded.imageUrl)
+                            toast(AdminText.IMAGE_UPLOADED, Tone.Success)
+                        }
+                    } finally {
+                        input.value = ""
                     }
-                    input.value = ""
                     onProgress(false, failure)
                 }
             }
         }
+        Span({
+            classes("ds-field-hint", "upload-status")
+            attr("role", "status")
+        }) { Text(if (uploading) AdminText.IMAGE_UPLOADING else "") }
     }
 }

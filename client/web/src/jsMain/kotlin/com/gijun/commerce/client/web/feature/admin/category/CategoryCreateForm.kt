@@ -12,7 +12,6 @@ import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.rule.CategoryRules
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
-import com.gijun.commerce.client.web.feature.admin.PanelHint
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
@@ -107,6 +106,5 @@ fun CategoryCreateForm(
         }
         FormError(failure)
         Button("${AdminText.childDepth(parent?.depth)} 만들기", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
-        PanelHint(AdminText.CATEGORY_PICK_HINT)
     }
 }

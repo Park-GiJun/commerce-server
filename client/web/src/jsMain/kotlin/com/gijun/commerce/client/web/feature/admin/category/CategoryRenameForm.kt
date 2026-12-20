@@ -78,6 +78,6 @@ fun CategoryRenameForm(
         }
         FormError(failure)
         Button("이름 바꾸기", ButtonVariant.Primary, icon = "pencil", block = true, enabled = !busy, submit = true)
-        Button("그만두기", ButtonVariant.Secondary, block = true) { onDone() }
+        Button(AdminText.STOP, ButtonVariant.Secondary, block = true) { onDone() }
     }
 }

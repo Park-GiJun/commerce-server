@@ -93,6 +93,20 @@ class AdminTest :
             AdminText.actionOn("과일", AdminText.CATEGORY_RENAME) shouldBe "\"과일\" 이름 변경"
         }
 
+        test("빈 표의 문구는 좁힌 상태가 있으면 그 상태를 적는다") {
+            AdminText.noProducts(null) shouldBe "상품이 없습니다"
+            AdminText.noProducts("공개 전") shouldBe "공개 전 상태의 상품이 없습니다"
+            AdminText.noShipments("배송 중") shouldBe "배송 중 상태의 배송이 없습니다"
+            AdminText.noPromotions("초안") shouldBe "초안 상태의 이벤트가 없습니다"
+            AdminText.noExhibitions(null) shouldBe "기획전이 없습니다"
+        }
+
+        test("출고와 배송 완료의 확인 문구는 받는 사람과 송장 번호를 되읽는다") {
+            AdminText.shipConfirm("김탁트", "TK-1") shouldBe "김탁트 님의 배송을 송장 번호 TK-1로 출고할까요? ${AdminText.SHIP_WARNING}"
+            AdminText.deliverConfirm("김탁트") shouldBe "김탁트 님의 배송을 배송 완료로 바꿀까요? ${AdminText.DELIVER_WARNING}"
+            AdminText.actionOn(AdminText.shipmentOf("김탁트"), AdminText.SHIP) shouldBe "\"김탁트 님의 배송\" 출고"
+        }
+
         test("상품 폼은 소분류 · 이름 · 0보다 큰 가격 · 올바른 이미지 주소가 있어야 한다") {
             val good = ProductForm("C0003", " 홍옥 사과 ", "", "12000", "")
             ProductRules.problems(good).isEmpty() shouldBe true

@@ -40,6 +40,7 @@ fun AdminCategoriesSection() {
         val target = renaming?.let { old -> flat.firstOrNull { it.categoryId == old.categoryId } }
         AdminLayout(
             panelTitle = if (target != null) "분류 이름 변경" else "분류 만들기",
+            panelHint = AdminText.CATEGORY_PICK_HINT.takeIf { target == null },
             panel = {
                 if (target != null) {
                     CategoryRenameForm(target, onDone = {
@@ -69,10 +70,10 @@ fun AdminCategoriesSection() {
                             scope.attempt {
                                 val agreed =
                                     confirm(
-                                        title = "분류 비활성화",
-                                        message = "\"${category.name}\"을(를) 비활성화할까요? ${AdminText.CATEGORY_DEACTIVATE_WARNING}",
-                                        confirmText = "비활성화",
-                                        cancelText = "돌아가기",
+                                        title = AdminText.CATEGORY_DEACTIVATE_TITLE,
+                                        message = AdminText.categoryDeactivateConfirm(category.name),
+                                        confirmText = AdminText.CATEGORY_DEACTIVATE,
+                                        cancelText = AdminText.BACK,
                                         tone = Tone.Danger,
                                     )
                                 if (agreed) {

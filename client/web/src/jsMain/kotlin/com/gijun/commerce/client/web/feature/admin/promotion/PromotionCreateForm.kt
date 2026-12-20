@@ -8,11 +8,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.DisplayRules
 import com.gijun.commerce.client.contract.PromotionPlacement
+import com.gijun.commerce.client.core.model.AdminPromotion
 import com.gijun.commerce.client.core.rule.DisplayField
 import com.gijun.commerce.client.core.rule.PromotionForm
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
-import com.gijun.commerce.client.web.feature.admin.PanelHint
 import com.gijun.commerce.client.web.feature.admin.display.DisplayOrderField
 import com.gijun.commerce.client.web.feature.admin.display.DisplayTextField
 import com.gijun.commerce.client.web.feature.admin.display.DisplayTimeField
@@ -39,7 +39,7 @@ private const val PLACEMENT_ID = "promotion-placement"
 private val DisplayField.promotionInputId: String get() = FIELD_PREFIX + name.lowercase()
 
 @Composable
-fun PromotionCreateForm(onCreated: () -> Unit) {
+fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
     var form by remember { mutableStateOf(PromotionForm()) }
     var startText by remember { mutableStateOf("") }
     var endText by remember { mutableStateOf("") }
@@ -76,7 +76,7 @@ fun PromotionCreateForm(onCreated: () -> Unit) {
                 submitted = false
                 busy = false
                 toast(DisplayText.created(created.title), Tone.Success)
-                onCreated()
+                onCreated(created)
             }
         }
     }) {
@@ -126,6 +126,5 @@ fun PromotionCreateForm(onCreated: () -> Unit) {
         }
         FormError(failure)
         Button("초안으로 만들기", ButtonVariant.Primary, icon = "plus", block = true, enabled = !busy, submit = true)
-        PanelHint(DisplayText.NO_EDIT_HINT)
     }
 }

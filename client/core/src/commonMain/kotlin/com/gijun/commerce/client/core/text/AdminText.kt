@@ -20,6 +20,68 @@ object AdminText {
     const val PICK_PRODUCT = "표에서 입고할 상품의 \"입고\"를 눌러 주세요."
     const val PICK_SHIPMENT = "표에서 배송 준비 중인 배송의 \"출고\"를 눌러 주세요."
     const val NO_LEAF = "활성 소분류가 없습니다. 분류 화면에서 소분류를 먼저 만들어 주세요."
+    const val SHIP_WARNING = "출고하면 송장 번호를 고칠 수 없고 되돌릴 수 없습니다."
+    const val PRODUCT_REGISTER_HINT = "등록한 상품은 표에서 \"공개\"를 눌러야 구매자에게 보입니다."
+    const val IMAGE_URL_PLACEHOLDER = "https://… 또는 /images/…"
+
+    const val MORE = "더 보기"
+    const val BACK = "돌아가기"
+    const val STOP = "그만두기"
+    const val RETRY = "다시 시도"
+    const val CLOSE = "닫기"
+    const val PUBLISH = "공개"
+    const val RECEIVE = "입고"
+    const val SHIP = "출고"
+    const val DELIVER = "배송 완료"
+    const val SHOW_PRODUCTS = "상품 보기"
+    const val PRODUCT_PUBLISH_TITLE = "상품 공개"
+    const val CATEGORY_DEACTIVATE_TITLE = "분류 비활성화"
+
+    const val CATEGORIES_SUB = "대 · 중 · 소분류를 만들고, 이름을 바꾸고, 비활성화합니다."
+    const val PRODUCTS_SUB = "소분류에 상품을 등록하고 공개합니다."
+    const val INVENTORY_SUB = "공개한 상품의 재고를 보고 입고합니다."
+    const val SHIPMENTS_SUB = "결제된 주문의 배송을 출고하고 배송 완료로 바꿉니다."
+
+    const val LOADING_CATEGORIES = "분류를 불러오는 중"
+    const val LOADING_PRODUCTS = "상품을 불러오는 중"
+    const val CATEGORIES_FAILED = "분류를 불러오지 못해 상품을 등록할 수 없습니다"
+    const val PRODUCTS_FAILED = "상품을 불러오지 못해 기획전을 만들 수 없습니다"
+    const val NO_STOCKS = "공개한 상품이 없습니다. 재고는 상품을 공개하면 0으로 생깁니다"
+
+    fun noProducts(status: String?): String = if (status == null) "상품이 없습니다" else "$status 상태의 상품이 없습니다"
+
+    fun noShipments(status: String?): String =
+        if (status == null) "배송이 없습니다. 주문이 결제되면 배송 준비가 생깁니다" else "$status 상태의 배송이 없습니다"
+
+    fun noPromotions(status: String?): String = if (status == null) "이벤트가 없습니다" else "$status 상태의 이벤트가 없습니다"
+
+    fun noExhibitions(status: String?): String = if (status == null) "기획전이 없습니다" else "$status 상태의 기획전이 없습니다"
+
+    fun shipmentOf(recipientName: String): String = "$recipientName 님의 배송"
+
+    fun publishConfirm(
+        name: String,
+        warning: String,
+    ): String = "\"$name\"을(를) 공개할까요? $warning"
+
+    fun endConfirm(
+        name: String,
+        warning: String,
+    ): String = "\"$name\"을(를) 종료할까요? $warning"
+
+    fun discardConfirm(
+        name: String,
+        warning: String,
+    ): String = "\"$name\"을(를) 버릴까요? $warning"
+
+    fun categoryDeactivateConfirm(name: String): String = "\"$name\"을(를) 비활성화할까요? $CATEGORY_DEACTIVATE_WARNING"
+
+    fun shipConfirm(
+        recipientName: String,
+        trackingNo: String,
+    ): String = "${shipmentOf(recipientName)}을 송장 번호 ${trackingNo}로 출고할까요? $SHIP_WARNING"
+
+    fun deliverConfirm(recipientName: String): String = "${shipmentOf(recipientName)}을 배송 완료로 바꿀까요? $DELIVER_WARNING"
 
     const val CATEGORY_LIST = "분류 목록"
     const val CATEGORY_EMPTY_TITLE = "분류가 없습니다"

@@ -38,11 +38,17 @@ fun displayPeriod(
 fun displayActionsHtml(
     id: String,
     status: DisplayStatus,
-): String =
-    listOfNotNull(
-        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, "공개").takeIf { DisplayVisibility.canPublish(status) },
-        actionButtonHtml(DISPLAY_ACTION_END, id, DisplayText.endAction(status), danger = true).takeIf { DisplayVisibility.canEnd(status) },
+    title: String,
+    busy: Boolean,
+): String {
+    val end = DisplayText.endAction(status)
+    return listOfNotNull(
+        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, AdminText.PUBLISH, disabled = busy, ariaLabel = AdminText.actionOn(title, AdminText.PUBLISH))
+            .takeIf { DisplayVisibility.canPublish(status) },
+        actionButtonHtml(DISPLAY_ACTION_END, id, end, danger = true, disabled = busy, ariaLabel = AdminText.actionOn(title, end))
+            .takeIf { DisplayVisibility.canEnd(status) },
     ).joinToString("")
+}
 
 fun displayStatusChips(
     section: AdminSection,
@@ -63,6 +69,11 @@ fun displayStatusColumns(): List<GridColumn> =
             if (value.toString() == true.toString()) badgeHtml(DisplayText.VISIBLE, "ds-badge-brand") else DisplayText.HIDDEN
         }),
         GridColumn("action", "할 일", width = DISPLAY_WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
-            displayActionsHtml(row.id.toString(), DisplayStatus.of(row.status.toString()) ?: DisplayStatus.ENDED)
+            displayActionsHtml(
+                row.id.toString(),
+                DisplayStatus.of(row.status.toString()) ?: DisplayStatus.ENDED,
+                row.title.toString(),
+                row.busy == true,
+            )
         }),
     )

@@ -8,32 +8,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
-import com.gijun.commerce.client.contract.DisplayStatus
 import com.gijun.commerce.client.core.model.AdminDisplayQuery
 import com.gijun.commerce.client.core.model.AdminExhibition
-import com.gijun.commerce.client.core.model.AdminExhibitionPage
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.nav.AdminDisplayParams
 import com.gijun.commerce.client.core.nav.AdminSection
 import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
+import com.gijun.commerce.client.web.feature.admin.PanelLoad
 import com.gijun.commerce.client.web.feature.admin.display.DISPLAY_ACTION_PUBLISH
 import com.gijun.commerce.client.web.feature.admin.display.confirmDisplayAction
+import com.gijun.commerce.client.web.feature.admin.display.displayActionDone
 import com.gijun.commerce.client.web.feature.admin.display.displayStatusChips
 import com.gijun.commerce.client.web.feature.common.DisplayUnconnected
-import com.gijun.commerce.client.web.ui.Button
-import com.gijun.commerce.client.web.ui.ButtonVariant
+import com.gijun.commerce.client.web.ui.CursorPage
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.FilterChips
 import com.gijun.commerce.client.web.ui.ListLoadView
+import com.gijun.commerce.client.web.ui.MoreButton
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
+import com.gijun.commerce.client.web.ui.focusGridActionSoon
+import com.gijun.commerce.client.web.ui.rememberCursorListState
 import com.gijun.commerce.client.web.ui.toast
-import org.jetbrains.compose.web.dom.Div
 
 @Composable
 fun AdminExhibitionsSection() {
@@ -48,32 +50,40 @@ fun AdminExhibitionsSection() {
 private fun DemoAdminExhibitionsSection() {
     val params = AdminDisplayParams.parse(Router.search)
     val query = AdminDisplayQuery(params.status)
-    var version by remember { mutableStateOf(0) }
-    var page by remember(query) { mutableStateOf<Load<AdminExhibitionPage>>(Load.Loading) }
-    var products by remember { mutableStateOf<List<Product>>(emptyList()) }
+    val list = rememberCursorListState<AdminExhibition>(query) { it.exhibitionId }
+    var products by remember { mutableStateOf<Load<List<Product>>>(Load.Loading) }
+    var productsAttempt by remember { mutableStateOf(0) }
     var shown by remember(query) { mutableStateOf<AdminExhibition?>(null) }
-    var loadingMore by remember(query) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query, version) {
-        if (products.isEmpty()) products = (Load.of { publishedProducts() } as? Load.Ready)?.value.orEmpty()
-        page = Load.of { Backend.display.adminExhibitions(query) }
+    LaunchedEffect(productsAttempt) {
+        products = Load.Loading
+        products = Load.of { publishedProducts() }
     }
+    LaunchedEffect(query) { list.load { exhibitionPage(query) } }
+
+    fun shows(exhibition: AdminExhibition): Boolean = params.status == null || params.status == exhibition.status
 
     FilterChips("기획전 상태로 좁히기", displayStatusChips(AdminSection.EXHIBITIONS, params.status))
-    ListLoadView(query, page, DisplayText.LOADING_EXHIBITIONS) { listed, loaded ->
-        val rows = remember(loaded) { exhibitionRows(loaded.items) }
-        val columns = remember { exhibitionColumns() }
-        AdminLayout(
-            panelTitle = "기획전 만들기",
-            panel = { ExhibitionCreateForm(products) { version++ } },
-        ) {
-            val filter = listed.status
+    AdminLayout(
+        panelTitle = "기획전 만들기",
+        panelHint = DisplayText.NO_EDIT_HINT,
+        panel = {
+            PanelLoad(products, AdminText.LOADING_PRODUCTS, AdminText.PRODUCTS_FAILED, { productsAttempt++ }) { loadedProducts ->
+                ExhibitionCreateForm(loadedProducts) { list.put(it, keep = shows(it), addNew = true) }
+            }
+        },
+    ) {
+        ListLoadView(query, list.load, DisplayText.LOADING_EXHIBITIONS) { listed, loaded ->
+            val rows = remember(loaded, list.busyKeys) { exhibitionRows(loaded.items, list.busyKeys) }
+            val columns = remember { exhibitionColumns() }
             DsGrid(
                 columns,
                 rows,
                 "id",
-                if (filter == null) "기획전이 없습니다" else "${DisplayText.status(filter)} 상태의 기획전이 없습니다",
+                AdminText.noExhibitions(listed.status?.let { DisplayText.status(it) }),
                 label = "기획전 목록",
+                currentKey = shown?.exhibitionId,
+                sortable = loaded.nextCursor == null,
             ) { action, exhibitionId ->
                 val row = loaded.items.firstOrNull { it.exhibitionId == exhibitionId } ?: return@DsGrid
                 scope.attempt {
@@ -82,35 +92,31 @@ private fun DemoAdminExhibitionsSection() {
                         return@attempt
                     }
                     if (!confirmDisplayAction(action, row.title, row.status)) return@attempt
-                    val changed =
-                        if (action == DISPLAY_ACTION_PUBLISH) Backend.display.publishExhibition(exhibitionId) else Backend.display.endExhibition(exhibitionId)
-                    toast(
-                        if (changed.status == DisplayStatus.PUBLISHED) DisplayText.published(changed.title) else DisplayText.ended(changed.title),
-                        Tone.Success,
-                    )
-                    if (shown?.exhibitionId == exhibitionId) shown = changed
-                    version++
-                }
-            }
-            val cursor = loaded.nextCursor
-            if (cursor != null) {
-                Div({ classes("more") }) {
-                    Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", enabled = !loadingMore) {
-                        loadingMore = true
-                        scope.attempt {
-                            try {
-                                val next = Backend.display.adminExhibitions(query.copy(cursor = cursor))
-                                page = Load.Ready(AdminExhibitionPage(loaded.items + next.items, next.nextCursor))
-                            } finally {
-                                loadingMore = false
-                            }
-                        }
+                    list.busy(exhibitionId) {
+                        val changed =
+                            if (action == DISPLAY_ACTION_PUBLISH) Backend.display.publishExhibition(exhibitionId) else Backend.display.endExhibition(exhibitionId)
+                        list.put(changed, keep = shows(changed))
+                        if (shown?.exhibitionId == exhibitionId) shown = changed
+                        toast(displayActionDone(row.status, changed.status, changed.title), Tone.Success)
                     }
                 }
             }
-            shown?.let { ExhibitionProducts(it) }
+            if (loaded.nextCursor != null) {
+                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { exhibitionPage(query.copy(cursor = it)) } }
+            }
+        }
+        shown?.let { exhibition ->
+            ExhibitionProducts(exhibition) {
+                shown = null
+                scope.focusGridActionSoon(ACTION_SHOW, exhibition.exhibitionId)
+            }
         }
     }
+}
+
+private suspend fun exhibitionPage(query: AdminDisplayQuery): CursorPage<AdminExhibition> {
+    val page = Backend.display.adminExhibitions(query)
+    return CursorPage(page.items, page.nextCursor)
 }
 
 private suspend fun publishedProducts(): List<Product> {

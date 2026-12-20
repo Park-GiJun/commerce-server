@@ -32,10 +32,12 @@ private val ProductStatus.badge: String
 fun productRows(
     products: List<Product>,
     tree: List<Category>,
+    busyIds: Set<String> = emptySet(),
 ): List<Any> =
     products.map { product ->
         dsObject(
             "productId" to product.productId,
+            "busy" to (product.productId in busyIds),
             "imageUrl" to product.imageUrl.orEmpty(),
             "name" to product.name,
             "category" to CategoryTree.pathName(tree, product.categoryId).ifEmpty { product.categoryId },
@@ -60,6 +62,16 @@ fun productColumns(): List<GridColumn> =
         }),
         GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
             val status = ProductStatus.of(row.status.toString()) ?: ProductStatus.PUBLISHED
-            if (ProductRules.canPublish(status)) actionButtonHtml(ACTION_PUBLISH, row.productId.toString(), "공개") else ""
+            if (!ProductRules.canPublish(status)) {
+                ""
+            } else {
+                actionButtonHtml(
+                    ACTION_PUBLISH,
+                    row.productId.toString(),
+                    AdminText.PUBLISH,
+                    disabled = row.busy == true,
+                    ariaLabel = AdminText.actionOn(row.name.toString(), AdminText.PUBLISH),
+                )
+            }
         }),
     )

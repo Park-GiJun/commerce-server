@@ -50,7 +50,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/admin` · `/admin/categories` | 관리자 · 분류 | 관리자 | 분류의 나무 목록(대분류마다 묶음 하나, 그 안에 중 · 소분류). 대 · 중 · 소분류 만들기, 이름 변경, 비활성화. 비활성 분류도 보인다 |
 | `/admin/products` | 관리자 · 상품 | 관리자 | 공개 전을 포함한 상품 표(`?status=`, 20건씩 "더 보기"). 등록(대표 이미지 파일 올리기 또는 주소), 공개 |
 | `/admin/inventory` | 관리자 · 재고 | 관리자 | 공개한 상품의 가용 · 예약 재고 표. 입고 |
-| `/admin/shipments` | 관리자 · 배송 | 관리자 | 모든 회원의 배송 표(`?status=`). 출고(송장 번호), 배송 완료 |
+| `/admin/shipments` | 관리자 · 배송 | 관리자 | 모든 회원의 배송 표(`?status=`). 출고(송장 번호, 확인 창을 거친다), 배송 완료. 768px 이하에서는 배송 생성 · 연락처 열을 뺀다 |
 | `/admin/promotions` | 관리자 · 이벤트 | 관리자 | 알림 띠 · 배너의 표(`?status=`). 초안으로 만들기, 공개, 종료(초안은 버리기). 고치는 기능은 없다 |
 | `/admin/exhibitions` | 관리자 · 기획전 | 관리자 | 기획전의 표(`?status=`)와 상품 보기. 상품을 골라 순서를 정해 초안으로 만들기, 공개, 종료 |
 | `/login` | 로그인 (더미) | - | 이메일 형식만 본다. `admin@example.com`이면 관리자다 |
@@ -104,7 +104,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | `Main.kt` | 진입점. 테마 · 라우터를 시작하고, 라우트를 화면에 잇는다 (로그인 · 관리자 확인, 없는 화면) | 전부 |
 | `platform/` | 브라우저 어댑터: `BrowserStorage` · `BrowserClock` · `FetchTransport` · `ImageFiles`, 시각 포맷, `StateFlow` → Compose 상태 | 없음 |
 | `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `ScrollRestore` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
-| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView` · `rememberLoad` · `rememberRetry`) · `SubmitState` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
+| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView` · `rememberLoad` · `rememberRetry`) · `SubmitState` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid`(고른 행 `currentKey` · 정렬 끄기 `sortable` · 열 숨기기 `hiddenKeys`) · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지 · 표 안 버튼에 초점 주기 `focusGridActionSoon`) · `CursorListState`(커서로 잇는 목록의 상태: 불러오기 · 더 보기 · 바뀐 행 반영 · 처리 중인 행. 키 함수만 받는다) · `MoreButton` · `Narrow`(`rememberNarrow`, 768px 이하) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
 | `shell/` | 셸: `Shell`(건너뛰기 링크 · 머리말 · 본문 · 꼬리말의 뼈대와 열림 상태) · `TopBar`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
 | `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `ShippingFeeMark` · `ProductCard` · `QuantityStepper` · `Breadcrumb`(`Crumb` · `categoryCrumbs`) · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
@@ -118,7 +118,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderCard` · `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` · `OrderStatusBadge` |
 | `feature/auth` | `LoginPage` | - |
 | `feature/support` | `SupportPage` · `NoticesPage` · `NoticePage` · `FaqPage` | `SupportCrumbs` · `SupportShortcuts` · `SupportContact` · `NoticeList` · `NoticeCategoryBadge` · `FaqList` · `FaqSearch` |
-| `feature/admin` | `AdminPage` | `AdminLayout` · `PanelHint`. 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `category`만 표 대신 나무 목록(`CategoryTreeList` · `CategoryRow`, 행의 동작을 묶은 `CategoryActions`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
+| `feature/admin` | `AdminPage` | `AdminLayout`(오른쪽 패널의 제목 · 안내 · 폼) · `PanelHint` · `PanelLoad`(패널이 기대는 보조 데이터의 불러오기 · 실패 · 다시 시도). 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `category`만 표 대신 나무 목록(`CategoryTreeList` · `CategoryRow`, 행의 동작을 묶은 `CategoryActions`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
 
 정적 자원은 `web/src/jsMain/resources`에 있다.
 
@@ -134,6 +134,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 - 구매자 화면의 구성은 지마켓을 참고했다: 상단 바의 검색창, 그 아래 분류 줄과 "전체 분류" 패널, 옆 메뉴로 좁히는 카드 목록, 상세의 구매 상자, 장바구니의 금액 요약, 장바구니 → 주문서 → 주문 상세(결제) → 주문 내역으로 이어지는 순서. 로고 · 브랜드 색 · 이미지 · 문구는 가져오지 않고 색 · 글꼴 · 부품은 디자인 시스템 것을 쓴다 (ADR-0011).
 - 관리자 화면은 왼쪽이 목록, 오른쪽이 폼 패널이다. 목록의 버튼으로 행을 고르고, 되돌릴 수 없는 일은 확인 창을 거친다 ([M4-05](../docs/plan/M4/05-admin.md)). 목록은 표(`<ds-grid>`)이고, 위계가 있는 분류만 나무 목록이다 (ADR-0011).
   - **표**는 옆의 카드와 같은 표면이다. `styles.css`가 `<ds-grid>`의 컴포넌트 토큰을 다른 토큰으로 가리킨다: 반경 · 테두리 · 바탕은 카드 것(`--ds-card-*`), 행 · 머리줄 높이는 `--ds-density-control-lg`(compact에서 36px), 글자는 `--ds-font-size-label`, 머리줄은 띠 없이 `--ds-color-text-secondary`의 작은 글자, 칸 좌우 여백은 `--ds-space-12`. 세로선과 머리줄 글자 크기는 토큰이 없어 `.ds-grid-hcell` · `.ds-grid-cell` · `.ds-grid-check`를 덮어쓴다. 무엇을 덮었는지는 [디자인 시스템 피드백 기록](../docs/design-system-feedback.md)의 G-1에 있다.
+  - **목록과 패널은 따로 산다.** `AdminLayout`이 바깥이고 목록의 불러오기(`ListLoadView`)는 왼쪽 자리 안에만 있다. 필터를 바꾸거나 목록이 실패해도 폼과 입력이 남는다. 목록은 `CursorListState`가 쥐고, 만들거나 바꾼 행만 고쳐 넣어 "더 보기"로 불러 둔 행이 남는다. 요청이 도는 행의 버튼은 꺼진다. 더 불러올 행이 남은 표는 정렬을 끈다(불러온 행만 정렬되기 때문이다). 폼이 가리키는 행은 표가 바탕색과 왼쪽 띠로 표시하고, 폼을 그만두면 초점이 그 행의 버튼으로 돌아간다 ([M4-18](../docs/plan/M4/18-admin-polish.md)).
   - **분류의 나무 목록**은 대분류마다 카드 하나이고 그 안에 중분류, 그 아래에 소분류를 세로선과 함께 들여 놓는다. 행은 이름 · 분류 ID(mono, 옅은 글자) · 행의 동작이다. 대분류 행은 아래 분류의 수를 적는다. 상태는 비활성일 때만 배지로 표시하고 비활성 분류에는 동작이 없다. 동작은 조용한(ghost) 버튼이다: "+ 중분류" · "+ 소분류", 이름 변경(연필), 비활성화(금지 표시). 아이콘 버튼은 `aria-label`에 분류 이름을 넣고 hover · 초점에서 툴팁(`.ds-tooltip`)으로 동작 이름을 보인다. 위험을 뜻하는 색은 비활성화 확인 창에만 있다. 폼이 가리키는 행(만들 분류의 상위 분류, 이름을 바꾸는 분류)은 바탕색으로 표시한다.
 - 기본 테마는 light다. 시스템 설정을 따르지 않는다. 상단 바의 버튼으로 바꾸면 그 선택을 남긴다. `index.html`의 스크립트가 첫 그리기 전에 남긴 테마를 맞춘다.
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`shell/Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.

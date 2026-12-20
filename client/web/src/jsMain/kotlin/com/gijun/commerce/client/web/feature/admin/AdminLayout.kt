@@ -10,6 +10,7 @@ import org.jetbrains.compose.web.dom.Text
 fun AdminLayout(
     panelTitle: String,
     panel: @Composable () -> Unit,
+    panelHint: String? = null,
     main: @Composable () -> Unit,
 ) {
     Div({ classes("admin-layout") }) {
@@ -19,6 +20,7 @@ fun AdminLayout(
             attr("aria-label", panelTitle)
         }) {
             H2({ classes("card-title") }) { Text(panelTitle) }
+            if (panelHint != null) PanelHint(panelHint)
             panel()
         }
     }

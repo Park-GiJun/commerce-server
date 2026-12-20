@@ -20,8 +20,12 @@ import org.jetbrains.compose.web.dom.Text
 
 @Composable
 fun BannerCarousel(banners: List<Promotion>) {
-    var index by remember(banners) { mutableStateOf(0) }
+    val index = banners.indexOfFirst { it.promotionId == MainMemory.bannerId }.coerceAtLeast(0)
     val current = banners.getOrNull(index) ?: return
+
+    fun show(to: Int) {
+        MainMemory.bannerId = banners[(to + banners.size) % banners.size].promotionId
+    }
     Section({
         classes("banner")
         attr("aria-roledescription", "carousel")
@@ -42,12 +46,12 @@ fun BannerCarousel(banners: List<Promotion>) {
         }
         if (banners.size > 1) {
             Div({ classes("banner-controls") }) {
-                IconButton("chevron-left", DisplayText.BANNER_PREVIOUS) { index = (index + banners.size - 1) % banners.size }
+                IconButton("chevron-left", DisplayText.BANNER_PREVIOUS) { show(index - 1) }
                 Span({
                     classes("banner-position")
                     attr("aria-live", "polite")
                 }) { Text(DisplayText.bannerPosition(index, banners.size)) }
-                IconButton("chevron-right", DisplayText.BANNER_NEXT) { index = (index + 1) % banners.size }
+                IconButton("chevron-right", DisplayText.BANNER_NEXT) { show(index + 1) }
             }
         }
     }

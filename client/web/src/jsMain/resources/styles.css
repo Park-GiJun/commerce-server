@@ -415,6 +415,7 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
   white-space: nowrap;
 }
 .product-card-name {
+  margin: 0;
   font-size: var(--ds-font-size-body-lg);
   line-height: var(--ds-font-line-height-body-lg);
   font-weight: var(--ds-font-weight-semibold);
@@ -474,6 +475,7 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
 .product-head { grid-area: head; gap: var(--ds-space-12); padding: var(--ds-space-24); }
 .product-guide { grid-area: guide; }
 .buy-box { grid-area: buy; position: sticky; top: var(--cm-sticky-top); gap: var(--ds-space-16); padding: var(--ds-space-20); }
+.product-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-8) var(--ds-space-12); }
 .product-number { color: var(--ds-color-text-tertiary); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); }
 .product-name {
   font-size: var(--ds-font-size-title-lg);

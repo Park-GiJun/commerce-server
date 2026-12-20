@@ -26,6 +26,7 @@ import org.jetbrains.compose.web.dom.Text
 
 private const val RANKING_SIZE = 10
 private const val RECOMMENDATION_SIZE = 10
+private const val CARD_HEADING = 3
 
 @Composable
 fun MainPage() {
@@ -86,7 +87,7 @@ private fun DemoMainPage() {
             isEmpty = { it == null || it.items.isEmpty() },
             onRetry = { recommendationTry++ },
             sub = (recommendations as? Load.Ready<Recommendations?>)?.value?.let { DisplayText.basis(it.basis) },
-        ) { loaded -> if (loaded != null) ProductShelf(loaded.items) }
+        ) { loaded -> if (loaded != null) ProductShelf(loaded.items, CARD_HEADING) }
     }
     if (MainDisplay.nothingToShow(promotions, exhibitions, realtime, popular, recommendations)) {
         Card {

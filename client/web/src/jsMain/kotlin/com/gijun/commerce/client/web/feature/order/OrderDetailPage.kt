@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderProgress
 import com.gijun.commerce.client.core.rule.OrderRules
-import com.gijun.commerce.client.core.text.ErrorText
+import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.web.feature.common.OrderLineRow
 import com.gijun.commerce.client.web.platform.formatDateTime
@@ -35,9 +35,9 @@ fun OrderDetailPage(orderId: String) {
     LoadView(state.view, "주문을 불러오는 중") { loaded ->
         val current = loaded.order
         PageHeader("주문 상세", "${formatDateTime(current.placedAtMillis)} 주문") {
-            OrderStatusBadge(current.status)
+            OrderStatusBadge(current, state.now)
             Button("새로 고침", ButtonVariant.Secondary, icon = "refresh-cw", small = true) {
-                state.act { if (!state.refresh()) toast(ErrorText.UNKNOWN, Tone.Danger) }
+                state.act { (state.refresh() as? Load.Failed)?.let { toast(it.message, Tone.Danger) } }
             }
         }
         Steps("주문 진행", OrderProgress.steps(current.status)) { step ->
@@ -45,7 +45,7 @@ fun OrderDetailPage(orderId: String) {
         }
         Div({ classes("order-layout") }) {
             Div({ classes("order-notes") }) {
-                StatusNoteCard(current, state.now)
+                StatusNoteCard(current, state.now, state.settlingWaitedMillis)
                 if (OrderRules.isLateApproval(current.status, loaded.payments)) LateApprovalCard()
             }
             OrderSide(current, state)

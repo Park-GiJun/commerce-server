@@ -1,26 +1,22 @@
 package com.gijun.commerce.client.web.feature.catalog
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.model.ProductPage
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.nav.ListParams
 import com.gijun.commerce.client.core.nav.Route
-import com.gijun.commerce.client.core.state.Load
-import com.gijun.commerce.client.core.text.ErrorText
+import com.gijun.commerce.client.core.rule.ProductList
 import com.gijun.commerce.client.core.text.ShopText
-import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.Breadcrumb
+import com.gijun.commerce.client.web.feature.common.ProductCard
+import com.gijun.commerce.client.web.feature.common.categoryCrumbs
 import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Button
@@ -30,11 +26,7 @@ import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
-import com.gijun.commerce.client.web.ui.Tone
-import com.gijun.commerce.client.web.ui.toast
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.browser.document
-import kotlinx.coroutines.launch
+import com.gijun.commerce.client.web.ui.focusById
 import org.jetbrains.compose.web.dom.Aside
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Li
@@ -42,7 +34,10 @@ import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
-import org.w3c.dom.HTMLElement
+
+private const val PATH_SEPARATOR = " › "
+private const val CARD_ID_PREFIX = "product-card-"
+private const val CARD_HEADING = 2
 
 @Composable
 fun ProductsPage(categoryId: String?) {
@@ -50,72 +45,95 @@ fun ProductsPage(categoryId: String?) {
     val path = categoryId?.let { CategoryTree.path(tree, it) }.orEmpty()
     val params = ListParams.parse(Router.search)
     val query = ProductQuery(categoryId = categoryId, q = params.q, sort = params.sort)
-    var page by remember(query) { mutableStateOf<Load<ProductPage>>(Load.Loading) }
-    var loadingMore by remember(query) { mutableStateOf(false) }
+    val state = rememberProductListState(query)
     val latest by rememberUpdatedState(query)
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(query) { page = Load.of { Backend.api.products(query) } }
-    val here = categoryId?.let { Route.categoryUrl(it) } ?: Route.PRODUCTS_URL
+    val here = listUrl(categoryId)
 
-    Breadcrumb(path)
+    Breadcrumb(categoryCrumbs(path))
     Div({ classes("catalog") }) {
         Aside({ classes("catalog-side") }) { SideMenu(tree, path, params) }
         Div({ classes("catalog-main") }) {
             PageHeader(
                 path.lastOrNull()?.name ?: ShopText.ALL_PRODUCTS,
-                params.q?.let { ShopText.searchResult(it) } ?: ShopText.TAGLINE.takeIf { path.isEmpty() },
+                ShopText.TAGLINE.takeIf { path.isEmpty() && params.q == null },
             ) {
                 SortSelect(params.sort) { Router.go(here + params.copy(sort = it).toSearch()) }
             }
-            if (params.q != null) {
+            params.q?.let { q ->
                 AppLink(here + params.copy(q = null).toSearch(), "chip", "search-chip") {
-                    Span { Text("검색어: ${params.q}") }
+                    Span { Text(ShopText.searchChip(q)) }
                     Icon("x")
-                    Span({ classes("sr-only") }) { Text("검색어 지우기") }
+                    Span({ classes("sr-only") }) { Text(ShopText.CLEAR_SEARCH) }
                 }
             }
             CategoryChips(CategoryTree.narrowing(tree, path), categoryId, params)
-            ListLoadView(query, page, "상품을 불러오는 중") { shown, loaded ->
+            ListLoadView(query, state.page, ShopText.LOADING_PRODUCTS) { shown, loaded ->
                 if (loaded.items.isEmpty()) {
-                    Card {
-                        StateBlock(
-                            "package",
-                            if (shown.q == null) ShopText.EMPTY_CATEGORY_TITLE else ShopText.EMPTY_SEARCH_TITLE,
-                            if (shown.q == null) ShopText.EMPTY_CATEGORY_BODY else ShopText.EMPTY_SEARCH_BODY,
-                        )
-                    }
+                    EmptyProducts(shown)
                     return@ListLoadView
                 }
-                Ul({ classes("product-grid") }) {
-                    loaded.items.forEach { product -> key(product.productId) { Li { ProductCard(product, tree) } } }
-                }
+                ProductGrid(loaded, tree)
                 val cursor = loaded.nextCursor
                 if (cursor != null) {
                     Div({ classes("more") }) {
                         Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg") {
-                            if (loadingMore) return@Button
-                            scope.launch {
-                                loadingMore = true
-                                try {
-                                    val next = Backend.api.products(query.copy(cursor = cursor))
-                                    page = Load.Ready(ProductPage(loaded.items + next.items, next.nextCursor))
-                                    val firstNew = next.items.firstOrNull()?.productId
-                                    if (firstNew != null && latest == query) {
-                                        awaitNextFrame()
-                                        document.getElementById(productCardId(firstNew)).unsafeCast<HTMLElement?>()?.focus()
-                                    }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    toast(ErrorText.of(e), Tone.Danger)
-                                } finally {
-                                    loadingMore = false
-                                }
+                            state.more(cursor) { firstNew ->
+                                if (latest != shown) return@more
+                                awaitNextFrame()
+                                focusById(CARD_ID_PREFIX + firstNew)
                             }
                         }
                     }
-                } else {
-                    P({ classes("more-end") }) { Text("상품 ${loaded.items.size}개를 모두 봤습니다") }
+                } else if (ProductList.sawMore(shown, loaded)) {
+                    P({ classes("more-end") }) { Text(ShopText.allSeen(loaded.items.size)) }
+                }
+            }
+        }
+    }
+}
+
+private fun listUrl(categoryId: String?): String = categoryId?.let { Route.categoryUrl(it) } ?: Route.PRODUCTS_URL
+
+@Composable
+private fun ProductGrid(
+    loaded: ProductPage,
+    tree: List<Category>,
+) {
+    Ul({ classes("product-grid") }) {
+        loaded.items.forEach { product ->
+            key(product.productId) {
+                Li {
+                    ProductCard(
+                        productId = product.productId,
+                        name = product.name,
+                        price = product.price,
+                        imageUrl = product.imageUrl,
+                        headingLevel = CARD_HEADING,
+                        category = CategoryTree.path(tree, product.categoryId).drop(1).joinToString(PATH_SEPARATOR) { it.name },
+                        id = CARD_ID_PREFIX + product.productId,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyProducts(shown: ProductQuery) {
+    val searched = shown.q != null
+    Card {
+        StateBlock(
+            "package",
+            if (searched) ShopText.EMPTY_SEARCH_TITLE else ShopText.EMPTY_CATEGORY_TITLE,
+            if (searched) ShopText.EMPTY_SEARCH_BODY else ShopText.EMPTY_CATEGORY_BODY,
+        ) {
+            if (searched) {
+                Button(ShopText.CLEAR_SEARCH, ButtonVariant.Primary, icon = "x") {
+                    Router.go(listUrl(shown.categoryId) + ListParams(sort = shown.sort).toSearch())
+                }
+            } else if (shown.categoryId != null) {
+                Button(ShopText.ALL_PRODUCTS, ButtonVariant.Primary, icon = "package") {
+                    Router.go(Route.PRODUCTS_URL + ListParams(sort = shown.sort).toSearch())
                 }
             }
         }

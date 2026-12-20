@@ -18,8 +18,8 @@ import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.OrderLineRow
 import com.gijun.commerce.client.web.platform.newIdempotencyKey
 import com.gijun.commerce.client.web.ui.Card
+import com.gijun.commerce.client.web.ui.focusById
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.browser.document
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.onSubmit
@@ -28,7 +28,6 @@ import org.jetbrains.compose.web.dom.Form
 import org.jetbrains.compose.web.dom.Li
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
-import org.w3c.dom.HTMLElement
 
 @Composable
 fun CheckoutForm(cart: Cart) {
@@ -40,7 +39,7 @@ fun CheckoutForm(cart: Cart) {
     var failure by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val entered = ShippingAddress(name, phone, address)
-    val idempotencyKey = remember(AddressRules.trimmed(entered)) { newIdempotencyKey() }
+    val idempotencyKeys = remember { mutableMapOf<ShippingAddress, String>() }
     val problems = AddressRules.problems(entered)
     val amounts = OrderAmounts.of(cart)
 
@@ -50,9 +49,11 @@ fun CheckoutForm(cart: Cart) {
         onSubmit { event ->
             event.preventDefault()
             submitted = true
-            val firstWrong = AddressField.entries.firstOrNull { it in problems }
+            val typed = AddressRules.trimmed(ShippingAddress(name, phone, address))
+            val wrong = AddressRules.problems(typed)
+            val firstWrong = AddressField.entries.firstOrNull { it in wrong }
             if (firstWrong != null) {
-                document.getElementById(firstWrong.inputId).unsafeCast<HTMLElement?>()?.focus()
+                focusById(firstWrong.inputId)
                 return@onSubmit
             }
             if (busy || !amounts.withinLimit) return@onSubmit
@@ -60,7 +61,7 @@ fun CheckoutForm(cart: Cart) {
                 busy = true
                 failure = null
                 try {
-                    val placed = Backend.api.placeOrder(idempotencyKey, AddressRules.trimmed(entered))
+                    val placed = Backend.api.placeOrder(idempotencyKeys.getOrPut(typed) { newIdempotencyKey() }, typed)
                     Router.replace(Route.orderUrl(placed.orderId))
                 } catch (e: CancellationException) {
                     throw e

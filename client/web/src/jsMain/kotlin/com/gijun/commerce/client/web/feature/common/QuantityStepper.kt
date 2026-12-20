@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,10 +26,12 @@ fun QuantityStepper(
     value: Long,
     label: String,
     live: Boolean = false,
+    onInvalid: (Boolean) -> Unit = {},
     onCommit: (Long) -> Unit,
 ) {
     var text by remember(value) { mutableStateOf(value.toString()) }
     val invalid = text.toLongOrNull()?.let { CartRules.isQuantity(it) } != true
+    LaunchedEffect(invalid) { onInvalid(invalid) }
     val atMin = value <= CommerceRules.CART_QUANTITY_MIN
     val atMax = value >= CommerceRules.CART_QUANTITY_MAX
     Div({ classes("stepper-wrap") }) {

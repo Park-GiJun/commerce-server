@@ -63,7 +63,10 @@ object DisplayText {
 
     fun rank(rank: Int): String = "${rank}위"
 
-    fun failed(area: String): String = area + FAILED_SUFFIX
+    fun failed(
+        area: String,
+        reason: String,
+    ): String = "$area$FAILED_SUFFIX. $reason"
 
     fun bannerPosition(
         index: Int,

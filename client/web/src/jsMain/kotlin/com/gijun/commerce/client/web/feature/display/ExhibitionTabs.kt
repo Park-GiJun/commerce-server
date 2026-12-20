@@ -1,10 +1,6 @@
 package com.gijun.commerce.client.web.feature.display
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.Exhibition
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.ui.focusById
@@ -19,8 +15,7 @@ private const val PANEL_ID = "exhibition-panel"
 
 @Composable
 fun ExhibitionTabs(exhibitions: List<Exhibition>) {
-    var selectedId by remember { mutableStateOf<String?>(null) }
-    val selected = exhibitions.firstOrNull { it.exhibitionId == selectedId } ?: exhibitions.firstOrNull() ?: return
+    val selected = exhibitions.firstOrNull { it.exhibitionId == MainMemory.exhibitionId } ?: exhibitions.firstOrNull() ?: return
     if (exhibitions.size == 1) {
         ExhibitionRow(selected)
         return
@@ -28,7 +23,7 @@ fun ExhibitionTabs(exhibitions: List<Exhibition>) {
 
     fun move(to: Int) {
         val target = exhibitions[(to + exhibitions.size) % exhibitions.size]
-        selectedId = target.exhibitionId
+        MainMemory.exhibitionId = target.exhibitionId
         focusById(TAB_ID + target.exhibitionId)
     }
     Div({
@@ -46,7 +41,7 @@ fun ExhibitionTabs(exhibitions: List<Exhibition>) {
                 attr("aria-selected", current.toString())
                 attr("aria-controls", PANEL_ID)
                 attr("tabindex", if (current) "0" else "-1")
-                onClick { selectedId = exhibition.exhibitionId }
+                onClick { MainMemory.exhibitionId = exhibition.exhibitionId }
                 onKeyDown { event ->
                     val to =
                         when (event.key) {

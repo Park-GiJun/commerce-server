@@ -28,7 +28,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
 | `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`), 고객 지원의 더미 `DemoSupportApi`와 글(`DemoSupportSeed`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`feature`), 셸(`shell`), 디자인 시스템 부품(`ui`), 공통 상태의 껍데기(`app`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원. 아래 "구조" |
 
@@ -39,10 +39,10 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 주소 | 화면 | 로그인 | 지금 |
 |---|---|---|---|
 | `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(제목 탭으로 하나만 펴 보인다. 앞 상품 4개) → 실시간랭킹(최근 1시간) → 맞춤상품(로그인한 회원만). 인기상품(최근 7일)은 본문이 아니라 상단 분류 줄의 순위 띠다 (아래 "디자인"). 영역마다 따로 부르고, 빈 영역은 숨긴다 |
-| `/products` | 전체 상품 | 없어도 됨 | 카드 목록. 검색어 · 정렬 · "더 보기"(20개씩) |
+| `/products` | 전체 상품 | 없어도 됨 | 카드 목록. 검색어 · 정렬 · "더 보기"(20개씩). 상세에 갔다가 돌아오면 늘려 둔 목록이 그대로다 |
 | `/exhibitions/{exhibitionId}` | 기획전 상세 | 없어도 됨 | 기획전의 설명 · 기간 · 상품 전체. 노출 중이 아니면 안내가 나온다 |
 | `/categories/{categoryId}` | 분류의 상품 | 없어도 됨 | 그 분류와 아래 분류의 상품. 빵부스러기 · 옆 메뉴 · 좁히기 칩 |
-| `/products/{productId}` | 상품 상세 | 없어도 됨 | 대표 이미지 · 가격 · 배송비 · 수량 · 장바구니 담기 |
+| `/products/{productId}` | 상품 상세 | 없어도 됨 | 대표 이미지, 이름 아래의 가격 · 배송비, 구매 상자(수량 · 상품 금액 · 장바구니 담기). 없는 상품이면 안내와 "전체 상품" 버튼이 나온다 |
 | `/cart` | 장바구니 | 필요 | 줄마다 수량 바꾸기 · 빼기, 상품 금액 · 배송비 · 결제 금액, 주문하기 |
 | `/checkout` | 주문서 | 필요 | 배송지(받는 사람 1~50자 · 연락처 숫자와 하이픈 9~13자 · 주소 1~200자), 주문 상품, 결제 금액. 내면 주문 상세로 간다 |
 | `/orders` | 주문 내역 | 필요 | 최근 주문부터 20건씩 "더 보기", 상태 필터(`?status=`) |
@@ -106,13 +106,13 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `ScrollRestore` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
 | `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView` · `rememberLoad` · `rememberRetry`) · `SubmitState` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid` · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
 | `shell/` | 셸: `Shell`(건너뛰기 링크 · 머리말 · 본문 · 꼬리말의 뼈대와 열림 상태) · `TopBar`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
-| `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `QuantityStepper` · `Breadcrumb` · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
+| `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `ShippingFeeMark` · `ProductCard` · `QuantityStepper` · `Breadcrumb`(`Crumb` · `categoryCrumbs`) · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
 
 | 영역 | 화면 (`<Name>Page`) | 조각 |
 |---|---|---|
-| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionTabs` · `ExhibitionRow` · `RankList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` · `PopularTicker`(셸의 분류 줄 오른쪽에 `Main.kt`가 꽂는다) |
-| `feature/catalog` | `ProductsPage` · `ProductPage` | `SortSelect` · `SideMenu` · `CategoryChips` · `ProductCard` · `BuyBox` |
+| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionTabs` · `ExhibitionRow` · `RankList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` · `PopularTicker`(셸의 분류 줄 오른쪽에 `Main.kt`가 꽂는다). 화면 밖의 상태는 `PopularRanking`(순위 띠가 부른 인기상품, 메인이 함께 읽는다) · `MainMemory`(고른 기획전 탭 · 배너) |
+| `feature/catalog` | `ProductsPage` · `ProductPage` | `ProductListState`(목록과 "더 보기", 조건별로 남겨 두는 마지막 결과) · `SortSelect` · `SideMenu` · `CategoryChips` · `BuyBox` |
 | `feature/cart` | `CartPage` | `CartLineRow` · `CartSummary` |
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
 | `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderCard` · `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` · `OrderStatusBadge` |
@@ -146,6 +146,8 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 - **메인의 기획전**은 제목 탭(`role="tablist"`, ← · → · Home · End)과 고른 기획전 하나다. 저절로 넘어가지 않는다. 기획전이 하나면 탭 없이 그 하나만 보인다. 768px 이하에서는 상품 줄이 옆으로 넘긴다.
 - **화면 전환과 불러오기**
   - 조건(분류 · 검색어 · 정렬 · 상태)이 바뀌는 목록은 `ListLoadView`로 그린다. 새 결과가 올 때까지 앞 목록을 그대로 두고 `aria-busy`로 알리며, 그동안 앞 목록은 누를 수 없다(`inert`). 180ms가 넘으면 흐려진다. 내용은 그 목록을 부른 조건을 함께 받으니, 빈 목록의 문구와 "더 보기"는 지금 주소가 아니라 그 조건으로 쓴다. 실패하면 앞 목록을 버리고 오류를 보인다. 다른 상품 · 다른 공지처럼 대상이 바뀌는 화면은 `LoadView`를 쓴다.
+  - 상품 목록은 조건(분류 · 검색어 · 정렬)마다 마지막 결과(쌓인 상품 · 커서)를 화면 밖에 여섯 개까지 남긴다(`ProductListState`). 돌아오면 남긴 목록을 바로 그리고 첫 쪽을 다시 받아, 앞이 같으면 그대로 두고 달라졌으면 새 첫 쪽으로 바꾼다(`ProductList.refreshed`). 메인의 기획전 탭과 배너 위치도 남는다(`MainMemory`). 새로 고치면 모두 사라진다.
+  - 메인의 영역은 불러오는 동안 내용과 같은 높이의 자리(`DisplaySlot`, `--ds-color-bg-sunken`)를 둔다. 높이는 1440px · 390px에서 잰 값이고, 빈 영역은 내용이 오면 접힌다.
   - 스피너는 180ms가 넘을 때만 보인다(`ui/Spinner`). 불러오는 동안 본문은 화면 높이를 지켜 꼬리말이 올라오지 않는다.
   - 본문에 새로 들어온 내용만 `--ds-motion-duration-base`로 나타난다. 상단 바 · 꼬리말 · 스피너는 움직이지 않고, 주소의 쿼리만 바뀌면 본문을 다시 나타내지 않는다. `prefers-reduced-motion`이면 끈다.
   - 스크롤바 자리는 늘 비워 둔다(`scrollbar-gutter`). 화면이 바뀌면(경로가 바뀌면) 본문에 초점을 주되 스크롤은 움직이지 않는다. 주소의 쿼리만 바뀌면 초점을 옮기지 않는다 (정렬 · 필터를 키보드로 바꿔도 그 자리에 남는다).
@@ -153,6 +155,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
   - 분류 나무(`CategoryMenu`)는 처음 한 번과 로그인이 바뀔 때, 관리자가 분류를 고친 뒤에만 다시 읽는다. 읽지 못하면 분류 줄과 패널에 "다시 시도"를 놓는다.
 - 강조색은 앱 변수 `--cm-accent*`이고 `styles.css` 맨 위에서 디자인 시스템의 brand 토큰(`--ds-color-brand-*`)을 가리킨다.
 - 자주 묻는 질문의 펼침은 질문마다 제목(`h2`, 고객센터의 카드 안에서는 `h3`) 안의 버튼이다. 버튼이 `aria-expanded` · `aria-controls`를 갖고 답은 `role="region"`으로 그 버튼을 가리킨다. 여러 개를 함께 펼칠 수 있고 Enter · Space로 여닫는다.
+- 상품 카드(`ProductCard`)의 이름은 제목 요소다. 수준은 놓이는 자리가 정한다: 목록 · 기획전 상세는 `h2`, 메인의 맞춤상품은 `h3`, 메인의 기획전은 `h4`. 메인의 이벤트 영역은 제목을 화면에 보이지 않고 낭독기에만 준다.
 - 상품 이미지는 `Thumb`가 그린다. 주소가 없거나 읽지 못하면 같은 자리에 아이콘을 놓는다. 이미지는 장식이라 `alt`를 비운다 (이름이 바로 옆에 있다).
 
 ## 공통 부품 쓰는 법

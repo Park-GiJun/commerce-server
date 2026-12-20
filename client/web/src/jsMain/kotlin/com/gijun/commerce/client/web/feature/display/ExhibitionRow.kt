@@ -14,6 +14,8 @@ import org.jetbrains.compose.web.dom.Section
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
+private const val CARD_HEADING = 4
+
 @Composable
 fun ExhibitionRow(exhibition: Exhibition) {
     val url = Route.exhibitionUrl(exhibition.exhibitionId)
@@ -30,6 +32,6 @@ fun ExhibitionRow(exhibition: Exhibition) {
                 Icon("chevron-right")
             }
         }
-        ProductShelf(exhibition.products)
+        ProductShelf(exhibition.products, CARD_HEADING)
     }
 }

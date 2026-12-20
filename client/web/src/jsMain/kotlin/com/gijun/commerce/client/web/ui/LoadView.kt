@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.state.Listed
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.state.listed
+import com.gijun.commerce.client.core.text.ErrorText
 import org.jetbrains.compose.web.dom.Div
 
 @Composable
@@ -24,15 +25,31 @@ fun <T> rememberLoad(
     return state
 }
 
+class Retry {
+    var turn by mutableStateOf(0)
+        private set
+
+    fun again() {
+        turn++
+    }
+}
+
+@Composable
+fun rememberRetry(): Retry = remember { Retry() }
+
 @Composable
 fun <T> LoadView(
     load: Load<T>,
     loadingLabel: String,
+    onRetry: (() -> Unit)? = null,
     content: @Composable (T) -> Unit,
 ) {
     when (load) {
         is Load.Loading -> Div({ classes("state") }) { Spinner(loadingLabel) }
-        is Load.Failed -> StateBlock("circle-alert", "불러오지 못했습니다", load.message, danger = true)
+        is Load.Failed ->
+            StateBlock("circle-alert", ErrorText.LOAD_FAILED, load.message, danger = true) {
+                if (onRetry != null) Button(ErrorText.RETRY, ButtonVariant.Secondary, icon = "refresh-cw") { onRetry() }
+            }
         is Load.Ready -> content(load.value)
     }
 }
@@ -46,13 +63,14 @@ fun <K, T> ListLoadView(
     key: K,
     load: Load<T>,
     loadingLabel: String,
+    onRetry: (() -> Unit)? = null,
     content: @Composable (K, T) -> Unit,
 ) {
     val kept = remember { Kept<K, T>() }
     val shown = load.listed(key, kept.last)
     SideEffect { kept.last = shown }
     if (shown == null) {
-        LoadView(load, loadingLabel) {}
+        LoadView(load, loadingLabel, onRetry) {}
         return
     }
     val stale = load is Load.Loading

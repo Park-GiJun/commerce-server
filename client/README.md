@@ -28,7 +28,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
 | `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`), 고객 지원의 더미 `DemoSupportApi`와 글(`DemoSupportSeed`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`feature`), 셸(`shell`), 디자인 시스템 부품(`ui`), 공통 상태의 껍데기(`app`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원. 아래 "구조" |
 
@@ -59,7 +59,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/notices/{noticeId}` | 공지 상세 | 없어도 됨 | 제목 · 분류 · 날짜 · 본문. 없는 번호면 안내가 나온다 |
 | `/faq` | 자주 묻는 질문 | 없어도 됨 | 분류 칩(`?category=`)과 찾기(`?q=`, 질문 · 답에서 낱말이 모두 든 것), 펼치는 질문 목록 |
 
-목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면으로 갔다가 보던 주소로 돌아온다. 고객센터 · 공지사항 · 자주 묻는 질문은 꼬리말의 링크로 들어간다. 주문 내역 · 관리자의 상품 · 배송 주소의 `?status=`가 상태 필터다.
+목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면(`/login?next=<보던 주소>`)으로 갔다가 보던 주소로 돌아온다. 돌아갈 곳이 주소에 있어 새로 고쳐도 남고, 돌아올 때 기록의 로그인 화면을 그 주소로 바꿔(`replaceState`) 뒤로 가기가 로그인 화면으로 가지 않는다. `next`는 `/`로 시작하는 콘솔 안의 경로만 받는다 (`LoginReturn`). 고객센터 · 공지사항 · 자주 묻는 질문은 꼬리말의 링크로 들어간다. 주문 내역 · 관리자의 상품 · 배송 주소의 `?status=`가 상태 필터다.
 
 주문 상세는 `PENDING`이면 재고 예약 결과가 올 때까지, 시한이 지난 결제 대기면 만료될 때까지 다시 조회한다. 카드 번호는 입력 칸에만 있고 응답을 받으면 지운다.
 
@@ -103,9 +103,9 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 |---|---|---|
 | `Main.kt` | 진입점. 테마 · 라우터를 시작하고, 라우트를 화면에 잇는다 (로그인 · 관리자 확인, 없는 화면) | 전부 |
 | `platform/` | 브라우저 어댑터: `BrowserStorage` · `BrowserClock` · `FetchTransport` · `ImageFiles`, 시각 포맷, `StateFlow` → Compose 상태 | 없음 |
-| `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
-| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView`) · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid`(고른 행 `currentKey` · 정렬 끄기 `sortable` · 열 숨기기 `hiddenKeys`) · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지 · 표 안 버튼에 초점 주기 `focusGridActionSoon`) · `CursorListState`(커서로 잇는 목록의 상태: 불러오기 · 더 보기 · 바뀐 행 반영 · 처리 중인 행. 키 함수만 받는다) · `MoreButton` · `Narrow`(`rememberNarrow`, 768px 이하) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
-| `shell/` | 셸: `Shell`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
+| `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `ScrollRestore` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
+| `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView` · `rememberLoad` · `rememberRetry`) · `SubmitState` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid`(고른 행 `currentKey` · 정렬 끄기 `sortable` · 열 숨기기 `hiddenKeys`) · `DsObject` · `DsElements`(`confirm` · `toast`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지 · 표 안 버튼에 초점 주기 `focusGridActionSoon`) · `CursorListState`(커서로 잇는 목록의 상태: 불러오기 · 더 보기 · 바뀐 행 반영 · 처리 중인 행. 키 함수만 받는다) · `MoreButton` · `Narrow`(`rememberNarrow`, 768px 이하) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
+| `shell/` | 셸: `Shell`(건너뛰기 링크 · 머리말 · 본문 · 꼬리말의 뼈대와 열림 상태) · `TopBar`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
 | `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `ShippingFeeMark` · `ProductCard` · `QuantityStepper` · `Breadcrumb`(`Crumb` · `categoryCrumbs`) · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
 
@@ -138,8 +138,12 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
   - **분류의 나무 목록**은 대분류마다 카드 하나이고 그 안에 중분류, 그 아래에 소분류를 세로선과 함께 들여 놓는다. 행은 이름 · 분류 ID(mono, 옅은 글자) · 행의 동작이다. 대분류 행은 아래 분류의 수를 적는다. 상태는 비활성일 때만 배지로 표시하고 비활성 분류에는 동작이 없다. 동작은 조용한(ghost) 버튼이다: "+ 중분류" · "+ 소분류", 이름 변경(연필), 비활성화(금지 표시). 아이콘 버튼은 `aria-label`에 분류 이름을 넣고 hover · 초점에서 툴팁(`.ds-tooltip`)으로 동작 이름을 보인다. 위험을 뜻하는 색은 비활성화 확인 창에만 있다. 폼이 가리키는 행(만들 분류의 상위 분류, 이름을 바꾸는 분류)은 바탕색으로 표시한다.
 - 기본 테마는 light다. 시스템 설정을 따르지 않는다. 상단 바의 버튼으로 바꾸면 그 선택을 남긴다. `index.html`의 스크립트가 첫 그리기 전에 남긴 테마를 맞춘다.
 - 밀도는 본문(`<main>`)의 `data-density`로 화면마다 건다. 구매자 화면은 `comfortable`, 관리자 화면은 `compact`다 (`shell/Shell`의 `DENSITY_BUYER` · `DENSITY_ADMIN`). 상단 바는 기본 밀도다.
-- 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이다. 768px 이하에서는 메뉴를 접고 상단 바의 버튼으로 펴며, 검색창은 상단 바의 둘째 줄로 내려간다.
-- **인기상품 순위 띠**는 분류 줄의 오른쪽 끝에 있고 관리자 화면을 뺀 모든 화면에 나온다 (768px 이하에서는 분류 줄 아래의 한 줄). 평소에는 "순위 + 상품 이름" 한 줄이 3초마다 다음 순위로 넘어가고, `prefers-reduced-motion`이면 1위에서 멈춘다. 마우스를 올리거나 버튼을 누르면(Enter · 탭) 1~10위의 그림 · 이름 · 가격이 아래로 열리고, Esc · 바깥을 누르기 · 초점이 나가면 닫힌다. 넘어가는 글자는 버튼의 이름(`aria-label`)에 넣지 않아 낭독기가 따라 읽지 않는다. 순위가 비었거나 불러오지 못하면 띠를 숨긴다. 셸은 `feature`를 import하지 않으므로 `Shell`의 `barEnd` 자리에 `Main.kt`가 `PopularTicker`를 꽂는다.
+- 셸은 상단 바(`--ds-shell-header-height`)와 분류 줄이고 둘이 화면 위에 붙는다. 붙는 높이는 앱 변수 `--cm-header-height`이고 `html`의 `scroll-padding-top`과 붙는 옆 메뉴 · 요약 상자의 `top`, 분류 패널 · 인기 패널의 `max-height`가 이 값을 쓴다.
+  - **1024px 이하**: 메뉴를 접고 상단 바의 버튼으로 편다. 이메일은 숨기고 장바구니 바로가기를 보인다. 769~1024px에서는 상품 상세가 2단(그림 | 이름 · 구매 상자), 장바구니 · 주문서 · 주문 상세와 메인의 기획전 줄이 1단이다.
+  - **768px 이하**: 검색창과 인기상품 순위 띠를 머리말 아래의 붙지 않는 줄(`.shell-sub`)로 내린다. 붙는 머리말은 상단 바 + 분류 줄 그대로다. 자리를 CSS가 아니라 `Shell`이 `matchMedia`로 옮기므로 DOM 순서와 보이는 순서가 같다.
+  - **768px 이하 또는 `pointer: coarse`**: 구매자 화면과 머리말의 `--ds-density-control-sm` · `-md`를 `--cm-touch-target`(= `-lg`, 44px)으로 가리켜 버튼 · 입력 칸 · 칩의 높이를 맞춘다. 관리자 화면(`compact`)은 그대로다.
+- **키보드**: 문서의 첫 초점은 "본문으로 건너뛰기" 링크다 (초점을 받을 때만 보인다). "전체 분류" 패널은 버튼 바로 다음에 있어 Tab으로 들어간다. 접은 메뉴는 펴면 첫 항목으로 초점이 간다. 둘 다 Esc(초점이 버튼으로 돌아온다) · 바깥 누르기 · 초점이 밖으로 나가기 · 안의 링크 누르기로 닫힌다.
+- **인기상품 순위 띠**는 분류 줄의 오른쪽 끝에 있고 관리자 화면을 뺀 모든 화면에 나온다 (768px 이하에서는 머리말 아래의 붙지 않는 한 줄). 평소에는 "순위 + 상품 이름" 한 줄이 3초마다 다음 순위로 넘어가고, `prefers-reduced-motion`이면 1위에서 멈춘다. 마우스를 올리거나 버튼을 누르면(Enter · 탭) 1~10위의 그림 · 이름 · 가격이 아래로 열리고, Esc · 바깥을 누르기 · 초점이 나가면 닫힌다. 넘어가는 글자는 버튼의 이름(`aria-label`)에 넣지 않아 낭독기가 따라 읽지 않는다. 순위가 비었거나 불러오지 못하면 띠를 숨긴다. 순위는 처음 한 번과 메인 화면을 드나들 때만 다시 읽는다. 셸은 `feature`를 import하지 않으므로 `Shell`의 `barEnd` 자리에 `Main.kt`가 `PopularTicker`를 꽂는다.
 - **메인의 기획전**은 제목 탭(`role="tablist"`, ← · → · Home · End)과 고른 기획전 하나다. 저절로 넘어가지 않는다. 기획전이 하나면 탭 없이 그 하나만 보인다. 768px 이하에서는 상품 줄이 옆으로 넘긴다.
 - **화면 전환과 불러오기**
   - 조건(분류 · 검색어 · 정렬 · 상태)이 바뀌는 목록은 `ListLoadView`로 그린다. 새 결과가 올 때까지 앞 목록을 그대로 두고 `aria-busy`로 알리며, 그동안 앞 목록은 누를 수 없다(`inert`). 180ms가 넘으면 흐려진다. 내용은 그 목록을 부른 조건을 함께 받으니, 빈 목록의 문구와 "더 보기"는 지금 주소가 아니라 그 조건으로 쓴다. 실패하면 앞 목록을 버리고 오류를 보인다. 다른 상품 · 다른 공지처럼 대상이 바뀌는 화면은 `LoadView`를 쓴다.
@@ -147,11 +151,26 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
   - 메인의 영역은 불러오는 동안 내용과 같은 높이의 자리(`DisplaySlot`, `--ds-color-bg-sunken`)를 둔다. 높이는 1440px · 390px에서 잰 값이고, 빈 영역은 내용이 오면 접힌다.
   - 스피너는 180ms가 넘을 때만 보인다(`ui/Spinner`). 불러오는 동안 본문은 화면 높이를 지켜 꼬리말이 올라오지 않는다.
   - 본문에 새로 들어온 내용만 `--ds-motion-duration-base`로 나타난다. 상단 바 · 꼬리말 · 스피너는 움직이지 않고, 주소의 쿼리만 바뀌면 본문을 다시 나타내지 않는다. `prefers-reduced-motion`이면 끈다.
-  - 스크롤바 자리는 늘 비워 둔다(`scrollbar-gutter`). 이동한 뒤 본문에 초점을 줄 때는 스크롤을 움직이지 않는다.
+  - 스크롤바 자리는 늘 비워 둔다(`scrollbar-gutter`). 화면이 바뀌면(경로가 바뀌면) 본문에 초점을 주되 스크롤은 움직이지 않는다. 주소의 쿼리만 바뀌면 초점을 옮기지 않는다 (정렬 · 필터를 키보드로 바꿔도 그 자리에 남는다).
+  - 새 화면은 맨 위에서 시작하고, 뒤로 · 앞으로 가기와 새로 고침은 떠날 때의 스크롤로 돌아온다 (아래 "공통 부품 쓰는 법"의 `ScrollRestore`).
+  - 분류 나무(`CategoryMenu`)는 처음 한 번과 로그인이 바뀔 때, 관리자가 분류를 고친 뒤에만 다시 읽는다. 읽지 못하면 분류 줄과 패널에 "다시 시도"를 놓는다.
 - 강조색은 앱 변수 `--cm-accent*`이고 `styles.css` 맨 위에서 디자인 시스템의 brand 토큰(`--ds-color-brand-*`)을 가리킨다.
 - 자주 묻는 질문의 펼침은 질문마다 제목(`h2`, 고객센터의 카드 안에서는 `h3`) 안의 버튼이다. 버튼이 `aria-expanded` · `aria-controls`를 갖고 답은 `role="region"`으로 그 버튼을 가리킨다. 여러 개를 함께 펼칠 수 있고 Enter · Space로 여닫는다.
 - 상품 카드(`ProductCard`)의 이름은 제목 요소다. 수준은 놓이는 자리가 정한다: 목록 · 기획전 상세는 `h2`, 메인의 맞춤상품은 `h3`, 메인의 기획전은 `h4`. 메인의 이벤트 영역은 제목을 화면에 보이지 않고 낭독기에만 준다.
 - 상품 이미지는 `Thumb`가 그린다. 주소가 없거나 읽지 못하면 같은 자리에 아이콘을 놓는다. 이미지는 장식이라 `alt`를 비운다 (이름이 바로 옆에 있다).
+
+## 공통 부품 쓰는 법
+
+화면이 같은 뼈대를 다시 쓰지 않도록 `ui` · `app`이 내주는 것이다. 인자는 모두 기본값이 있어 쓰지 않는 호출부는 그대로다.
+
+| 부품 | 쓰는 법 |
+|---|---|
+| `Button(…, busy = true)` | 요청을 보내는 동안 켠다. `aria-busy` · `aria-disabled`를 달고 아이콘 자리에 스피너를 놓으며 누름(마우스 · Enter · Space, `submit` 포함)을 무시한다. native `disabled`가 아니라 초점이 버튼에 남는다. 폼의 제출 버튼은 `enabled = !busy` 대신 이것을 쓴다 |
+| `Button(…, enabled = false)` | native `disabled`다. 다만 초점이 그 버튼에 있는 채로 꺼지면 초점을 잃지 않게 `aria-disabled`로 막고, 초점이 떠난 뒤 다시 그려질 때 `disabled`가 된다 |
+| `LoadView(load, label, onRetry = …)` · `ListLoadView(…, onRetry = …)` | 실패 상자에 "다시 시도" 버튼을 놓는다. `val retry = rememberRetry()`를 두고 `rememberLoad(키, retry.turn) { … }`처럼 키에 `retry.turn`을 넣은 뒤 `onRetry = retry::again`을 넘긴다 |
+| `rememberSubmitState()` (`SubmitState`) | 제출 폼의 뼈대다. `onSubmit`에서 `form.submit(firstInvalidId) { 요청 }`을 부른다. 틀린 칸이 있으면(`firstInvalidId`가 null이 아니면) 그 칸에 초점을 주고 끝내고, 없으면 `busy`를 켜고 요청을 보낸 뒤 실패를 `failure`(문구)에 담는다. 칸의 오류는 `form.submitted`일 때만 보이고, `FormError(form.failure)` · `Button(…, busy = form.busy, submit = true)`와 함께 쓴다. 성공해 폼을 비울 때 `form.reset()` |
+| `ScrollRestore` (`app`) | `Router`가 떠날 때의 스크롤을 `history.state`에 남기고(스크롤이 멈추면 150ms 뒤, 이동 직전, `pagehide`), 뒤로 · 앞으로 가기와 새로 고침에서 되살린다. 문서가 그 높이에 닿을 때까지 3초 동안 프레임마다 맞추고 사용자가 움직이면(휠 · 터치 · 키 · 누르기) 그만둔다. 내용이 그보다 늦게 그려지는 화면("더 보기"로 이은 목록을 되살리는 화면)은 다 그린 뒤 `ScrollRestore.settle()`을 부른다. 남은 값이 있으면 그 자리로 옮기고 없으면 아무 일도 하지 않는다. 값만 읽으려면 `ScrollRestore.pending` |
+| `CategoryMenu.load` (`app`) | 분류 나무의 불러오기 상태(`Load`)다. `tree`는 전과 같이 마지막으로 읽은 나무이고(읽기 전 · 실패하면 빈 목록), 한 번 읽은 뒤의 실패는 앞의 나무를 그대로 둔다. 다시 읽기는 `CategoryMenu.refresh()` |
 
 ## 디자인 시스템 버전 올리기
 
@@ -178,7 +197,7 @@ tar xzf gijunpark-design-system-<버전>.tgz
 
 - 화면 CSS(`styles.css`)는 `--ds-*` 토큰만 쓴다. 숫자 색 · hex를 직접 쓰지 않는다. 앱 변수는 `--cm-*`이고 기존 토큰을 가리키기만 한다.
 - 서버 계약 값(경로 · 에러코드 · enum 이름)은 `contract`에만 적는다. 화면 코드에 문자열로 쓰지 않는다. 바뀌면 F001을 먼저 고친다. F001에 없는 값은 넣지 않는다.
-- 화면 문구(에러 · 라벨)는 `core`의 `text`에 둔다. 저장 키는 `StorageKeys`에 둔다. `index.html`의 테마 스크립트만 `commerce-theme`을 직접 쓴다.
+- 화면 문구(에러 · 라벨)는 `core`의 `text`에 둔다. 문구에 들어가는 판매 규칙의 숫자(20가지 · 2MiB)는 `CommerceRules`에서 끼워 넣는다. 저장 키는 `StorageKeys`에 둔다. `index.html`의 테마 스크립트만 `commerce-theme`을 직접 쓴다.
 - 금액 · 수량은 `Long`이다. 곱셈 · 덧셈은 `ExactMath`로 한다. `<ds-grid>`에는 포맷한 글자나 숫자로 바꿔 넘긴다.
 - `<ds-grid>`의 `render`는 HTML을 돌려준다. 사용자 입력에서 온 글자는 `escapeHtml`을 거친다.
 - **테스트는 Kotest `FunSpec`** 이고 `jvmTest` · `jsNodeTest` 둘 다로 돈다. 이름은 `test("~면 ~다")` 꼴의 한국어 문장이고, 단언은 kotest 단언(`shouldBe` · `shouldThrow` · `withClue`)을 쓴다. 테스트마다 새 상태가 필요한 스펙(`DemoFixture`를 쥔 스펙)은 `isolationMode = IsolationMode.InstancePerRoot`를 둔다. JS에서는 애너테이션 설정(`@DisplayName` 등)이 먹지 않아 스펙 이름은 클래스 이름 그대로이고, mockk는 JVM 전용이라 가짜 구현은 손으로 쓴다. 테스트 이름에 `.`을 넣지 않는다 (JS 리포트가 공백으로 바꾼다). JS 리포트의 `Kotest.Executor` 한 건은 Kotest의 진입점이다.

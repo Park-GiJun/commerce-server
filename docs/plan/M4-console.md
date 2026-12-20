@@ -1,6 +1,6 @@
 # M4. 콘솔: 더미 백엔드로 화면을 먼저 만들고 gateway에 붙인다
 
-> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
+> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이고, 15~18(화면 다듬기)은 진행 중이다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
 
 ## 목표
 
@@ -39,6 +39,10 @@
 | 12 | [M4/12-takt-lineup.md](M4/12-takt-lineup.md) | 가게 컨셉을 게이밍 주변기기 브랜드 Takt로: 라인업과 분류 나무, 상품 묶음, 메인 전시 · 문구 · 그림 | 08 · 09 · 10 |
 | 13 | [M4/13-main-layout.md](M4/13-main-layout.md) | 메인 화면의 배치: 기획전을 제목 탭으로 하나만 펴 보이고, 인기상품을 상단 분류 줄의 순위 띠로 옮긴다 | 08 · 12 |
 | 14 | [M4/14-support-pages.md](M4/14-support-pages.md) | 고객 지원 화면: 공지사항(목록 · 상세) · 자주 묻는 질문(분류 · 찾기 · 펼침) · 고객센터, 꼬리말의 링크. 포트 `SupportApi`와 고정 시드. 백엔드는 없다 | 04 · 12 |
+| 15 | [M4/15-ui-foundation-a11y.md](M4/15-ui-foundation-a11y.md) | 화면 다듬기 1: 공통 부품(버튼의 `busy`, 실패 상자의 "다시 시도", 제출 폼의 뼈대), 라우터 · 셸(뒤로 가기의 스크롤 복원, 로그인 뒤 돌아가기, 건너뛰기 링크, 메뉴 · 분류 패널의 키보드), 반응형(768px 이하의 머리말 높이 · 터치 대상, 769~1024px의 배치), 오류 문구(F001 §6의 회원 에러코드, status별 문구) | 03 · 04 · 05 · 13 · 14 |
+| 16 | [M4/16-buyer-browse-polish.md](M4/16-buyer-browse-polish.md) | 화면 다듬기 2: 구매자의 탐색 화면(메인 · 상품 목록 · 상세 · 고객 지원) | 03 · 08 · 13 · 14. 15의 공통 부품을 쓰는 일은 15 뒤 |
+| 17 | [M4/17-purchase-flow-polish.md](M4/17-purchase-flow-polish.md) | 화면 다듬기 3: 구매 흐름(장바구니 · 주문서 · 결제 · 주문 내역 · 주문 상세) | 04. 15의 공통 부품을 쓰는 일은 15 뒤 |
+| 18 | [M4/18-admin-polish.md](M4/18-admin-polish.md) | 화면 다듬기 4: 관리자 화면(분류 · 상품 · 재고 · 배송 · 이벤트 · 기획전) | 05 · 08. 15의 공통 부품을 쓰는 일은 15 뒤 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 

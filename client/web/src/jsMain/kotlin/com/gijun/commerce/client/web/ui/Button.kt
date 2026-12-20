@@ -1,12 +1,15 @@
 package com.gijun.commerce.client.web.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import kotlinx.browser.document
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Button as HtmlButton
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.Element
 
 enum class ButtonVariant(
     val classNames: List<String>,
@@ -15,6 +18,10 @@ enum class ButtonVariant(
     Secondary(listOf("ds-button", "ds-button-secondary")),
     Ghost(listOf("ds-button", "ds-button-ghost")),
     DangerSoft(listOf("ds-button", "ds-button-danger-soft")),
+}
+
+private class Mounted {
+    var element: Element? = null
 }
 
 @Composable
@@ -28,19 +35,34 @@ fun Button(
     submit: Boolean = false,
     extraClass: String? = null,
     ariaLabel: String? = null,
+    busy: Boolean = false,
     onClick: () -> Unit = {},
 ) {
+    val mounted = remember { Mounted() }
+    val focused = mounted.element != null && document.activeElement === mounted.element
+    val held = busy || (!enabled && focused)
     HtmlButton({
         classes(*variant.classNames.toTypedArray())
         if (small) classes("ds-button-sm")
         if (block) classes("ds-button-block")
         if (extraClass != null) classes(extraClass)
         type(if (submit) ButtonType.Submit else ButtonType.Button)
-        if (!enabled) disabled()
+        if (held) attr("aria-disabled", "true") else if (!enabled) disabled()
+        if (busy) attr("aria-busy", "true")
         if (ariaLabel != null) attr("aria-label", ariaLabel)
-        if (!submit) onClick { onClick() }
+        onClick { event ->
+            if (held) {
+                event.preventDefault()
+                return@onClick
+            }
+            if (!submit) onClick()
+        }
+        ref { element ->
+            mounted.element = element
+            onDispose { mounted.element = null }
+        }
     }) {
-        if (icon != null) Icon(icon)
+        if (busy) Icon("loader-circle", "spinner-icon") else if (icon != null) Icon(icon)
         Span { Text(label) }
     }
 }

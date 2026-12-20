@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.app
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.nav.LoginReturn
 import com.gijun.commerce.client.core.nav.Route
 import kotlinx.browser.window
 
@@ -13,34 +14,37 @@ object Router {
     var search by mutableStateOf(window.location.search)
         private set
 
-    private var afterLogin: String? = null
-
     fun start() {
-        window.addEventListener("popstate", { sync() })
+        ScrollRestore.start()
+        window.addEventListener("popstate", {
+            sync()
+            ScrollRestore.arrive()
+        })
     }
 
     fun go(url: String) {
         if (url == here()) return
+        ScrollRestore.leave()
         window.history.pushState(null, "", url)
         sync()
         window.scrollTo(0.0, 0.0)
     }
 
     fun replace(url: String) {
+        ScrollRestore.forget()
         window.history.replaceState(null, "", url)
         sync()
         window.scrollTo(0.0, 0.0)
     }
 
     fun goLogin() {
-        if (window.location.pathname != Route.LOGIN_URL) afterLogin = here()
-        go(Route.LOGIN_URL)
+        if (route == Route.Login) return
+        val url = LoginReturn.loginUrl(here())
+        if (route.requiresLogin && !Session.isSignedIn) replace(url) else go(url)
     }
 
     fun leaveLogin() {
-        val next = afterLogin ?: Route.MAIN_URL
-        afterLogin = null
-        go(next)
+        replace(LoginReturn.next(window.location.search))
     }
 
     private fun here(): String = window.location.pathname + window.location.search

@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.Session
 import com.gijun.commerce.client.web.app.Theme
@@ -34,17 +35,17 @@ fun main() {
     Router.start()
     renderComposable(rootElementId = "root") {
         val route = Router.route
-        Shell(route, barEnd = { if (route !is Route.Admin) PopularTicker(route) }) { Page(route) }
+        Shell(route, barEnd = { if (route !is Route.Admin) PopularTicker(route == Route.Main) }) { Page(route) }
     }
 }
 
 @Composable
 private fun Page(route: Route) {
     if (route.requiresLogin && !Session.isSignedIn) {
-        PageHeader("로그인이 필요합니다")
+        PageHeader(ShellText.LOGIN_REQUIRED_TITLE)
         Card {
-            StateBlock("lock", "로그인한 뒤에 볼 수 있습니다", "장바구니와 주문 내역은 내 것만 보입니다.") {
-                Button("로그인", ButtonVariant.Primary, icon = "log-in") { Router.goLogin() }
+            StateBlock("lock", ShellText.LOGIN_REQUIRED_HEADLINE, ShellText.LOGIN_REQUIRED_BODY) {
+                Button(ShellText.LOGIN, ButtonVariant.Primary, icon = "log-in") { Router.goLogin() }
             }
         }
         return
@@ -53,7 +54,7 @@ private fun Page(route: Route) {
         PageHeader(AdminText.ADMIN_ONLY_TITLE)
         Card {
             StateBlock("lock", AdminText.ADMIN_ONLY_TITLE, AdminText.ADMIN_ONLY_BODY) {
-                Button("상품 목록", ButtonVariant.Primary, icon = "list") { Router.go(Route.PRODUCTS_URL) }
+                Button(ShellText.GO_PRODUCTS, ButtonVariant.Primary, icon = "list") { Router.go(Route.PRODUCTS_URL) }
             }
         }
         return
@@ -74,10 +75,10 @@ private fun Page(route: Route) {
         Route.Support -> SupportPage()
         is Route.Admin -> AdminPage(route.section)
         is Route.NotFound -> {
-            PageHeader("없는 화면", route.path)
+            PageHeader(ShellText.NOT_FOUND_TITLE, route.path)
             Card {
-                StateBlock("circle-help", "이 주소에는 화면이 없습니다", "주소를 다시 확인하거나 첫 화면에서 시작해 주세요.") {
-                    Button("첫 화면", ButtonVariant.Primary, icon = "house") { Router.go(Route.MAIN_URL) }
+                StateBlock("circle-help", ShellText.NOT_FOUND_HEADLINE, ShellText.NOT_FOUND_BODY) {
+                    Button(ShellText.GO_MAIN, ButtonVariant.Primary, icon = "house") { Router.go(Route.MAIN_URL) }
                 }
             }
         }

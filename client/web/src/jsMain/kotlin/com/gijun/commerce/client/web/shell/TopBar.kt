@@ -1,0 +1,117 @@
+package com.gijun.commerce.client.web.shell
+
+import androidx.compose.runtime.Composable
+import com.gijun.commerce.client.core.nav.MenuItem
+import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.ShellText
+import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.web.app.CartBadge
+import com.gijun.commerce.client.web.app.Router
+import com.gijun.commerce.client.web.app.Session
+import com.gijun.commerce.client.web.app.Theme
+import com.gijun.commerce.client.web.ui.AppLink
+import com.gijun.commerce.client.web.ui.Button
+import com.gijun.commerce.client.web.ui.ButtonVariant
+import com.gijun.commerce.client.web.ui.Icon
+import com.gijun.commerce.client.web.ui.IconButton
+import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.Nav
+import org.jetbrains.compose.web.dom.Span
+import org.jetbrains.compose.web.dom.Text
+
+private const val NAV_ID = "top-nav"
+const val TOP_NAV = "shell-nav"
+const val TOP_NAV_ITEM = "shell-nav-item"
+const val MENU_BUTTON = "shell-menu-button"
+
+@Composable
+fun TopBar(
+    route: Route,
+    menuOpen: Boolean,
+    onMenuToggle: () -> Unit,
+    onMenuClose: () -> Unit,
+    search: @Composable () -> Unit,
+) {
+    Div({ classes("shell-top-inner") }) {
+        AppLink(Route.MAIN_URL, "shell-brand") {
+            Icon("cpu", "shell-brand-mark")
+            Span { Text(ShopText.NAME) }
+        }
+        Nav({
+            id(NAV_ID)
+            classes(TOP_NAV)
+            if (menuOpen) classes("is-open")
+            attr("aria-label", "주 메뉴")
+            onClick { event -> if (event.target.asDynamic().closest("a") != null) onMenuClose() }
+        }) {
+            MenuItem.entries.filter { it.isVisibleTo(Session.role) }.forEach { item ->
+                AppLink(item.url, TOP_NAV_ITEM, current = item.isActive(route)) {
+                    Icon(item.iconName)
+                    Span { Text(item.label) }
+                    if (item == MenuItem.CART) CartCount()
+                }
+            }
+        }
+        search()
+        Div({ classes("shell-tools") }) {
+            Account()
+            AppLink(
+                Route.CART_URL,
+                "ds-button",
+                "ds-button-ghost",
+                "ds-button-icon",
+                "shell-cart-quick",
+            ) {
+                Icon("shopping-cart")
+                Span({ classes("sr-only") }) { Text(MenuItem.CART.label) }
+                CartCount()
+            }
+            IconButton(
+                icon = if (Theme.isDark) "sun" else "moon",
+                label = if (Theme.isDark) "밝은 화면으로 바꾸기" else "어두운 화면으로 바꾸기",
+            ) { Theme.toggle() }
+            IconButton(
+                icon = if (menuOpen) "x" else "menu",
+                label = if (menuOpen) "메뉴 닫기" else "메뉴 열기",
+                extraClass = MENU_BUTTON,
+                expanded = menuOpen,
+                controls = NAV_ID,
+            ) { onMenuToggle() }
+        }
+    }
+}
+
+@Composable
+private fun CartCount() {
+    if (CartBadge.lineCount <= 0) return
+    Span({ classes("ds-badge", "ds-badge-brand") }) {
+        Text(CartBadge.lineCount.toString())
+        Span({ classes("sr-only") }) { Text("가지 담김") }
+    }
+}
+
+@Composable
+private fun Account() {
+    val email = Session.email
+    if (email == null) {
+        Button(ShellText.LOGIN, ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
+        return
+    }
+    Span({
+        classes("shell-user")
+        attr("title", email)
+    }) { Text(email) }
+    Button("로그아웃", ButtonVariant.Secondary, icon = "log-out", small = true) {
+        Session.signOut()
+        Router.go(Route.MAIN_URL)
+    }
+}
+
+private val MenuItem.iconName: String
+    get() =
+        when (this) {
+            MenuItem.PRODUCTS -> "package"
+            MenuItem.CART -> "shopping-cart"
+            MenuItem.ORDERS -> "receipt"
+            MenuItem.ADMIN -> "settings"
+        }

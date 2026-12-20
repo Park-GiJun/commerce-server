@@ -7,33 +7,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.CartBadge
 import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.Session
-import com.gijun.commerce.client.web.app.Theme
-import com.gijun.commerce.client.web.ui.AppLink
-import com.gijun.commerce.client.web.ui.Button
-import com.gijun.commerce.client.web.ui.ButtonVariant
-import com.gijun.commerce.client.web.ui.Icon
-import com.gijun.commerce.client.web.ui.IconButton
+import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.dsObject
 import kotlinx.browser.document
+import kotlinx.browser.window
+import org.jetbrains.compose.web.dom.A
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Header
 import org.jetbrains.compose.web.dom.Main
-import org.jetbrains.compose.web.dom.Nav
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
 
 private const val MAIN_ID = "main"
-private const val NAV_ID = "top-nav"
-private const val MENU_BUTTON = "shell-menu-button"
+private const val MENU_SCOPE = ".$TOP_NAV, .$MENU_BUTTON"
+private const val NARROW = "(max-width: 768px)"
 private const val DENSITY_BUYER = "comfortable"
 private const val DENSITY_ADMIN = "compact"
 
@@ -48,29 +43,50 @@ fun Shell(
     var categoriesOpen by remember { mutableStateOf(false) }
     val email = Session.email
     val search = Router.search
+    val narrow = rememberNarrow()
     LaunchedEffect(route, search) {
         document.title = ShopText.pageTitle(route.title)
         menuOpen = false
         categoriesOpen = false
-        if (entered) document.getElementById(MAIN_ID)?.asDynamic()?.focus(dsObject("preventScroll" to true))
+    }
+    LaunchedEffect(route) {
+        if (entered) focusMain(scroll = false)
         entered = true
     }
-    LaunchedEffect(route, email) {
-        CategoryMenu.refresh()
-        CartBadge.refresh()
+    LaunchedEffect(email) { CategoryMenu.refresh() }
+    LaunchedEffect(route, email) { CartBadge.refresh() }
+    LaunchedEffect(menuOpen) {
+        if (!menuOpen) return@LaunchedEffect
+        awaitNextFrame()
+        focusFirst(".$TOP_NAV_ITEM")
     }
-    DisposableEffect(categoriesOpen) {
+    DisposableEffect(menuOpen || categoriesOpen) {
         val closeOutside: (Event) -> Unit = { event ->
-            val inside = event.target.asDynamic().closest(".$CATEGORY_BAR")
-            if (inside == null) categoriesOpen = false
+            val target = event.target.asDynamic()
+            if (target.closest(CATEGORY_SCOPE) == null) categoriesOpen = false
+            if (target.closest(MENU_SCOPE) == null) menuOpen = false
         }
-        if (categoriesOpen) document.addEventListener("click", closeOutside)
+        if (menuOpen || categoriesOpen) document.addEventListener("click", closeOutside)
         onDispose { document.removeEventListener("click", closeOutside) }
     }
 
     Div({ classes("shell") }) {
+        A(href = "#$MAIN_ID", attrs = {
+            classes("skip-link")
+            onClick { event ->
+                event.preventDefault()
+                focusMain(scroll = true)
+            }
+        }) { Text(ShellText.SKIP_TO_MAIN) }
         Header({
             classes("shell-top")
+            addEventListener("focusout") { event ->
+                val next = event.nativeEvent.asDynamic().relatedTarget
+                if (next != null) {
+                    if (next.closest(CATEGORY_SCOPE) == null) categoriesOpen = false
+                    if (next.closest(MENU_SCOPE) == null) menuOpen = false
+                }
+            }
             onKeyDown { event ->
                 if (event.key != "Escape") return@onKeyDown
                 if (categoriesOpen) {
@@ -82,63 +98,14 @@ fun Shell(
                 }
             }
         }) {
-            Div({ classes("shell-top-inner") }) {
-                AppLink(Route.MAIN_URL, "shell-brand") {
-                    Icon("cpu", "shell-brand-mark")
-                    Span { Text(ShopText.NAME) }
-                }
-                Nav({
-                    id(NAV_ID)
-                    classes("shell-nav")
-                    if (menuOpen) classes("is-open")
-                    attr("aria-label", "주 메뉴")
-                }) {
-                    MenuItem.entries.filter { it.isVisibleTo(Session.role) }.forEach { item ->
-                        AppLink(item.url, "shell-nav-item", current = item.isActive(route)) {
-                            Icon(item.iconName)
-                            Span { Text(item.label) }
-                            if (item == MenuItem.CART && CartBadge.lineCount > 0) {
-                                Span({ classes("ds-badge", "ds-badge-brand") }) {
-                                    Text(CartBadge.lineCount.toString())
-                                    Span({ classes("sr-only") }) { Text("가지 담김") }
-                                }
-                            }
-                        }
-                    }
-                }
+            TopBar(route, menuOpen, { menuOpen = !menuOpen }, { menuOpen = false }) { if (!narrow) SearchBox(search) }
+            CategoryBar(route, categoriesOpen, { categoriesOpen = !categoriesOpen }, { categoriesOpen = false }) { if (!narrow) barEnd() }
+        }
+        if (narrow) {
+            Div({ classes("shell-sub") }) {
                 SearchBox(search)
-                Div({ classes("shell-tools") }) {
-                    Account()
-                    AppLink(
-                        Route.CART_URL,
-                        "ds-button",
-                        "ds-button-ghost",
-                        "ds-button-icon",
-                        "shell-cart-quick",
-                    ) {
-                        Icon("shopping-cart")
-                        Span({ classes("sr-only") }) { Text(MenuItem.CART.label) }
-                        if (CartBadge.lineCount > 0) {
-                            Span({ classes("ds-badge", "ds-badge-brand") }) {
-                                Text(CartBadge.lineCount.toString())
-                                Span({ classes("sr-only") }) { Text("가지 담김") }
-                            }
-                        }
-                    }
-                    IconButton(
-                        icon = if (Theme.isDark) "sun" else "moon",
-                        label = if (Theme.isDark) "밝은 화면으로 바꾸기" else "어두운 화면으로 바꾸기",
-                    ) { Theme.toggle() }
-                    IconButton(
-                        icon = if (menuOpen) "x" else "menu",
-                        label = if (menuOpen) "메뉴 닫기" else "메뉴 열기",
-                        extraClass = MENU_BUTTON,
-                        expanded = menuOpen,
-                        controls = NAV_ID,
-                    ) { menuOpen = !menuOpen }
-                }
+                barEnd()
             }
-            CategoryBar(route, categoriesOpen, { categoriesOpen = !categoriesOpen }, barEnd)
         }
         Main({
             id(MAIN_ID)
@@ -153,31 +120,21 @@ fun Shell(
 }
 
 @Composable
-private fun Account() {
-    val email = Session.email
-    if (email == null) {
-        Button("로그인", ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
-        return
+private fun rememberNarrow(): Boolean {
+    val query = remember { window.matchMedia(NARROW) }
+    var narrow by remember { mutableStateOf(query.matches) }
+    DisposableEffect(query) {
+        val listener: (Event) -> Unit = { narrow = query.matches }
+        query.asDynamic().addEventListener("change", listener)
+        onDispose { query.asDynamic().removeEventListener("change", listener) }
     }
-    Span({
-        classes("shell-user")
-        attr("title", email)
-    }) { Text(email) }
-    Button("로그아웃", ButtonVariant.Secondary, icon = "log-out", small = true) {
-        Session.signOut()
-        Router.go(Route.MAIN_URL)
-    }
+    return narrow
+}
+
+private fun focusMain(scroll: Boolean) {
+    document.getElementById(MAIN_ID)?.asDynamic()?.focus(dsObject("preventScroll" to !scroll))
 }
 
 private fun focusFirst(selector: String) {
     document.querySelector(selector).unsafeCast<HTMLElement?>()?.focus()
 }
-
-private val MenuItem.iconName: String
-    get() =
-        when (this) {
-            MenuItem.PRODUCTS -> "package"
-            MenuItem.CART -> "shopping-cart"
-            MenuItem.ORDERS -> "receipt"
-            MenuItem.ADMIN -> "settings"
-        }

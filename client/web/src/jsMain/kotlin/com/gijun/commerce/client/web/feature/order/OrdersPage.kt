@@ -14,6 +14,7 @@ import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.core.nav.OrderListParams
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderRules
+import com.gijun.commerce.client.core.rule.SettlingWait
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.OrderText
@@ -30,9 +31,9 @@ import com.gijun.commerce.client.web.ui.ListLoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.Tone
+import com.gijun.commerce.client.web.ui.focusById
 import com.gijun.commerce.client.web.ui.toast
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.browser.document
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.dom.Div
@@ -41,9 +42,9 @@ import org.jetbrains.compose.web.dom.Nav
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
-import org.w3c.dom.HTMLElement
 
-private const val PENDING_POLL_MILLIS = 900L
+private const val TICK_MILLIS = 1_000L
+private const val EXPIRY_POLL_TICKS = 5
 
 @Composable
 fun OrdersPage() {
@@ -51,24 +52,41 @@ fun OrdersPage() {
     val query = OrderQuery(params.status)
     var page by remember(query) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
     var loadingMore by remember(query) { mutableStateOf(false) }
+    var now by remember { mutableStateOf(BrowserClock.nowMillis()) }
+    var settlingWaited by remember(query) { mutableStateOf(0L) }
     val latest by rememberUpdatedState(query)
     val scope = rememberCoroutineScope()
     LaunchedEffect(query) { page = Load.of { Backend.api.orders(query) } }
 
-    val settling =
-        (page as? Load.Ready)
-            ?.value
-            ?.items
-            ?.filter { OrderRules.isSettling(it.status) }
-            ?.map { it.orderId }
-            .orEmpty()
+    suspend fun reload(orderIds: List<String>) {
+        val fresh = orderIds.mapNotNull { orderId -> (Load.of { Backend.api.order(orderId) } as? Load.Ready)?.value }
+        val shown = (page as? Load.Ready)?.value ?: return
+        val merged = shown.items.map { order -> fresh.firstOrNull { it.orderId == order.orderId } ?: order }
+        if (merged != shown.items) page = Load.Ready(shown.copy(items = merged))
+    }
+
+    val items = (page as? Load.Ready)?.value?.items.orEmpty()
+    val settling = items.filter { OrderRules.isSettling(it.status) }.map { it.orderId }
+    val timed = items.any { OrderRules.canCancel(it.status) }
     LaunchedEffect(query, settling) {
+        val since = BrowserClock.nowMillis()
+        settlingWaited = 0L
         while (settling.isNotEmpty()) {
-            delay(PENDING_POLL_MILLIS)
-            val fresh = settling.mapNotNull { orderId -> (Load.of { Backend.api.order(orderId) } as? Load.Ready)?.value }
-            val shown = (page as? Load.Ready)?.value ?: return@LaunchedEffect
-            val merged = shown.items.map { order -> fresh.firstOrNull { it.orderId == order.orderId } ?: order }
-            if (merged != shown.items) page = Load.Ready(shown.copy(items = merged))
+            delay(SettlingWait.pollMillis(settlingWaited))
+            reload(settling)
+            now = BrowserClock.nowMillis()
+            settlingWaited = now - since
+        }
+    }
+    LaunchedEffect(query, timed) {
+        var ticks = 0
+        while (timed) {
+            delay(TICK_MILLIS)
+            now = BrowserClock.nowMillis()
+            ticks++
+            if (ticks % EXPIRY_POLL_TICKS != 0) continue
+            val due = (page as? Load.Ready)?.value?.items.orEmpty().filter { OrderRules.isExpiryDue(it, now) }
+            if (due.isNotEmpty()) reload(due.map { it.orderId })
         }
     }
 
@@ -91,14 +109,13 @@ fun OrdersPage() {
                         Button("상품 보러 가기", ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
                     }
                 } else {
-                    StateBlock("receipt", "${OrderText.status(filter)} 상태의 주문이 없습니다", "다른 상태를 골라 보세요.")
+                    StateBlock("receipt", OrderText.emptyFiltered(filter), OrderText.EMPTY_FILTERED_BODY)
                 }
             }
             return@ListLoadView
         }
-        val now = BrowserClock.nowMillis()
         Ul({ classes("order-list") }) {
-            loaded.items.forEach { order -> key(order.orderId) { Li { OrderCard(order, now) } } }
+            loaded.items.forEach { order -> key(order.orderId) { Li { OrderCard(order, now, settlingWaited) } } }
         }
         val cursor = loaded.nextCursor
         if (cursor != null) {
@@ -113,7 +130,7 @@ fun OrdersPage() {
                             val firstNew = next.items.firstOrNull()?.orderId
                             if (firstNew != null && latest == query) {
                                 awaitNextFrame()
-                                document.getElementById(orderLinkId(firstNew)).unsafeCast<HTMLElement?>()?.focus()
+                                focusById(orderLinkId(firstNew))
                             }
                         } catch (e: CancellationException) {
                             throw e
@@ -126,7 +143,7 @@ fun OrdersPage() {
                 }
             }
         } else {
-            P({ classes("more-end") }) { Text("주문 ${loaded.items.size}건을 모두 봤습니다") }
+            P({ classes("more-end") }) { Text(OrderText.allSeen(loaded.items.size)) }
         }
     }
 }

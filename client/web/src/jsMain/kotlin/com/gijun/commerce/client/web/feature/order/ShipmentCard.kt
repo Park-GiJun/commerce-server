@@ -24,7 +24,7 @@ fun ShipmentCard(shipments: List<Shipment>) {
             if (shipment != null) ShipmentStatusBadge(shipment.status)
         }
         if (shipment == null) {
-            P({ classes("cart-hint") }) { Text("배송 정보를 준비하고 있습니다. 잠시 뒤 새로 고쳐 주세요.") }
+            P({ classes("cart-hint") }) { Text(ShipmentText.PREPARING) }
             return@Section
         }
         Steps("배송 진행", OrderProgress.along(ShipmentStatus.entries, shipment.status), vertical = true) { step ->

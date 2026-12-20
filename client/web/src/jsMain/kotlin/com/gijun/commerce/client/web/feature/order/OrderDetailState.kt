@@ -11,6 +11,7 @@ import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.rule.OrderRules
+import com.gijun.commerce.client.core.rule.SettlingWait
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.web.app.Backend
@@ -23,7 +24,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val PENDING_POLL_MILLIS = 700L
 private const val TICK_MILLIS = 1_000L
 private const val OVERDUE_POLL_TICKS = 5
 
@@ -44,6 +44,8 @@ class OrderDetailState(
     private val orderId: String,
     private val scope: CoroutineScope,
 ) {
+    private var asking = false
+
     var view by mutableStateOf<Load<OrderView>>(Load.Loading)
         private set
 
@@ -53,21 +55,35 @@ class OrderDetailState(
     var busy by mutableStateOf(false)
         private set
 
+    var settlingWaitedMillis by mutableStateOf(0L)
+        private set
+
     suspend fun load() {
         view = Load.of { loadView(orderId) }
         now = BrowserClock.nowMillis()
     }
 
-    suspend fun refresh(): Boolean {
+    suspend fun refresh(): Load<OrderView> {
         val loaded = Load.of { loadView(orderId) }
         now = BrowserClock.nowMillis()
         if (loaded is Load.Ready) view = loaded
-        return loaded is Load.Ready
+        return loaded
     }
 
-    fun act(block: suspend () -> Unit) {
-        if (busy) return
+    fun act(
+        ask: suspend () -> Boolean = { true },
+        block: suspend () -> Unit,
+    ) {
+        if (busy || asking) return
+        asking = true
         scope.launch {
+            val agreed =
+                try {
+                    ask()
+                } finally {
+                    asking = false
+                }
+            if (!agreed || busy) return@launch
             busy = true
             try {
                 block()
@@ -83,10 +99,13 @@ class OrderDetailState(
     }
 
     suspend fun follow(order: Order) {
+        settlingWaitedMillis = 0L
         if (OrderRules.isSettling(order.status)) {
+            val since = BrowserClock.nowMillis()
             while (true) {
-                delay(PENDING_POLL_MILLIS)
+                delay(SettlingWait.pollMillis(settlingWaitedMillis))
                 refresh()
+                settlingWaitedMillis = now - since
             }
         }
         CartBadge.refresh()

@@ -1,7 +1,12 @@
 package com.gijun.commerce.client.web.ui
 
 import androidx.compose.runtime.Composable
+import com.gijun.commerce.client.core.format.Format
+import com.gijun.commerce.client.core.text.SalesText
+import org.jetbrains.compose.web.css.percent
+import org.jetbrains.compose.web.css.width
 import org.jetbrains.compose.web.dom.Div
+import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
@@ -18,4 +23,34 @@ fun AmountRow(
         Span({ classes("amount-label") }) { Text(label) }
         Span({ classes("amount-value") }) { Text(value) }
     }
+}
+
+@Composable
+fun AmountSummary(
+    itemsAmount: Long,
+    shippingFee: Long,
+    totalAmount: Long,
+    shippingHint: String? = null,
+    shippingProgress: Int = 0,
+) {
+    AmountRow("상품 금액", Format.won(itemsAmount))
+    AmountRow("배송비", if (shippingFee == 0L) SalesText.FREE_SHIPPING else Format.won(shippingFee))
+    if (shippingHint != null) {
+        Div({ classes("amount-hint") }) {
+            P({ classes("amount-hint-text") }) {
+                Icon("truck")
+                Span { Text(shippingHint) }
+            }
+            Div({
+                classes("amount-progress")
+                attr("aria-hidden", "true")
+            }) {
+                Span({
+                    classes("amount-progress-bar")
+                    style { width(shippingProgress.percent) }
+                })
+            }
+        }
+    }
+    AmountRow("결제 금액", Format.won(totalAmount), total = true)
 }

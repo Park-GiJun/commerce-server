@@ -23,7 +23,7 @@ class GridColumn(
     val sortable: Boolean = true,
     val pinned: String? = null,
 ) {
-    fun toJs(): Any =
+    fun toJs(gridSortable: Boolean = true): Any =
         dsObject(
             "key" to key,
             "label" to label,
@@ -31,9 +31,13 @@ class GridColumn(
             "type" to if (numeric) "number" else null,
             "align" to align,
             "render" to render,
-            "sortable" to false.takeIf { !sortable },
+            "sortable" to false.takeIf { !sortable || !gridSortable },
             "pinned" to pinned,
         )
+}
+
+private class Hidden {
+    var keys: Set<String> = emptySet()
 }
 
 @Composable
@@ -45,10 +49,14 @@ fun DsGrid(
     height: Int? = null,
     onRowClick: ((dynamic) -> Unit)? = null,
     label: String? = null,
+    currentKey: String? = null,
+    sortable: Boolean = true,
+    hiddenKeys: Set<String> = emptySet(),
     onAction: ((String, String) -> Unit)? = null,
 ) {
     val currentAction by rememberUpdatedState(onAction)
     var element by remember { mutableStateOf<HTMLElement?>(null) }
+    val hidden = remember { Hidden() }
     TagElement<HTMLElement>(
         tagName = "ds-grid",
         applyAttrs = {
@@ -57,7 +65,6 @@ fun DsGrid(
             if (label != null) attr("aria-label", label)
             ref { mounted ->
                 mounted.asDynamic().rowKey = rowKey
-                mounted.asDynamic().columns = columns.map { it.toJs() }.toTypedArray()
                 val rowListener: (Event) -> Unit = { event -> onRowClick?.invoke(event.asDynamic().detail.row) }
                 mounted.addEventListener("row-click", rowListener)
                 val actionListener: (Event) -> Unit = { event ->
@@ -82,8 +89,29 @@ fun DsGrid(
         mounted?.setAttribute("empty-text", emptyText)
         onDispose { }
     }
+    DisposableEffect(mounted, columns, sortable) {
+        if (mounted != null) {
+            if (!sortable) mounted.asDynamic().sorts = emptyArray<Any>()
+            mounted.asDynamic().columns = columns.map { it.toJs(sortable) }.toTypedArray()
+        }
+        onDispose { }
+    }
+    DisposableEffect(mounted, hiddenKeys) {
+        if (mounted != null) {
+            (hidden.keys - hiddenKeys).forEach { mounted.asDynamic().hideColumn(it, false) }
+            (hiddenKeys - hidden.keys).forEach { mounted.asDynamic().hideColumn(it, true) }
+            hidden.keys = hiddenKeys
+        } else {
+            hidden.keys = emptySet()
+        }
+        onDispose { }
+    }
     DisposableEffect(mounted, rows) {
         if (mounted != null) mounted.asDynamic().rows = rows.toTypedArray()
+        onDispose { }
+    }
+    DisposableEffect(mounted, currentKey) {
+        if (mounted != null) mounted.asDynamic().current = currentKey
         onDispose { }
     }
 }

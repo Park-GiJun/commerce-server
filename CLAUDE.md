@@ -119,6 +119,23 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 - 서비스 예외는 `libs/kernel`의 sealed `DomainException` 카테고리(`Validation` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `Unprocessable` 422, `Unavailable` 503 …) 중 하나를 상속한다. `RuntimeException`을 직접 상속하지 않는다.
 - 에러코드 enum은 서비스마다 하나씩(`UserErrorCode`, `CatalogErrorCode`, `InventoryErrorCode`, `CartErrorCode`, `OrderErrorCode`, `PaymentErrorCode`, `ShippingErrorCode`, `DisplayErrorCode`) 두고, enum에 HTTP status를 넣지 않는다.
 
+### 예외: 번역은 경계에서, 방향마다 한 곳
+
+원시 예외(`IllegalArgumentException`, 제약 위반, 읽기 실패)에 뜻을 붙이는 일은 그 예외가 들어오는 경계의 어댑터가 한다. `DomainException`을 HTTP 응답으로 바꾸는 곳은 `GlobalExceptionHandler` 하나다.
+
+| 원시 예외 | 번역하는 곳 | 결과 |
+|---|---|---|
+| 요청 값의 `require` 실패 (값 타입 · 커맨드 · 조회 입력) | 인바운드 WebAdapter(DTO의 `toCommand()` / `toQuery()`)의 `requestValue { }` | `InvalidRequestException`(400 `INVALID_REQUEST`) |
+| 레코드를 읽지 못함 · 계약과 다른 값 | Kafka 리스너 | `ContractViolationException` → DLT |
+| DB 제약 위반 (UNIQUE · CHECK) | 아웃바운드 persistence 어댑터. `ConstraintViolations.nameOf(e)`로 제약 이름을 본다 | 그 서비스의 `DomainException`, 또는 포트의 반환값(`Boolean` · `null`) |
+| 그 밖 전부 | 번역하지 않는다 | 웹은 500, 리스너는 재시도 뒤 DLT |
+
+- **application은 `try` / `catch`를 쓰지 않는다** (`<Svc>ArchitectureTest`가 본다). 핸들러는 포트가 돌려준 값(`null` · `false`)을 보고 `DomainException`을 던지기만 한다. 제약 위반의 판별을 핸들러에 두지 않는다.
+- domain은 `require` · `check`와 `DomainException`만 던진다. 다른 예외를 `DomainException`으로 바꾸는 `catch`를 두지 않는다. 순수 함수가 바깥 문자열을 풀다가 난 예외를 `IllegalArgumentException`으로 맞추는 것(커서 코덱)은 된다.
+- `GlobalExceptionHandler`가 `IllegalArgumentException`을 400으로 바꾸게 하지 않는다. `requestValue` 밖에서 난 것은 우리 코드나 저장된 값이 틀린 것이고 500이 맞다.
+- 값 타입은 `ValidationException`을 던지지 않는다. 에러코드를 모른다.
+- 새 WebAdapter는 틀린 값마다 400이 나오는지 테스트로 본다. `requestValue`로 감싸지 않으면 500이 되고, 이것은 컴파일도 아키텍처 테스트도 잡지 못한다.
+
 ## 모노레포 구조
 
 ```
@@ -227,6 +244,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 9. 시크릿, API 키가 들어갔는가
 10. `query { }`(replica)를 명령 처리 · 리스너 · "쓰고 바로 읽기"에서 부르는가, 조회 API가 `query { }` 대신 `write { }`로 primary를 잡는가
 11. WebAdapter 이름의 노출 대상(`Admin` · `Internal`)과 command/query가 경로 · 의존하는 UseCase와 맞는가
+12. application에 `try` / `catch`가 있는가, 제약 위반을 persistence 어댑터 밖에서 판별하는가, 요청 값을 `requestValue` 없이 값 타입 · 커맨드로 만드는가
 
 ## 문서 규칙
 

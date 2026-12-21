@@ -84,7 +84,7 @@
 | 가용 재고 | `available_quantity` | 지금 주문에 잡을 수 있는 수량 |
 | 예약 재고 | `reserved_quantity` | 주문에 잡혀 결제를 기다리는 수량 |
 | 입고 | `receive` | 관리자가 가용 재고를 늘린다. 총량이 는다 |
-| 입고 수량 | `quantity` (`ReceiptQuantity`) | 한 번의 입고로 늘리는 수량. 1~1,000,000개 |
+| 입고 수량 | `quantity` (`Quantity`) | 한 번의 입고로 늘리는 수량. 1~1,000,000개. 따로 값 타입을 두지 않고 범위는 `receive`가 지킨다 (§5.3) |
 | 예약 | `reservation` · `reserve` | 주문 하나에 잡은 재고. 가용 → 예약 이동 |
 | 확정 | `commit` | 결제된 주문의 예약 재고를 판매로 뺀다. 총량이 준다 |
 | 해제 | `release` | 취소 · 만료된 주문의 예약 재고를 가용으로 돌린다 |
@@ -119,7 +119,7 @@
 | 감사 컬럼 | `created_at` · `created_by` · `updated_at` · `updated_by` | 행을 만든 시각 · 행위자와 마지막으로 고친 시각 · 행위자. 사람이 직접 만들고 고치는 표에만 둔다 (§5 "감사 컬럼") |
 | 인증 | `auth` | 가입 · 로그인으로 토큰을 받는 일. 애그리거트가 아니라 `user`의 진입점 이름이다 (`/api/auth`, `AuthCommandWebAdapter`). 어댑터는 `inbound/web/user/`에 둔다 |
 
-**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에, 입고 수량 `ReceiptQuantity`(1~1,000,000)는 `inventory`의 `domain/stockitem/vo`에 둔다. 멱등 키 `IdempotencyKey`는 이벤트에 실리지 않지만 `order` · `payment` · `inventory`가 같은 규칙으로 받으므로 여기에 둔다. 이메일 `Email` · 비밀번호 `RawPassword` · 비밀번호 해시 `PasswordHash`는 `user`의 `domain/user/vo`에, 역할 `UserRole`은 `user`의 `domain/user/enums`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
+**값 타입 (`libs/contracts/vo`)**: 여러 서비스가 같은 뜻으로 쓰는 값이다. 배송지의 셋은 `order`가 받아 `order.order.paid.v1`으로 `shipping`에 넘기므로 여기에 둔다. 한 서비스 안에서만 쓰는 값은 그 서비스의 `domain/<agg>/vo`에 둔다. 예: 분류 이름 `CategoryName`은 `catalog`만 쓰므로 `domain/category/vo`에 둔다. 분류 ID `CategoryId`는 `catalog.product.published.v1`으로 `display`에 넘어가므로 여기에 둔다 (§7). 정렬 `ProductSort`도 `catalog`의 조회에만 쓰는 enum이라 `catalog`의 `domain/product/enums`에 둔다. 상품 이름 `ProductName`과 상품 설명 `ProductDescription`은 `catalog`의 `domain/product/vo`에, 송장 번호 `TrackingNo`(`^[A-Z0-9-]{1,30}$`)는 `shipping`의 `domain/shipment/vo`에 둔다. 입고 수량은 따로 값 타입을 두지 않고 `Quantity`를 쓴다 (범위 1~1,000,000은 `inventory`의 `receive`가 지킨다, §5.3). 멱등 키 `IdempotencyKey`는 이벤트에 실리지 않지만 `order` · `payment` · `inventory`가 같은 규칙으로 받으므로 여기에 둔다. 이메일 `Email` · 비밀번호 `RawPassword` · 비밀번호 해시 `PasswordHash`는 `user`의 `domain/user/vo`에, 역할 `UserRole`은 `user`의 `domain/user/enums`에 둔다. 이벤트에는 감싼 문자열 그대로 실리고 받는 서비스는 다시 검증하지 않는다. [ADR-0015](../adr/0015-shared-api-contract-source.md)는 이 자리 규칙을 "공개 · 관리자 API의 요청 · 응답이나 이벤트에 실리는 값은 `libs/api/vo`, 서비스 안에서만 도는 값은 `domain/<agg>/vo`"로 바꾸기로 했다. 값 타입이 `libs/api`로 옮겨지기 전까지 코드의 자리는 이 문단과 아래 표대로다.
 
 | 값 타입 | 감싸는 값 | 검증 |
 |---|---|---|
@@ -336,7 +336,7 @@ CHECK는 다른 행을 볼 수 없어서 "상위 분류의 깊이 = 자기 깊�
 - 총량(`available + reserved`)을 바꾸는 줄은 `RECEIVE`(+)와 `COMMIT`(-)뿐이다 (§9-1).
 - **예약은 한 트랜잭션이다.** 주문의 줄을 `product_id` 오름차순으로 `SELECT … FOR UPDATE`로 잠그고, 순수 함수(`reserve`)가 줄마다 가용 재고가 충분한지 판단한다. 모두 충분하면 줄마다 조건부 UPDATE(`available_quantity >= q`)를 하고, 하나라도 모자라면 아무 수량도 바꾸지 않고 거절한다. 잠금 순서가 같아 두 주문이 서로를 기다리지 않는다.
 - `seq`는 그 `stock_item` 행을 잠근 뒤 `max(seq) + 1`로 매긴다.
-- **입고는 한 트랜잭션이다.** `stock_item` 행을 `SELECT … FOR UPDATE`로 잠근다. 행이 없으면 404 `PRODUCT_NOT_FOUND`다. 같은 (`RECEIVE`, 멱등 키, 상품)의 원장 줄이 있으면 수량을 바꾸지 않고 §6의 멱등 규칙대로 답한다. 없으면 순수 함수(`receive`)가 낸 가용 수량으로 행을 고치고 원장 줄(`RECEIVE`, `+q`, `ref_id` = 멱등 키, `occurred_at` = `Clock`의 시각)을 넣는다. 수량은 `ReceiptQuantity`(§3)다. 입고는 이벤트를 내지 않는다 (재고 수량을 사본으로 갖는 서비스가 없다).
+- **입고는 한 트랜잭션이다.** `stock_item` 행을 `SELECT … FOR UPDATE`로 잠근다. 행이 없으면 404 `PRODUCT_NOT_FOUND`다. 같은 (`RECEIVE`, 멱등 키, 상품)의 원장 줄이 있으면 수량을 바꾸지 않고 §6의 멱등 규칙대로 답한다. 없으면 순수 함수(`receive`)가 낸 가용 수량으로 행을 고치고 원장 줄(`RECEIVE`, `+q`, `ref_id` = 멱등 키, `occurred_at` = `Clock`의 시각)을 넣는다. 수량은 `Quantity`(§3)이고, `receive`가 1~1,000,000의 범위를 지킨다 (벗어나면 `IllegalArgumentException`). 입고는 이벤트를 내지 않는다 (재고 수량을 사본으로 갖는 서비스가 없다).
 
 **재고 여러 건 조회**
 
@@ -609,7 +609,7 @@ stateDiagram-v2
 
 **`inventory`의 요청과 응답** (`data`의 모양)
 
-입고의 요청 본문은 `quantity`(정수) 하나이고 필수다. §3의 `ReceiptQuantity`(1~1,000,000)로 만들 수 없는 값은 400 `INVALID_REQUEST`다. 경로의 `productId`가 `ProductId`로 만들 수 없는 값일 때도 같다 (재고 조회도 같다).
+입고의 요청 본문은 `quantity`(정수) 하나이고 필수다. 1~1,000,000을 벗어난 값은 400 `INVALID_REQUEST`다 (§5.3). 경로의 `productId`가 `ProductId`로 만들 수 없는 값일 때도 같다 (재고 조회도 같다).
 
 입고와 재고 조회 둘은 같은 모양의 재고를 준다. 입고와 상품 하나의 조회는 `data`가 재고 하나이고, 여러 건 조회는 `data.items[]`의 항목이 재고다.
 

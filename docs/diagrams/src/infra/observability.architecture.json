@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "관측",
+    "subtitle": "trace 는 밀어 보내고 지표는 긁어 가고 로그는 stdout 으로 낸다 (ADR-0009)",
+    "locale": "ko",
+    "output": "observability.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "api-gateway",
+      "sublabel": "/actuator/prometheus",
+      "tag": "Spring 앱 11개",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 93,
+          "end_line": 102
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "backend",
+      "label": "config · discovery",
+      "sublabel": "서블릿 앱 둘",
+      "tag": "Spring 앱 11개",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 54
+        },
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 75
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "type": "backend",
+      "label": "서비스 8개",
+      "sublabel": "Micrometer Tracing (OTel)",
+      "tag": "Spring 앱 11개",
+      "detail": "표본 비율 1.0. 지표의 OTLP push 는 끈다. 히스토그램은 대시보드가 분위수를 계산하는 지표에만 켠다.",
+      "sources": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 42,
+          "end_line": 43
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 60,
+          "end_line": 71
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "commerce-console",
+      "sublabel": "lab-otlp 에 붙지 않는다",
+      "detail": "콘솔 컨테이너는 관측 망에 없다. trace · 지표를 내지 않는다.",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 270
+        }
+      ]
+    },
+    {
+      "id": "hostnginx",
+      "type": "cloud",
+      "label": "호스트 nginx",
+      "sublabel": "/actuator/ → 404",
+      "detail": "gateway 의 actuator 는 인증 없이 열려 있어 밖에는 내보이지 않는다.",
+      "sources": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 28,
+          "end_line": 31
+        }
+      ]
+    },
+    {
+      "id": "alloy",
+      "type": "external",
+      "label": "lab-alloy",
+      "sublabel": "lab-server 소유",
+      "tag": "lab-otlp",
+      "emphasis": true,
+      "detail": "Alloy 뒤(저장 · 대시보드)는 lab-server 의 일이라 그리지 않았다.",
+      "sources": [
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "id": "stdout",
+      "type": "external",
+      "label": "컨테이너 stdout",
+      "sublabel": "JSON 한 줄씩",
+      "detail": "로그를 어디서 모으는지는 이 저장소에 적혀 있지 않아 여기까지만 그렸다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 225
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "lab-otlp 망에 붙는 Spring 앱 11개",
+      "wraps": [
+        "gateway",
+        "platform",
+        "services"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "s-a",
+      "from": "services",
+      "to": "alloy",
+      "label": "trace · OTLP 4318 (push)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 24
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 66,
+          "end_line": 68
+        }
+      ]
+    },
+    {
+      "id": "g-a",
+      "from": "gateway",
+      "to": "alloy",
+      "label": "trace (push)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 102
+        }
+      ]
+    },
+    {
+      "id": "p-a",
+      "from": "platform",
+      "to": "alloy",
+      "label": "trace (push)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "id": "a-s",
+      "from": "alloy",
+      "to": "services",
+      "label": "지표 scrape (pull)",
+      "variant": "dashed",
+      "detail": "commerce-<module>:<포트>/actuator/prometheus 를 긁는다. 태그 application 이 서비스를 가른다.",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 42
+        },
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "id": "s-o",
+      "from": "services",
+      "to": "stdout",
+      "label": "로그",
+      "citations": [
+        {
+          "path": "CLAUDE.md",
+          "line": 225
+        }
+      ]
+    },
+    {
+      "id": "h-g",
+      "from": "hostnginx",
+      "to": "gateway",
+      "label": "actuator 는 막는다",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 28,
+          "end_line": 31
+        }
+      ]
+    },
+    {
+      "id": "c-g",
+      "from": "console",
+      "to": "gateway",
+      "label": "/api/**",
+      "citations": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 23,
+          "end_line": 34
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "관측이 죽어도 주문은 멈추지 않는다",
+      "items": [
+        "trace 를 보내지 못해도 요청 처리는 계속된다.",
+        "지표는 pull 이라 Alloy 가 없으면 긁히지 않을 뿐이다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "끊기는 곳",
+      "items": [
+        "outbox 표에 trace 정보 컬럼이 없어 요청의 trace 가 relay 에서 끊긴다 (ADR-0005).",
+        "outbox 지연은 지표 commerce.outbox.lag 로 본다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "낡은 주석",
+      "items": [
+        "deploy/docker-compose.yml 의 머리 주석은 'Spring 앱 9개'라고 적지만 지금 lab-otlp 에 붙는 것은 11개다."
+      ]
+    }
+  ]
+}

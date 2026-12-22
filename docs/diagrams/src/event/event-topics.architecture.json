@@ -1,0 +1,1218 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "이벤트 토픽 흐름",
+    "subtitle": "토픽 열하나를 누가 내고 누가 받아 무엇을 하는가 (F001 §7)",
+    "locale": "ko",
+    "output": "event-topics.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "viewBox": [
+      1040,
+      1230
+    ]
+  },
+  "components": [
+    {
+      "id": "t-product-published",
+      "type": "messagebus",
+      "label": "product.published",
+      "sublabel": "productId · 파티션 3",
+      "pos": [
+        330,
+        149
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.catalog.product.published.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "c-product-published-inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "재고 행 (0, 0) 을 만든다",
+      "pos": [
+        680,
+        56
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "c-product-published-cart",
+      "type": "backend",
+      "label": "cart",
+      "sublabel": "상품 사본 upsert",
+      "pos": [
+        680,
+        118
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "c-product-published-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "상품 사본 upsert",
+      "pos": [
+        680,
+        180
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "c-product-published-display",
+      "type": "backend",
+      "label": "display",
+      "sublabel": "상품 사본 upsert · 구현됨",
+      "pos": [
+        680,
+        242
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "p-0",
+      "type": "backend",
+      "label": "catalog",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        149
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704,
+          "end_line": 704
+        }
+      ]
+    },
+    {
+      "id": "t-order-placed",
+      "type": "messagebus",
+      "label": "order.placed",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        304
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.order.order.placed.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 705
+        }
+      ]
+    },
+    {
+      "id": "c-order-placed-inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "재고 예약 또는 거절",
+      "pos": [
+        680,
+        304
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 705
+        }
+      ]
+    },
+    {
+      "id": "p-1",
+      "type": "security",
+      "label": "order",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        304
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 705,
+          "end_line": 705
+        }
+      ]
+    },
+    {
+      "id": "t-reservation-reserved",
+      "type": "messagebus",
+      "label": "reservation.reserved",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        366
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.inventory.reservation.reserved.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 706
+        }
+      ]
+    },
+    {
+      "id": "c-reservation-reserved-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "AWAITING_PAYMENT 로",
+      "pos": [
+        680,
+        366
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 706
+        }
+      ]
+    },
+    {
+      "id": "t-reservation-rejected",
+      "type": "messagebus",
+      "label": "reservation.rejected",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        428
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.inventory.reservation.rejected.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 707
+        }
+      ]
+    },
+    {
+      "id": "c-reservation-rejected-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "REJECTED 로 · 모자란 상품 기록",
+      "pos": [
+        680,
+        428
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 707
+        }
+      ]
+    },
+    {
+      "id": "p-2",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        397
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 706,
+          "end_line": 707
+        }
+      ]
+    },
+    {
+      "id": "t-order-confirmed",
+      "type": "messagebus",
+      "label": "order.confirmed",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        521
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.order.order.confirmed.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "c-order-confirmed-payment",
+      "type": "backend",
+      "label": "payment",
+      "sublabel": "결제 대상 OPEN",
+      "pos": [
+        680,
+        490
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "c-order-confirmed-cart",
+      "type": "backend",
+      "label": "cart",
+      "sublabel": "주문한 줄을 뺀다",
+      "pos": [
+        680,
+        552
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "p-3",
+      "type": "security",
+      "label": "order",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        521
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708,
+          "end_line": 708
+        }
+      ]
+    },
+    {
+      "id": "t-payment-approved",
+      "type": "messagebus",
+      "label": "payment.approved",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        614
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.payment.payment.approved.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 709
+        }
+      ]
+    },
+    {
+      "id": "c-payment-approved-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "PAID 로",
+      "pos": [
+        680,
+        614
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 709
+        }
+      ]
+    },
+    {
+      "id": "t-payment-declined",
+      "type": "messagebus",
+      "label": "payment.declined",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        676
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.payment.payment.declined.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 710
+        }
+      ]
+    },
+    {
+      "id": "c-payment-declined-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "기록만 · 상태는 그대로",
+      "pos": [
+        680,
+        676
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 710
+        }
+      ]
+    },
+    {
+      "id": "p-4",
+      "type": "backend",
+      "label": "payment",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        645
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 709,
+          "end_line": 710
+        }
+      ]
+    },
+    {
+      "id": "t-order-paid",
+      "type": "messagebus",
+      "label": "order.paid",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        800
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.order.order.paid.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "c-order-paid-inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "예약 확정 (COMMIT)",
+      "pos": [
+        680,
+        738
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "c-order-paid-shipping",
+      "type": "backend",
+      "label": "shipping",
+      "sublabel": "배송 생성 (READY)",
+      "pos": [
+        680,
+        800
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "c-order-paid-display",
+      "type": "backend",
+      "label": "display",
+      "sublabel": "판매 버킷 · 구매 이력",
+      "pos": [
+        680,
+        862
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "t-order-cancelled",
+      "type": "messagebus",
+      "label": "order.cancelled",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        955
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.order.order.cancelled.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "c-order-cancelled-inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "예약 해제 (RELEASE)",
+      "pos": [
+        680,
+        924
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "c-order-cancelled-payment",
+      "type": "backend",
+      "label": "payment",
+      "sublabel": "결제 대상 CLOSED",
+      "pos": [
+        680,
+        986
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "p-5",
+      "type": "security",
+      "label": "order",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        877.5
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711,
+          "end_line": 712
+        }
+      ]
+    },
+    {
+      "id": "t-shipment-shipped",
+      "type": "messagebus",
+      "label": "shipment.shipped",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        1048
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.shipping.shipment.shipped.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 713
+        }
+      ]
+    },
+    {
+      "id": "c-shipment-shipped-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "SHIPPED 로",
+      "pos": [
+        680,
+        1048
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 713
+        }
+      ]
+    },
+    {
+      "id": "t-shipment-delivered",
+      "type": "messagebus",
+      "label": "shipment.delivered",
+      "sublabel": "orderId · 파티션 6",
+      "pos": [
+        330,
+        1110
+      ],
+      "size": [
+        230,
+        46
+      ],
+      "detail": "commerce.shipping.shipment.delivered.v1",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 714
+        }
+      ]
+    },
+    {
+      "id": "c-shipment-delivered-order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "DELIVERED 로",
+      "pos": [
+        680,
+        1110
+      ],
+      "size": [
+        300,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 714
+        }
+      ]
+    },
+    {
+      "id": "p-6",
+      "type": "backend",
+      "label": "shipping",
+      "sublabel": "outbox → relay",
+      "pos": [
+        60,
+        1079
+      ],
+      "size": [
+        150,
+        46
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 713,
+          "end_line": 714
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "pub-product-published",
+      "from": "p-0",
+      "to": "t-product-published",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "sub-product-published-inventory",
+      "from": "t-product-published",
+      "to": "c-product-published-inventory",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "sub-product-published-cart",
+      "from": "t-product-published",
+      "to": "c-product-published-cart",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "sub-product-published-order",
+      "from": "t-product-published",
+      "to": "c-product-published-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "sub-product-published-display",
+      "from": "t-product-published",
+      "to": "c-product-published-display",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "pub-order-placed",
+      "from": "p-1",
+      "to": "t-order-placed",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 705
+        }
+      ]
+    },
+    {
+      "id": "sub-order-placed-inventory",
+      "from": "t-order-placed",
+      "to": "c-order-placed-inventory",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 705
+        }
+      ]
+    },
+    {
+      "id": "pub-reservation-reserved",
+      "from": "p-2",
+      "to": "t-reservation-reserved",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 706
+        }
+      ]
+    },
+    {
+      "id": "sub-reservation-reserved-order",
+      "from": "t-reservation-reserved",
+      "to": "c-reservation-reserved-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 706
+        }
+      ]
+    },
+    {
+      "id": "pub-reservation-rejected",
+      "from": "p-2",
+      "to": "t-reservation-rejected",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 707
+        }
+      ]
+    },
+    {
+      "id": "sub-reservation-rejected-order",
+      "from": "t-reservation-rejected",
+      "to": "c-reservation-rejected-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 707
+        }
+      ]
+    },
+    {
+      "id": "pub-order-confirmed",
+      "from": "p-3",
+      "to": "t-order-confirmed",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "sub-order-confirmed-payment",
+      "from": "t-order-confirmed",
+      "to": "c-order-confirmed-payment",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "sub-order-confirmed-cart",
+      "from": "t-order-confirmed",
+      "to": "c-order-confirmed-cart",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "pub-payment-approved",
+      "from": "p-4",
+      "to": "t-payment-approved",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 709
+        }
+      ]
+    },
+    {
+      "id": "sub-payment-approved-order",
+      "from": "t-payment-approved",
+      "to": "c-payment-approved-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 709
+        }
+      ]
+    },
+    {
+      "id": "pub-payment-declined",
+      "from": "p-4",
+      "to": "t-payment-declined",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 710
+        }
+      ]
+    },
+    {
+      "id": "sub-payment-declined-order",
+      "from": "t-payment-declined",
+      "to": "c-payment-declined-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 710
+        }
+      ]
+    },
+    {
+      "id": "pub-order-paid",
+      "from": "p-5",
+      "to": "t-order-paid",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "sub-order-paid-inventory",
+      "from": "t-order-paid",
+      "to": "c-order-paid-inventory",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "sub-order-paid-shipping",
+      "from": "t-order-paid",
+      "to": "c-order-paid-shipping",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "sub-order-paid-display",
+      "from": "t-order-paid",
+      "to": "c-order-paid-display",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        }
+      ]
+    },
+    {
+      "id": "pub-order-cancelled",
+      "from": "p-5",
+      "to": "t-order-cancelled",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "sub-order-cancelled-inventory",
+      "from": "t-order-cancelled",
+      "to": "c-order-cancelled-inventory",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "sub-order-cancelled-payment",
+      "from": "t-order-cancelled",
+      "to": "c-order-cancelled-payment",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "pub-shipment-shipped",
+      "from": "p-6",
+      "to": "t-shipment-shipped",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 713
+        }
+      ]
+    },
+    {
+      "id": "sub-shipment-shipped-order",
+      "from": "t-shipment-shipped",
+      "to": "c-shipment-shipped-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 713
+        }
+      ]
+    },
+    {
+      "id": "pub-shipment-delivered",
+      "from": "p-6",
+      "to": "t-shipment-delivered",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 714
+        }
+      ]
+    },
+    {
+      "id": "sub-shipment-delivered-order",
+      "from": "t-shipment-delivered",
+      "to": "c-shipment-delivered-order",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "orthogonal-h",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 714
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "읽는 법",
+      "items": [
+        "왼쪽이 발행하는 서비스, 가운데가 토픽(파티션 키 · 파티션 수), 오른쪽이 소비하는 서비스와 하는 일이다. 실선은 발행, 점선은 소비다.",
+        "위에서 아래가 주문 한 건이 지나는 순서다. 같은 서비스가 여러 번 나오는 것은 순서대로 늘어놓았기 때문이다. 토픽 이름은 뒤 두 마디만 적었다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "봉투 · 멱등 · 순서",
+      "items": [
+        "값은 JSON envelope 이고 eventId 는 결정적이다 (예: order-paid:<orderId>). 소비자는 processed_event 로 중복을 흡수한다.",
+        "키가 같으면 한 파티션이라 한 주문의 이벤트는 순서대로 온다. 토픽 사이에는 순서가 없어, 앞 단계가 아직이면 DLT 로 보내지 않고 재시도한다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "지금 코드에 있는 것은 product.published 의 발행(catalog)과 소비 둘(inventory · display)이다.",
+        "나머지는 F001 §7 의 계약이고 M1 · M5 단계에서 채운다."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "payment · shipping 의 표 (설계)",
+    "subtitle": "commerce_payment 의 결제 대상 · 결제 시도와 commerce_shipping 의 배송 · 배송 줄 · 흔적 (F001 §5.6 · §5.7)",
+    "locale": "ko",
+    "output": "erd-payment-shipping.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "payable_order",
+      "label": "payable_order",
+      "tag": "commerce_payment",
+      "row": 0,
+      "col": 0,
+      "detail": "order.confirmed 로 받아 둔 주문 사본. 상태 OPEN → PAID · CLOSED. 사본이라 흔적을 두지 않는다.",
+      "attributes": [
+        {
+          "name": "order_id",
+          "key": "pk"
+        },
+        {
+          "name": "user_id"
+        },
+        {
+          "name": "amount"
+        },
+        {
+          "name": "payment_deadline"
+        },
+        {
+          "name": "status"
+        },
+        {
+          "name": "updated_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 432
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "label": "payment",
+      "tag": "commerce_payment",
+      "row": 1,
+      "col": 0,
+      "detail": "결제 시도마다 한 행이고 고치지 않는다. (user_id, idempotency_key) UNIQUE. status 는 APPROVED · DECLINED. order_id 마다 APPROVED 는 하나 (부분 UNIQUE 인덱스). 카드 번호는 끝 네 자리만 저장한다.",
+      "attributes": [
+        {
+          "name": "payment_id",
+          "key": "pk"
+        },
+        {
+          "name": "order_id"
+        },
+        {
+          "name": "user_id",
+          "key": "uk"
+        },
+        {
+          "name": "idempotency_key",
+          "key": "uk"
+        },
+        {
+          "name": "amount"
+        },
+        {
+          "name": "status"
+        },
+        {
+          "name": "decline_reason"
+        },
+        {
+          "name": "card_last4"
+        },
+        {
+          "name": "requested_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 433
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "id": "shipment",
+      "label": "shipment",
+      "tag": "commerce_shipping",
+      "row": 0,
+      "col": 1,
+      "detail": "order_id UNIQUE (주문 하나에 배송 하나). 상태 READY → SHIPPED → DELIVERED. 상태와 시각 · 송장의 짝을 CHECK 로 지킨다.",
+      "attributes": [
+        {
+          "name": "shipment_id",
+          "key": "pk"
+        },
+        {
+          "name": "order_id",
+          "key": "uk"
+        },
+        {
+          "name": "user_id"
+        },
+        {
+          "name": "recipient_name"
+        },
+        {
+          "name": "recipient_phone"
+        },
+        {
+          "name": "address"
+        },
+        {
+          "name": "status"
+        },
+        {
+          "name": "tracking_no"
+        },
+        {
+          "name": "created_at"
+        },
+        {
+          "name": "shipped_at"
+        },
+        {
+          "name": "delivered_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 443
+        }
+      ]
+    },
+    {
+      "id": "shipment_line",
+      "label": "shipment_line",
+      "tag": "commerce_shipping",
+      "row": 1,
+      "col": 1,
+      "detail": "order.paid 의 lines[] 사본. (shipment_id, product_id) UNIQUE, quantity > 0. 넣은 뒤 바뀌지 않는다.",
+      "attributes": [
+        {
+          "name": "shipment_id",
+          "key": "pk"
+        },
+        {
+          "name": "line_no",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "key": "uk"
+        },
+        {
+          "name": "product_name"
+        },
+        {
+          "name": "image_url"
+        },
+        {
+          "name": "quantity"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 444
+        }
+      ]
+    },
+    {
+      "id": "shipment_event",
+      "label": "shipment_event",
+      "tag": "commerce_shipping",
+      "row": 2,
+      "col": 1,
+      "detail": "append-only. seq 는 shipment 행을 잠근 뒤 max(seq) + 1.",
+      "attributes": [
+        {
+          "name": "shipment_id",
+          "key": "pk"
+        },
+        {
+          "name": "seq",
+          "key": "pk"
+        },
+        {
+          "name": "event_type"
+        },
+        {
+          "name": "occurred_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 445
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 400
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "payment-payable",
+      "from": "payment",
+      "to": "payable_order",
+      "label": "order_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 435
+        }
+      ],
+      "detail": "결제 요청은 payable_order 가 OPEN 이고 시한 전이고 그 회원의 것일 때만 모의 PG 를 부른다."
+    },
+    {
+      "id": "line-shipment",
+      "from": "shipment_line",
+      "to": "shipment",
+      "label": "shipment_id",
+      "fromCardinality": "many",
+      "fromOptional": false,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 444
+        }
+      ]
+    },
+    {
+      "id": "event-shipment",
+      "from": "shipment_event",
+      "to": "shipment",
+      "label": "shipment_id",
+      "fromCardinality": "many",
+      "fromOptional": false,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 445
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "DB 는 서비스마다 하나",
+      "items": [
+        "payment 와 shipping 은 서로의 DB 를 읽지 않는다. 한 장에 그렸을 뿐이다.",
+        "주문의 값은 이벤트(order.confirmed · order.paid)로 받아 사본으로 둔다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "F001 §5.6 · §5.7 의 설계다. 두 서비스의 마이그레이션은 아직 processed_event · outbox 뿐이다.",
+        "선은 같은 키를 쓰는 표를 잇는다. FK 제약을 둘지는 표를 만드는 단계(M1-00)에서 정한다.",
+        "컬럼의 SQL 타입은 마이그레이션이 생기면 적는다."
+      ]
+    }
+  ]
+}

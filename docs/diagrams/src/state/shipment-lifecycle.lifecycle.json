@@ -1,0 +1,129 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "배송 상태 전이",
+    "subtitle": "결제된 주문 하나의 배송(shipment). 관리자가 출고하고 배송 완료를 찍는다 (F001 §5.7)",
+    "locale": "ko",
+    "output": "shipment-lifecycle.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "mainPath": [
+    "ready",
+    "shipped",
+    "delivered"
+  ],
+  "states": [
+    {
+      "id": "ready",
+      "type": "start",
+      "label": "READY",
+      "sublabel": "배송 준비",
+      "step": "01",
+      "detail": "order.paid 를 받아 shipment 와 배송 줄(shipment_line)을 한 트랜잭션에 만든다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 443
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 448
+        }
+      ]
+    },
+    {
+      "id": "shipped",
+      "type": "active",
+      "label": "SHIPPED",
+      "sublabel": "출고 · 송장 번호",
+      "step": "02",
+      "detail": "tracking_no 는 영문 대문자 · 숫자 · 하이픈만 1~30자다. outbox(shipment.shipped) → order 가 PAID → SHIPPED.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 447
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 880
+        }
+      ]
+    },
+    {
+      "id": "delivered",
+      "type": "success",
+      "label": "DELIVERED",
+      "sublabel": "배송 완료 (끝)",
+      "step": "03",
+      "detail": "outbox(shipment.delivered) → order 가 SHIPPED → DELIVERED.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 880
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-ship",
+      "from": "ready",
+      "to": "shipped",
+      "label": "관리자 출고",
+      "variant": "emphasis",
+      "detail": "POST /api/admin/shipments/{shipmentId}/ship. READY 가 아니면 409 INVALID_SHIPMENT_STATE.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 511
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 638
+        }
+      ]
+    },
+    {
+      "id": "t-deliver",
+      "from": "shipped",
+      "to": "delivered",
+      "label": "관리자 배송 완료",
+      "detail": "POST /api/admin/shipments/{shipmentId}/deliver. SHIPPED 가 아니면 409.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 512
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 638
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "주문 상태는 order 가 바꾼다",
+      "items": [
+        "shipping 은 배송 상태만 소유한다. 주문은 이벤트를 받은 order 가 옮긴다.",
+        "전이마다 shipment_event 한 줄이 남는다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "F001 §5.7 의 설계다. shipping 의 표와 API 는 아직 없다 (M1-07)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "상품 공개 · 입고",
+    "subtitle": "관리자가 분류와 상품을 만들어 공개하면 사본과 재고 행이 생기고, 입고로 재고가 는다 (F001 §8.1)",
+    "locale": "ko",
+    "output": "product-publish.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "HTTP 요청"
+        },
+        "emphasis": {
+          "label": "주요 요청"
+        },
+        "dashed": {
+          "label": "Kafka 이벤트"
+        },
+        "return": {
+          "label": "응답"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "관리자",
+      "sublabel": "/api/admin/** · ADMIN",
+      "icon": "person",
+      "detail": "gateway 가 scope 에 ADMIN 이 있는 토큰만 통과시킨다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 496
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "catalog",
+      "sublabel": "분류 · 상품",
+      "emphasis": true,
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 147
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "재고 행 · 입고",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 148
+        },
+        {
+          "path": "services/inventory-service/src/main/kotlin/com/gijun/commerce/inventory/infrastructure/adapter/inbound/message/ProductPublishedMessageListener.kt",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "id": "cart",
+      "type": "backend",
+      "label": "cart",
+      "sublabel": "상품 사본",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 359
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "상품 사본",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 374
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "type": "backend",
+      "label": "display",
+      "sublabel": "상품 사본 · 분류",
+      "sources": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 328
+        },
+        {
+          "path": "services/display-service/src/main/kotlin/com/gijun/commerce/display/infrastructure/adapter/inbound/message/ProductPublishedMessageListener.kt",
+          "line": 23
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 372,
+      "label": "분류 · 상품 등록"
+    },
+    {
+      "from": 382,
+      "to": 500,
+      "label": "공개"
+    },
+    {
+      "from": 510,
+      "to": 786,
+      "label": "사본 · 재고 행"
+    },
+    {
+      "from": 796,
+      "to": 930,
+      "label": "입고"
+    }
+  ],
+  "messages": [
+    {
+      "id": "new-category",
+      "from": "admin",
+      "to": "catalog",
+      "y": 184,
+      "label": "POST 분류",
+      "detail": "POST /api/admin/categories. 대 → 중 → 소 순서로 만든다. 분류는 상품보다 먼저 있어야 한다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 778
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 795
+        }
+      ]
+    },
+    {
+      "id": "category-id",
+      "from": "catalog",
+      "to": "admin",
+      "y": 212,
+      "label": "201 categoryId",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 779
+        }
+      ]
+    },
+    {
+      "id": "new-product",
+      "from": "admin",
+      "to": "catalog",
+      "y": 244,
+      "label": "POST 상품",
+      "note": "분류 FOR SHARE · 활성 소분류인지 + product(DRAFT)",
+      "detail": "POST /api/admin/products. categoryId 는 활성 소분류여야 한다. 대 · 중분류면 422 CATEGORY_NOT_LEAF, 비활성이면 422 CATEGORY_INACTIVE.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 780,
+          "end_line": 781
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 240
+        }
+      ]
+    },
+    {
+      "id": "draft",
+      "from": "catalog",
+      "to": "admin",
+      "y": 346,
+      "label": "201 DRAFT",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 782
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "from": "admin",
+      "to": "catalog",
+      "y": 416,
+      "label": "POST 공개",
+      "variant": "emphasis",
+      "note": "DRAFT → PUBLISHED + outbox (한 트랜잭션)",
+      "detail": "POST /api/admin/products/{productId}/publish. 분류를 FOR SHARE 로 잠그고 활성인지 본다. 이미 공개된 상품이면 아무것도 바꾸지 않고 200 이라 이벤트는 상품마다 한 번만 나간다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 783,
+          "end_line": 784
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 797
+        }
+      ]
+    },
+    {
+      "id": "published",
+      "from": "catalog",
+      "to": "admin",
+      "y": 488,
+      "label": "200 PUBLISHED",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 506
+        }
+      ]
+    },
+    {
+      "id": "ev-inventory",
+      "from": "catalog",
+      "to": "inventory",
+      "y": 546,
+      "label": "product.published",
+      "variant": "dashed",
+      "note": "stock_item(0, 0) + processed_event",
+      "detail": "commerce.catalog.product.published.v1 (키 productId). 재고 행은 이 이벤트를 받아야 생긴다. 닿기 전의 입고 · 조회는 404 PRODUCT_NOT_FOUND 다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 785
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 788
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 624
+        }
+      ]
+    },
+    {
+      "id": "ev-cart",
+      "from": "catalog",
+      "to": "cart",
+      "y": 616,
+      "label": "product.published",
+      "variant": "dashed",
+      "note": "product_copy upsert",
+      "detail": "이름 · 가격 · 대표 이미지의 사본. 사본이 없는 상품을 담으면 404 다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 786
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 789
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 363
+        }
+      ]
+    },
+    {
+      "id": "ev-order",
+      "from": "catalog",
+      "to": "order",
+      "y": 674,
+      "label": "product.published",
+      "variant": "dashed",
+      "note": "product_copy upsert",
+      "detail": "주문 검증과 가격 고정에 쓰는 사본.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 787
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 790
+        }
+      ]
+    },
+    {
+      "id": "ev-display",
+      "from": "catalog",
+      "to": "display",
+      "y": 732,
+      "label": "product.published",
+      "variant": "dashed",
+      "note": "product_copy upsert (categoryId 포함)",
+      "detail": "display 는 분류 ID 까지 읽는다. 맞춤상품이 상품의 분류를 알아야 하기 때문이다.",
+      "citations": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 328
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 752
+        }
+      ]
+    },
+    {
+      "id": "receive",
+      "from": "admin",
+      "to": "inventory",
+      "y": 830,
+      "label": "POST 입고",
+      "variant": "emphasis",
+      "note": "available += q + stock_event(RECEIVE) (한 트랜잭션)",
+      "detail": "POST /api/admin/inventory/{productId}/receipts (Idempotency-Key). 같은 (RECEIVE, 멱등 키, 상품)의 원장 줄이 있으면 수량을 바꾸지 않는다. 입고는 이벤트를 내지 않는다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 791,
+          "end_line": 792
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 339
+        }
+      ]
+    },
+    {
+      "id": "stock",
+      "from": "inventory",
+      "to": "admin",
+      "y": 916,
+      "label": "200 가용 · 예약",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 508
+        }
+      ]
+    }
+  ],
+  "activations": [
+    {
+      "participant": "catalog",
+      "from": 184,
+      "to": 212
+    },
+    {
+      "participant": "catalog",
+      "from": 244,
+      "to": 346
+    },
+    {
+      "participant": "catalog",
+      "from": 416,
+      "to": 488
+    },
+    {
+      "participant": "inventory",
+      "from": 830,
+      "to": 916
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "사본은 늦게 맞는다",
+      "items": [
+        "공개 직후의 담기 · 입고는 이벤트가 닿기 전이면 404 다.",
+        "지연이지 오류가 아니다. 다시 보내면 된다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "catalog 의 공개와 inventory · display 의 리스너는 코드에 있다.",
+        "cart · order 의 사본 리스너와 입고 API 는 아직 없다 (M1-03 · 04)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "재고 예약 상태 전이",
+    "subtitle": "주문 하나에 잡은 재고(reservation)는 팔리거나 풀려서 끝난다 (F001 §5.3 · §9-5)",
+    "locale": "ko",
+    "output": "reservation-lifecycle.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "mainPath": [
+    "reserved",
+    "committed"
+  ],
+  "states": [
+    {
+      "id": "reserved",
+      "type": "start",
+      "label": "RESERVED",
+      "sublabel": "가용 → 예약",
+      "detail": "order.placed 를 받아 줄마다 가용 재고를 예약으로 옮긴다. 한 줄이라도 모자라면 예약 행을 만들지 않고 거절 이벤트만 낸다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 322
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 850
+        }
+      ]
+    },
+    {
+      "id": "committed",
+      "type": "success",
+      "label": "COMMITTED",
+      "sublabel": "판매 확정 (끝)",
+      "detail": "줄마다 reserved_quantity -= q, stock_event(COMMIT). 총량이 준다. closed_at NOT NULL.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 878
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 333
+        }
+      ]
+    },
+    {
+      "id": "released",
+      "type": "neutral",
+      "label": "RELEASED",
+      "sublabel": "해제 (끝)",
+      "detail": "예약 → 가용, stock_event(RELEASE). 총량은 그대로다. closed_at NOT NULL.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 898
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 332
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-commit",
+      "from": "reserved",
+      "to": "committed",
+      "label": "order.paid",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 878
+        }
+      ]
+    },
+    {
+      "id": "t-release",
+      "from": "reserved",
+      "to": "released",
+      "label": "order.cancelled",
+      "detail": "회원 취소 또는 결제 시한 만료.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 898
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 932
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "잡은 재고는 풀리거나 팔린다",
+      "items": [
+        "확정 · 해제는 order 가 reserved 를 받은 뒤에만 나가는 이벤트라 예약이 늘 먼저 있다.",
+        "DLT 로 간 사가 이벤트는 다시 처리해야 끝난다."
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "흔적은 재고 원장",
+      "items": [
+        "reservation 의 전이는 stock_event(RESERVE · RELEASE · COMMIT, ref_id = orderId)가 흔적이다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "reservation 표와 ReservationStatus 는 코드에 있다.",
+        "예약 · 확정 · 해제의 처리는 아직 없다 (M1-05 ~ 08)."
+      ]
+    }
+  ]
+}

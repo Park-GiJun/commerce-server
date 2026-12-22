@@ -1,0 +1,124 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "결제 대상 상태 전이",
+    "subtitle": "payment 가 받아 둔 주문 사본(payable_order). OPEN 일 때만 결제한다 (F001 §5.6)",
+    "locale": "ko",
+    "output": "payable-order-lifecycle.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "mainPath": [
+    "open",
+    "paid"
+  ],
+  "states": [
+    {
+      "id": "open",
+      "type": "start",
+      "label": "OPEN",
+      "sublabel": "결제해도 되는 주문",
+      "detail": "order.confirmed 를 받아 생긴다. 결제가 거절(DECLINED)되면 OPEN 에 남아 시한 안에서 다시 결제할 수 있다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 432
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 874
+        }
+      ]
+    },
+    {
+      "id": "paid",
+      "type": "success",
+      "label": "PAID",
+      "sublabel": "승인됨 (끝)",
+      "detail": "승인이면 OPEN → PAID 로 조건부 UPDATE 하고 payment(APPROVED)와 outbox 를 쓴다. 그 뒤 order.cancelled 를 받아도 바꾸지 않는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 435
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 437
+        }
+      ]
+    },
+    {
+      "id": "closed",
+      "type": "neutral",
+      "label": "CLOSED",
+      "sublabel": "취소 · 만료로 닫힘 (끝)",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 437
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-paid",
+      "from": "open",
+      "to": "paid",
+      "label": "모의 PG 승인",
+      "variant": "emphasis",
+      "detail": "OPEN 이고 시한 전이고 그 회원의 것일 때만 모의 PG 를 부른다. 0행이면 409.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 435
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 874
+        }
+      ]
+    },
+    {
+      "id": "t-closed",
+      "from": "open",
+      "to": "closed",
+      "label": "order.cancelled",
+      "detail": "행이 아직 없으면 order.confirmed 가 먼저 처리될 때까지 재시도한다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 437
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 737
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "한 주문에 승인은 하나",
+      "items": [
+        "payment 는 시도마다 한 행이고 order_id 마다 APPROVED 는 하나다 (부분 UNIQUE 인덱스).",
+        "요청은 금액을 받지 않는다. payable_order.amount 로 결제한다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "F001 §5.6 의 설계다. payment 의 표와 결제 API 는 아직 없다 (M1-06)."
+      ]
+    }
+  ]
+}

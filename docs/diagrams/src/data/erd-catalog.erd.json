@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "catalog 의 표",
+    "subtitle": "commerce_catalog: 세 단계 분류의 나무와 소분류에만 붙는 상품 (F001 §5.2)",
+    "locale": "ko",
+    "output": "erd-catalog.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "category",
+      "label": "category",
+      "tag": "분류",
+      "row": 0,
+      "col": 0,
+      "detail": "지우지 않는다. 깊이와 상위 분류는 만든 뒤 바뀌지 않는다. 바뀌는 것은 name 과 status(ACTIVE → INACTIVE)뿐이다. 같은 상위 분류 아래 name 은 부분 UNIQUE 인덱스 둘로 겹치지 않게 한다.",
+      "attributes": [
+        {
+          "name": "category_id",
+          "type": "varchar(10)",
+          "key": "pk"
+        },
+        {
+          "name": "parent_id",
+          "type": "varchar(10)",
+          "key": "fk",
+          "references": "category.category_id"
+        },
+        {
+          "name": "parent_depth",
+          "type": "smallint",
+          "key": "fk",
+          "references": "category.depth"
+        },
+        {
+          "name": "depth",
+          "type": "smallint",
+          "key": "uk"
+        },
+        {
+          "name": "name",
+          "type": "varchar(50)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "deactivated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_by",
+          "type": "varchar(36)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/catalog/V3__category.sql",
+          "line": 12,
+          "end_line": 34
+        },
+        {
+          "path": "infra/db/catalog/V7__audit_columns.sql",
+          "line": 8,
+          "end_line": 22
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 207
+        }
+      ]
+    },
+    {
+      "id": "product",
+      "label": "product",
+      "tag": "상품",
+      "row": 0,
+      "col": 1,
+      "detail": "price > 0. 상태 DRAFT → PUBLISHED, PUBLISHED 이면 published_at NOT NULL. category_depth 는 CHECK 로 3 이라 소분류에만 붙는다. product_id 는 시퀀스로 매긴다 (P0001 …).",
+      "attributes": [
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": "pk"
+        },
+        {
+          "name": "category_id",
+          "type": "varchar(10)",
+          "key": "fk",
+          "references": "category.category_id"
+        },
+        {
+          "name": "category_depth",
+          "type": "smallint",
+          "key": "fk",
+          "references": "category.depth"
+        },
+        {
+          "name": "name",
+          "type": "varchar(100)"
+        },
+        {
+          "name": "description",
+          "type": "text"
+        },
+        {
+          "name": "price",
+          "type": "bigint"
+        },
+        {
+          "name": "image_url",
+          "type": "varchar(2048)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_by",
+          "type": "varchar(36)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/catalog/V2__product.sql",
+          "line": 7,
+          "end_line": 22
+        },
+        {
+          "path": "infra/db/catalog/V3__category.sql",
+          "line": 40,
+          "end_line": 44
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 208
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "product-category",
+      "from": "product",
+      "to": "category",
+      "label": "소분류",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "detail": "복합 FK (category_id, category_depth) → category (category_id, depth), category_depth = 3.",
+      "citations": [
+        {
+          "path": "infra/db/catalog/V3__category.sql",
+          "line": 43,
+          "end_line": 44
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 224
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "분류는 자기 자신을 가리킨다",
+      "items": [
+        "복합 FK (parent_id, parent_depth) → category (category_id, depth). CHECK 로 parent_depth = depth - 1 이다.",
+        "대분류는 두 칸이 NULL 이라 FK 검사를 받지 않는다. 활성 여부는 FK 로 막을 수 없어 앱이 행을 잠그고 판단한다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "감사 컬럼",
+      "items": [
+        "created_by · updated_at · updated_by 는 관리자가 직접 고치는 표에만 둔다.",
+        "값은 앱이 넣는다. DB 기본값 · 트리거가 없다."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "구현됨",
+      "items": [
+        "V2 ~ V9 마이그레이션의 컬럼이다. processed_event · outbox 는 뺐다."
+      ]
+    }
+  ]
+}

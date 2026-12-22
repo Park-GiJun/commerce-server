@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "user · cart 의 표",
+    "subtitle": "commerce_user 의 회원(구현됨)과 commerce_cart 의 장바구니 줄 · 상품 사본(설계) (F001 §5.1 · §5.4)",
+    "locale": "ko",
+    "output": "erd-user-cart.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "app_user",
+      "label": "app_user",
+      "tag": "commerce_user",
+      "row": 0,
+      "col": 0,
+      "detail": "email UNIQUE 이고 소문자로 정규화한 값만 넣는다 (CHECK email = lower(email)). password_hash 는 BCrypt 결과다. role 은 USER · ADMIN 이고 가입 때 한 번 정한다. user 는 이벤트를 내지 않고 받지 않는다.",
+      "attributes": [
+        {
+          "name": "user_id",
+          "type": "varchar(36)",
+          "key": "pk"
+        },
+        {
+          "name": "email",
+          "type": "varchar(254)",
+          "key": "uk"
+        },
+        {
+          "name": "password_hash",
+          "type": "varchar(255)"
+        },
+        {
+          "name": "role",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_by",
+          "type": "varchar(36)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/user/V2__app_user.sql",
+          "line": 8,
+          "end_line": 23
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 191
+        }
+      ]
+    },
+    {
+      "id": "cart_line",
+      "label": "cart_line",
+      "tag": "commerce_cart",
+      "row": 0,
+      "col": 1,
+      "detail": "회원 · 상품마다 한 줄. quantity 1~99, 회원당 20줄 이하(담기 트랜잭션이 줄을 FOR UPDATE 로 잠그고 센다). 감사 컬럼의 만든 시각은 added_at 이다. 행을 지우는 유일한 표다.",
+      "attributes": [
+        {
+          "name": "user_id",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "key": "pk"
+        },
+        {
+          "name": "quantity"
+        },
+        {
+          "name": "added_at"
+        },
+        {
+          "name": "created_by"
+        },
+        {
+          "name": "updated_at"
+        },
+        {
+          "name": "updated_by"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 358
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 361,
+          "end_line": 364
+        }
+      ]
+    },
+    {
+      "id": "product_copy",
+      "label": "product_copy",
+      "tag": "commerce_cart",
+      "row": 0,
+      "col": 2,
+      "detail": "catalog.product.published.v1 의 사본. 표시와 담기 검증에 쓴다.",
+      "attributes": [
+        {
+          "name": "product_id",
+          "key": "pk"
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "price"
+        },
+        {
+          "name": "image_url"
+        },
+        {
+          "name": "published_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 359
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "line-copy",
+      "from": "cart_line",
+      "to": "product_copy",
+      "label": "담기 검증",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 363
+        }
+      ],
+      "detail": "사본이 없는 상품(공개되지 않았거나 사본이 아직 오지 않았다)을 담으면 404 다."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "회원의 사본은 없다",
+      "items": [
+        "다른 서비스는 회원의 사본을 두지 않고 X-User-Id 만 받는다.",
+        "cart_line.user_id 와 감사 컬럼의 _by 에는 FK 가 없다. 회원은 다른 DB 에 있다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "app_user 는 마이그레이션 V2 가 있다. 가입 · 로그인 API 는 아직 없다 (M1-02).",
+        "cart 의 표는 F001 §5.4 의 설계다. 마이그레이션이 아직 없어 타입을 적지 않았다 (M1-00 · 04)."
+      ]
+    }
+  ]
+}

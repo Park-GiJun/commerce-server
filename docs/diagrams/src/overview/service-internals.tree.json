@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "서비스 내부 구조",
+    "subtitle": "헥사고날 + CQRS: 의존은 항상 바깥에서 안쪽으로 (CLAUDE.md '서비스 내부 구조')",
+    "locale": "ko",
+    "output": "service-internals.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "direction": "right"
+  },
+  "nodes": [
+    {
+      "id": "root",
+      "label": "services/<svc>",
+      "sublabel": "com.gijun.commerce.<svc>",
+      "detail": "Gradle 모듈 하나다. domain 은 모듈이 아니라 패키지다. 방향은 Konsist 테스트 <Svc>ArchitectureTest 가 강제한다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 177,
+          "end_line": 180
+        }
+      ]
+    },
+    {
+      "id": "domain",
+      "label": "domain/<aggregate>",
+      "sublabel": "순수 Kotlin",
+      "parent": "root",
+      "detail": "stdlib · kernel · contracts 만 쓴다. Spring · Exposed · Kafka · Jackson 과 libs/shared 를 import 하지 않는다. require · check 와 DomainException 만 던진다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 181
+        }
+      ]
+    },
+    {
+      "id": "d-model",
+      "label": "model · vo · enums",
+      "sublabel": "<Name>Model · value class",
+      "parent": "domain",
+      "detail": "값은 VO 로 다룬다. 생성 때 검증한다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 181
+        }
+      ]
+    },
+    {
+      "id": "d-service",
+      "label": "service · exception",
+      "sublabel": "순수 함수 · DomainException",
+      "parent": "domain",
+      "detail": "계산 함수는 I/O · 시계 · 난수를 직접 부르지 않는다. 현재 시각은 Clock 주입.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 181
+        }
+      ]
+    },
+    {
+      "id": "shared",
+      "label": "shared",
+      "sublabel": "<Svc>ErrorCode · config",
+      "parent": "root",
+      "detail": "domain/exception/<Svc>ErrorCode.kt, infrastructure/config, web/common.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 182
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "label": "application",
+      "sublabel": "레이어 우선 · 평면",
+      "parent": "root",
+      "detail": "Spring 어노테이션은 핸들러의 @Service 하나만. try / catch 를 쓰지 않는다. 전부 suspend fun.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 183
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 133
+        }
+      ]
+    },
+    {
+      "id": "a-dto",
+      "label": "dto",
+      "sublabel": "command · query · result · condition",
+      "parent": "app",
+      "detail": "condition 은 아웃바운드 persistence 포트가 받는 조회 조건이다. 인바운드의 query 와 섞지 않는다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 184
+        }
+      ]
+    },
+    {
+      "id": "a-handler",
+      "label": "handler",
+      "sublabel": "CommandHandler · QueryHandler",
+      "parent": "app",
+      "detail": "트랜잭션은 여기서 TransactionPort 로 연다. 한 핸들러가 command 와 query UseCase 를 함께 구현하지 않는다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 185
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 82
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 200
+        }
+      ]
+    },
+    {
+      "id": "a-in",
+      "label": "port/inbound",
+      "sublabel": "1 UseCase = 1 메서드",
+      "parent": "app",
+      "detail": "<Agg>CommandUseCases.kt · <Agg>QueryUseCases.kt.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 186
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 200
+        }
+      ]
+    },
+    {
+      "id": "a-out",
+      "label": "port/outbound",
+      "sublabel": "Persistence · Message · Client …",
+      "parent": "app",
+      "detail": "인프라 접미사는 고정이다: DB Persistence, Kafka Message, Redis Cache, HTTP Client, 오브젝트 저장소 Storage, 해시 · 서명 Security.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 187
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 201
+        }
+      ]
+    },
+    {
+      "id": "infra",
+      "label": "infrastructure/adapter",
+      "sublabel": "바깥",
+      "parent": "root",
+      "detail": "HTTP · Kafka · DB 를 벗기고 입히는 일만 한다. 판단은 하지 않는다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 188
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 196
+        }
+      ]
+    },
+    {
+      "id": "i-web",
+      "label": "inbound/web",
+      "sublabel": "<Agg>[Admin|Internal]{Command|Query}WebAdapter",
+      "parent": "infra",
+      "detail": "노출 대상은 패키지가 아니라 이름에 넣는다. Admin 은 /api/admin, Internal 은 /internal 로 시작한다. 요청 값은 requestValue { } 로 감싸 400 으로 번역한다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 189
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 196,
+          "end_line": 199
+        }
+      ]
+    },
+    {
+      "id": "i-msg",
+      "label": "inbound/message",
+      "sublabel": "Kafka 리스너",
+      "parent": "infra",
+      "detail": "일반 함수이고 메서드 안에만 runBlocking(MDCContext()) 경계를 둔다. AckMode.MANUAL.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 190
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "id": "i-job",
+      "label": "inbound/job",
+      "sublabel": "기동 때 · 주기로 도는 작업",
+      "parent": "infra",
+      "detail": "예: display 의 사본 채우기 ProductCopyBackfillRunner.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 191
+        }
+      ]
+    },
+    {
+      "id": "i-out",
+      "label": "outbound",
+      "sublabel": "persistence · message · client · storage …",
+      "parent": "infra",
+      "detail": "persistence/<aggregate>/ 에 <Agg>Table 과 <Agg>PersistencePortAdapters 를 둔다. 어댑터는 트랜잭션을 열지 않는다. 제약 위반은 여기서 번역한다.",
+      "sources": [
+        {
+          "path": "CLAUDE.md",
+          "line": 192
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 82
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "의존 방향",
+      "items": [
+        "infrastructure → application → domain. 안쪽은 바깥을 모른다.",
+        "<Svc>ArchitectureTest(Konsist)가 방향 · 이름 · 경로 · command/query 분리를 본다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "공유 모듈",
+      "items": [
+        "domain 이 기댈 수 있는 것은 libs/kernel(예외 카테고리)과 libs/contracts(서비스 간 약속)뿐이다.",
+        "libs/shared 는 기술 공통이다. TransactionPort · outbox relay · 멱등 소비가 여기 있다."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "코드에서 볼 곳",
+      "items": [
+        "전 층이 채워진 서비스는 catalog 와 display 다.",
+        "cart · order · payment · shipping 은 아직 골격이다."
+      ]
+    }
+  ]
+}

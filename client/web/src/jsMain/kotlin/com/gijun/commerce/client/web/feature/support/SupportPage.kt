@@ -11,17 +11,19 @@ import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 @Composable
 fun SupportPage() {
-    val load = rememberLoad { SupportRules.top(Backend.support.faqs()) to SupportRules.latest(Backend.support.notices()) }
+    val retry = rememberRetry()
+    val load = rememberLoad(retry.turn) { SupportRules.top(Backend.support.faqs()) to SupportRules.latest(Backend.support.notices()) }
     SupportCrumbs()
     PageHeader(SupportText.SUPPORT, SupportText.SUPPORT_SUB)
     SupportShortcuts()
-    LoadView(load, SupportText.LOADING_SUPPORT) { (faqs, notices) ->
+    LoadView(load, SupportText.LOADING_SUPPORT, retry::again) { (faqs, notices) ->
         Div({ classes("support-grid") }) {
             Card(SupportText.FAQ_TOP) {
                 FaqList(faqs, nested = true)

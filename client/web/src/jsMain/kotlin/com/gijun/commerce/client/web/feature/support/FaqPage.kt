@@ -14,13 +14,15 @@ import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.rememberLoad
+import com.gijun.commerce.client.web.ui.rememberRetry
 import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Text
 
 @Composable
 fun FaqPage() {
     val params = FaqParams.parse(Router.search)
-    val load = rememberLoad { Backend.support.faqs() }
+    val retry = rememberRetry()
+    val load = rememberLoad(retry.turn) { Backend.support.faqs() }
     SupportCrumbs(SupportText.FAQ)
     PageHeader(SupportText.FAQ, SupportText.FAQ_SUB)
     FaqSearch(params)
@@ -31,7 +33,7 @@ fun FaqPage() {
                 ChipLink(SupportText.faqCategory(category), params.copy(category = category).toUrl(), params.category == category)
             },
     )
-    LoadView(load, SupportText.LOADING_FAQ) { faqs ->
+    LoadView(load, SupportText.LOADING_FAQ, retry::again) { faqs ->
         val found = SupportRules.find(faqs, params.category, params.q)
         val q = params.q
         P({

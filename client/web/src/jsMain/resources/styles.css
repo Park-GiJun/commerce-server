@@ -368,6 +368,16 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
 .side-menu .side-all, .side-menu .side-large { color: var(--ds-color-text-primary); font-weight: var(--ds-font-weight-semibold); }
 .side-menu .side-large { margin-top: var(--ds-space-8); }
 .side-list { display: flex; flex-direction: column; gap: var(--ds-space-2); }
+.side-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-space-8);
+  padding: var(--ds-space-8) var(--ds-space-12);
+  color: var(--ds-color-text-secondary);
+  font-size: var(--ds-font-size-label);
+  line-height: var(--ds-font-line-height-label);
+}
 .side-menu .side-middle { padding-left: var(--ds-space-20); }
 .side-menu .side-leaf { padding-left: var(--ds-space-32); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); }
 
@@ -1043,6 +1053,7 @@ a.banner-slide:hover .banner-go { text-decoration: underline; }
   font-weight: var(--ds-font-weight-semibold);
   white-space: nowrap;
 }
+.shortcut-state { display: inline-flex; align-items: center; min-height: var(--ds-density-control-lg); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); }
 .shortcut:hover { border-color: var(--cm-accent); color: var(--cm-accent-soft-text); }
 .shortcut.is-all { background: var(--cm-accent-soft); border-color: var(--cm-accent-soft); color: var(--cm-accent-soft-text); }
 

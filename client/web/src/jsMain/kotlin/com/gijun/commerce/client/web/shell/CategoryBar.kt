@@ -55,13 +55,13 @@ fun CategoryBar(
                 onClick { onToggle() }
             }) {
                 Icon("list-tree")
-                Span { Text("전체 분류") }
+                Span { Text(ShellText.ALL_CATEGORIES) }
                 Icon(if (open) "chevron-up" else "chevron-down")
             }
             if (open) CategoryPanel(tree, load, retry, onClose)
             Nav({
                 classes("category-links")
-                attr("aria-label", "대분류")
+                attr("aria-label", ShellText.LARGE_CATEGORIES)
             }) {
                 tree.forEach { large ->
                     AppLink(
@@ -95,7 +95,7 @@ private fun CategoryPanel(
     Nav({
         id(CATEGORY_PANEL_ID)
         classes(CATEGORY_PANEL)
-        attr("aria-label", "전체 분류")
+        attr("aria-label", ShellText.ALL_CATEGORIES)
         onClick { event -> if (event.target.asDynamic().closest("a") != null) onClose() }
     }) {
         when {

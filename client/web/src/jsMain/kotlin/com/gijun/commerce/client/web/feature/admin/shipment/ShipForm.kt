@@ -8,9 +8,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.ShipmentRules
-import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.CheckoutText
+import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.ShipmentText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
@@ -58,7 +62,7 @@ fun ShipForm(
                         title = AdminText.SHIP,
                         message = AdminText.shipConfirm(shipment.shippingAddress.recipientName, trackingNo),
                         confirmText = AdminText.SHIP,
-                        cancelText = AdminText.BACK,
+                        cancelText = UiText.BACK,
                     )
                 if (!agreed) return@launch
                 submit.submit {
@@ -70,12 +74,12 @@ fun ShipForm(
         }
     }) {
         Div({ classes("field-list") }) {
-            Field(AdminLabelText.ORDER_ID, shipment.orderId, mono = true)
-            Field(AdminLabelText.RECIPIENT_NAME, shipment.shippingAddress.recipientName)
-            Field(AdminLabelText.RECIPIENT_PHONE, shipment.shippingAddress.recipientPhone)
-            Field(AdminLabelText.ADDRESS, shipment.shippingAddress.address)
+            Field(OrderText.ORDER_ID, shipment.orderId, mono = true)
+            Field(CheckoutText.label(AddressField.RECIPIENT_NAME), shipment.shippingAddress.recipientName)
+            Field(CheckoutText.label(AddressField.RECIPIENT_PHONE), shipment.shippingAddress.recipientPhone)
+            Field(CheckoutText.label(AddressField.ADDRESS), shipment.shippingAddress.address)
         }
-        FormField(TRACKING_ID, AdminLabelText.TRACKING_NO, error = error) { describedBy ->
+        FormField(TRACKING_ID, ShipmentText.TRACKING_NO, error = error) { describedBy ->
             Input(InputType.Text) {
                 id(TRACKING_ID)
                 classes("ds-input")

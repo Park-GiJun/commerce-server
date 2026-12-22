@@ -7,6 +7,7 @@ import com.gijun.commerce.client.core.rule.DisplayVisibility
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.platform.formatDateTime
 import com.gijun.commerce.client.web.ui.ChipLink
 import com.gijun.commerce.client.web.ui.GridColumn
@@ -55,7 +56,7 @@ fun displayStatusChips(
     section: AdminSection,
     current: DisplayStatus?,
 ): List<ChipLink> =
-    listOf(ChipLink(AdminText.ALL, AdminDisplayParams().toUrl(section), current == null)) +
+    listOf(ChipLink(UiText.ALL, AdminDisplayParams().toUrl(section), current == null)) +
         DisplayStatus.entries.map { ChipLink(DisplayText.status(it), AdminDisplayParams(it).toUrl(section), current == it) }
 
 fun displayStatusColumns(): List<GridColumn> =

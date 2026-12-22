@@ -110,8 +110,6 @@ object DisplayText {
 
     fun created(title: String): String = "\"$title\"을(를) 초안으로 만들었습니다"
 
-    fun published(title: String): String = "\"$title\"을(를) 공개했습니다"
-
     fun ended(title: String): String = "\"$title\"을(를) 종료했습니다"
 
     fun discarded(title: String): String = "\"$title\"을(를) 버렸습니다"

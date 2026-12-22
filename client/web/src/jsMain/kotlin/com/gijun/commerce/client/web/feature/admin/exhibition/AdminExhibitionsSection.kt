@@ -17,6 +17,8 @@ import com.gijun.commerce.client.core.nav.AdminSection
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
@@ -67,7 +69,7 @@ private fun DemoAdminExhibitionsSection() {
         panelTitle = AdminLabelText.EXHIBITION_CREATE_TITLE,
         panelHint = DisplayText.NO_EDIT_HINT,
         panel = {
-            PanelLoad(products, AdminText.LOADING_PRODUCTS, AdminText.PRODUCTS_FAILED, productsRetry::again) { loadedProducts ->
+            PanelLoad(products, ShopText.LOADING_PRODUCTS, AdminText.PRODUCTS_FAILED, productsRetry::again) { loadedProducts ->
                 ExhibitionCreateForm(loadedProducts) { list.put(it, keep = shows(it), addNew = true) }
             }
         },
@@ -101,7 +103,7 @@ private fun DemoAdminExhibitionsSection() {
                 }
             }
             if (loaded.nextCursor != null) {
-                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { exhibitionPage(query.copy(cursor = it)) } }
+                MoreButton(UiText.MORE, list.loadingMore) { list.more(scope) { exhibitionPage(query.copy(cursor = it)) } }
             }
         }
         shown?.let { exhibition ->

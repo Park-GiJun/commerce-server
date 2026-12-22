@@ -20,6 +20,7 @@ import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.platform.BrowserClock
@@ -98,7 +99,7 @@ fun OrdersPage() {
         classes("filter-chips")
         attr("aria-label", OrderText.FILTER_LABEL)
     }) {
-        AppLink(OrderListParams().toUrl(), "chip", current = params.status == null) { Text(OrderText.ALL) }
+        AppLink(OrderListParams().toUrl(), "chip", current = params.status == null) { Text(UiText.ALL) }
         OrderListParams.FILTERS.forEach { status ->
             AppLink(OrderListParams(status).toUrl(), "chip", current = params.status == status) { Text(OrderText.status(status)) }
         }
@@ -123,7 +124,7 @@ fun OrdersPage() {
         val cursor = loaded.nextCursor
         if (cursor != null) {
             Div({ classes("more") }) {
-                Button(OrderText.MORE, ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg", busy = loadingMore) {
+                Button(UiText.MORE, ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg", busy = loadingMore) {
                     if (loadingMore) return@Button
                     scope.launch {
                         loadingMore = true

@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.AuthText
 import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.Session
@@ -45,7 +46,7 @@ private fun Page(route: Route) {
         PageHeader(ShellText.LOGIN_REQUIRED_TITLE)
         Card {
             StateBlock("lock", ShellText.LOGIN_REQUIRED_HEADLINE, ShellText.LOGIN_REQUIRED_BODY) {
-                Button(ShellText.LOGIN, ButtonVariant.Primary, icon = "log-in") { Router.goLogin() }
+                Button(AuthText.LOGIN, ButtonVariant.Primary, icon = "log-in") { Router.goLogin() }
             }
         }
         return

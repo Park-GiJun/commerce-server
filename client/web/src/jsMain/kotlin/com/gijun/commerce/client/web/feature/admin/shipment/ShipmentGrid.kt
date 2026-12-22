@@ -2,9 +2,12 @@ package com.gijun.commerce.client.web.feature.admin.shipment
 
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.ShipmentRules
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.CheckoutText
+import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.ShipmentText
 import com.gijun.commerce.client.web.feature.common.badgeClass
 import com.gijun.commerce.client.web.platform.formatDateTime
@@ -47,15 +50,15 @@ fun shipmentRows(
 fun shipmentColumns(): List<GridColumn> =
     listOf(
         GridColumn("createdAt", AdminLabelText.COLUMN_SHIPMENT_CREATED, width = WIDTH_TIME),
-        GridColumn("orderId", AdminLabelText.ORDER_ID, width = WIDTH_ORDER),
-        GridColumn("recipientName", AdminLabelText.RECIPIENT_NAME, width = WIDTH_NAME),
-        GridColumn("recipientPhone", AdminLabelText.RECIPIENT_PHONE, width = WIDTH_PHONE),
-        GridColumn("address", AdminLabelText.ADDRESS),
+        GridColumn("orderId", OrderText.ORDER_ID, width = WIDTH_ORDER),
+        GridColumn("recipientName", CheckoutText.label(AddressField.RECIPIENT_NAME), width = WIDTH_NAME),
+        GridColumn("recipientPhone", CheckoutText.label(AddressField.RECIPIENT_PHONE), width = WIDTH_PHONE),
+        GridColumn("address", CheckoutText.label(AddressField.ADDRESS)),
         GridColumn("status", AdminLabelText.COLUMN_STATUS, width = WIDTH_STATUS, render = { value, _ ->
             val status = ShipmentStatus.of(value.toString()) ?: ShipmentStatus.READY
             badgeHtml(ShipmentText.status(status), status.badgeClass)
         }),
-        GridColumn("trackingNo", AdminLabelText.TRACKING_NO, width = WIDTH_TRACKING),
+        GridColumn("trackingNo", ShipmentText.TRACKING_NO, width = WIDTH_TRACKING),
         GridColumn("action", AdminLabelText.COLUMN_ACTION, width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
             val status = ShipmentStatus.of(row.status.toString()) ?: ShipmentStatus.DELIVERED
             val action =

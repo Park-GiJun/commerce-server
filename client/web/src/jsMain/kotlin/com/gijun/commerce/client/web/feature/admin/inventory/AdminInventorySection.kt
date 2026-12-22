@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
 import com.gijun.commerce.client.web.ui.DsGrid
 import com.gijun.commerce.client.web.ui.LoadView
@@ -59,7 +60,7 @@ fun AdminInventorySection() {
                 scope.focusSoon(QUANTITY_ID)
             }
             if (loaded.nextCursor != null) {
-                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { loadStocks(it) } }
+                MoreButton(UiText.MORE, list.loadingMore) { list.more(scope) { loadStocks(it) } }
             }
         }
     }

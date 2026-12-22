@@ -34,7 +34,7 @@ fun SideMenu(
     val keep = params.toSearch()
     Nav({
         classes("side-menu")
-        attr("aria-label", ShopText.CATEGORY_NAV)
+        attr("aria-label", ShopText.CATEGORY)
     }) {
         AppLink(Route.PRODUCTS_URL + keep, "side-all", current = categoryId == null) { Text(ShopText.ALL_PRODUCTS) }
         if (tree.isEmpty()) SideState()

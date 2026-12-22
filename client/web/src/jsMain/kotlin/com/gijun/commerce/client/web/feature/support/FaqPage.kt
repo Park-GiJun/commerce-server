@@ -5,6 +5,7 @@ import com.gijun.commerce.client.core.model.FaqCategory
 import com.gijun.commerce.client.core.nav.FaqParams
 import com.gijun.commerce.client.core.rule.SupportRules
 import com.gijun.commerce.client.core.text.SupportText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.ui.Card
@@ -28,7 +29,7 @@ fun FaqPage() {
     FaqSearch(params)
     FilterChips(
         SupportText.FAQ_CATEGORY_LABEL,
-        listOf(ChipLink(SupportText.FAQ_ALL, params.copy(category = null).toUrl(), params.category == null)) +
+        listOf(ChipLink(UiText.ALL, params.copy(category = null).toUrl(), params.category == null)) +
             FaqCategory.entries.map { category ->
                 ChipLink(SupportText.faqCategory(category), params.copy(category = category).toUrl(), params.category == category)
             },

@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.admin.exhibition
 import com.gijun.commerce.client.core.model.AdminExhibition
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.feature.admin.display.displayPeriod
 import com.gijun.commerce.client.web.feature.admin.display.displayStatusColumns
 import com.gijun.commerce.client.web.ui.GridColumn
@@ -34,7 +35,7 @@ fun exhibitionColumns(): List<GridColumn> =
     listOf(
         GridColumn("title", AdminLabelText.TITLE),
         GridColumn("productCount", AdminLabelText.COLUMN_PRODUCT_COUNT, width = WIDTH_COUNT, numeric = true),
-        GridColumn("show", AdminLabelText.PRODUCT, width = WIDTH_SHOW, sortable = false, render = { _, row ->
+        GridColumn("show", ShopText.PRODUCT, width = WIDTH_SHOW, sortable = false, render = { _, row ->
             actionButtonHtml(
                 ACTION_SHOW,
                 row.id.toString(),

@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.shell
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.AuthText
 import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.CartBadge
@@ -94,7 +95,7 @@ private fun CartCount() {
 private fun Account() {
     val email = Session.email
     if (email == null) {
-        Button(ShellText.LOGIN, ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
+        Button(AuthText.LOGIN, ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
         return
     }
     Span({

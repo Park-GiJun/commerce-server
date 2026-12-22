@@ -7,8 +7,6 @@ object AdminLabelText {
 
     const val MENU = "관리자 메뉴"
 
-    fun pageTitle(section: String): String = "관리자 · $section"
-
     const val COLUMN_ACTION = "할 일"
     const val COLUMN_STATUS = "상태"
     const val COLUMN_NAME = "이름"

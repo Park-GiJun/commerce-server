@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.NavText
 import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.CartBadge
@@ -44,7 +45,7 @@ fun Shell(
     val search = Router.search
     val narrow = rememberNarrow()
     LaunchedEffect(route, search) {
-        document.title = ShopText.pageTitle(route.title)
+        document.title = ShopText.pageTitle(NavText.title(route))
         menuOpen = false
         categoriesOpen = false
     }

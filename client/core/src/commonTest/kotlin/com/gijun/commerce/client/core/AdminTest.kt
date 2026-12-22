@@ -22,6 +22,7 @@ import com.gijun.commerce.client.core.rule.StockRules
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ErrorText
+import com.gijun.commerce.client.core.text.NavText
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -42,7 +43,7 @@ class AdminTest :
             Route.parse("/admin/nowhere") shouldBe Route.NotFound("/admin/nowhere")
             Route.Admin(AdminSection.INVENTORY).requiresAdmin shouldBe true
             Route.Orders.requiresAdmin shouldBe false
-            AdminSection.entries.map { it.label }.toSet().size shouldBe AdminSection.entries.size
+            AdminSection.entries.map { NavText.label(it) }.toSet().size shouldBe AdminSection.entries.size
         }
 
         test("관리자 메뉴는 관리자에게만 보인다") {
@@ -136,7 +137,7 @@ class AdminTest :
         }
 
         test("관리자 라벨은 끼우는 이름과 수를 그대로 싣는다") {
-            AdminLabelText.pageTitle(AdminSection.PRODUCTS.label) shouldBe "관리자 · " + AdminSection.PRODUCTS.label
+            NavText.adminTitle(AdminSection.PRODUCTS) shouldBe "관리자 · 상품"
             AdminLabelText.createDepth(AdminText.childDepth(null)) shouldBe "대분류 만들기"
             AdminLabelText.createsDepth(AdminText.childDepth(2)) shouldBe "소분류을(를) 만듭니다"
             AdminLabelText.newNameOf("C0001", AdminText.depth(1)) shouldBe "C0001 · 대분류의 새 이름"

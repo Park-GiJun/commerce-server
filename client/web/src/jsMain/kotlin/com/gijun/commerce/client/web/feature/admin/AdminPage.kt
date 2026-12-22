@@ -5,6 +5,7 @@ import com.gijun.commerce.client.core.nav.AdminSection
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.NavText
 import com.gijun.commerce.client.web.feature.admin.category.AdminCategoriesSection
 import com.gijun.commerce.client.web.feature.admin.exhibition.AdminExhibitionsSection
 import com.gijun.commerce.client.web.feature.admin.inventory.AdminInventorySection
@@ -42,7 +43,7 @@ private val AdminSection.sub: String
 
 @Composable
 fun AdminPage(section: AdminSection) {
-    PageHeader(AdminLabelText.pageTitle(section.label), section.sub)
+    PageHeader(NavText.adminTitle(section), section.sub)
     Nav({
         classes("admin-tabs")
         attr("aria-label", AdminLabelText.MENU)
@@ -50,7 +51,7 @@ fun AdminPage(section: AdminSection) {
         AdminSection.entries.forEach { item ->
             AppLink(item.url, "admin-tab", current = item == section) {
                 Icon(item.iconName)
-                Span { Text(item.label) }
+                Span { Text(NavText.label(item)) }
             }
         }
     }

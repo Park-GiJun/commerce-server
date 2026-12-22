@@ -56,26 +56,6 @@ sealed interface Route {
 
     val requiresAdmin: Boolean get() = this is Admin
 
-    val title: String
-        get() =
-            when (this) {
-                Main -> "홈"
-                Products -> "상품"
-                is Exhibition -> "기획전"
-                is Category -> "상품"
-                is Product -> productId
-                Cart -> "장바구니"
-                Checkout -> "주문서"
-                Orders -> "주문 내역"
-                is Order -> "주문 상세"
-                Login -> "로그인"
-                Notices, is Notice -> "공지사항"
-                Faq -> "자주 묻는 질문"
-                Support -> "고객센터"
-                is Admin -> "관리자 · " + section.label
-                is NotFound -> "없는 화면"
-            }
-
     companion object {
         const val MAIN_URL = "/"
         const val PRODUCTS_URL = "/products"
@@ -134,13 +114,12 @@ sealed interface Route {
 }
 
 enum class MenuItem(
-    val label: String,
     val url: String,
 ) {
-    PRODUCTS("상품", Route.PRODUCTS_URL),
-    CART("장바구니", Route.CART_URL),
-    ORDERS("주문 내역", Route.ORDERS_URL),
-    ADMIN("관리자", Route.ADMIN_URL),
+    PRODUCTS(Route.PRODUCTS_URL),
+    CART(Route.CART_URL),
+    ORDERS(Route.ORDERS_URL),
+    ADMIN(Route.ADMIN_URL),
     ;
 
     fun isVisibleTo(role: UserRole?): Boolean = this != ADMIN || role == UserRole.ADMIN
@@ -155,15 +134,14 @@ enum class MenuItem(
 }
 
 enum class AdminSection(
-    val label: String,
     val url: String,
 ) {
-    CATEGORIES("분류", Route.ADMIN_URL + "/categories"),
-    PRODUCTS("상품", Route.ADMIN_URL + "/products"),
-    INVENTORY("재고", Route.ADMIN_URL + "/inventory"),
-    SHIPMENTS("배송", Route.ADMIN_URL + "/shipments"),
-    PROMOTIONS("이벤트", Route.ADMIN_URL + "/promotions"),
-    EXHIBITIONS("기획전", Route.ADMIN_URL + "/exhibitions"),
+    CATEGORIES(Route.ADMIN_URL + "/categories"),
+    PRODUCTS(Route.ADMIN_URL + "/products"),
+    INVENTORY(Route.ADMIN_URL + "/inventory"),
+    SHIPMENTS(Route.ADMIN_URL + "/shipments"),
+    PROMOTIONS(Route.ADMIN_URL + "/promotions"),
+    EXHIBITIONS(Route.ADMIN_URL + "/exhibitions"),
     ;
 
     companion object {

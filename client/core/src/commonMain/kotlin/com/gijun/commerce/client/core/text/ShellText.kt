@@ -7,6 +7,8 @@ object ShellText {
     const val CATEGORIES_EMPTY = "분류가 없습니다"
     const val LOGOUT = "로그아웃"
     const val MAIN_MENU = "주 메뉴"
+    const val DESIGN = "설계"
+    const val DESIGN_TITLE = "설계 그림 모음"
     const val MENU_OPEN = "메뉴 열기"
     const val MENU_CLOSE = "메뉴 닫기"
     const val THEME_TO_LIGHT = "밝은 화면으로 바꾸기"

@@ -125,6 +125,7 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | 위치 | 담는 것 |
 |---|---|
 | `ds` · `fonts` | `@gijunpark/design-system` 0.3.0 생성물 (`ds/VERSION`). 직접 고치지 않는다 |
+| `design` | 설계 그림 모음(`/design/`). `docs/diagrams/build.mjs`의 생성물이다. 직접 고치지 않고 `docs/diagrams/src`의 원본을 고쳐 다시 만든다 ([docs/diagrams/README.md](../docs/diagrams/README.md)) |
 | `styles.css` | 화면 CSS와 앱 변수 `--cm-*` |
 | `images/banners` | 메인 배너의 그림(`<이름>.webp`, 1280×448). `DemoDisplaySeed`의 기획전이 가리킨다 |
 | `images/products` | 시드 상품의 그림(`<slug>.webp`, 256px). `catalog.json`의 `imageUrl`이 가리킨다. 파일이 없거나 읽지 못하면 화면이 자리 표시를 놓는다 |

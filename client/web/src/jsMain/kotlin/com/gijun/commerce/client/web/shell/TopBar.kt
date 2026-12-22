@@ -16,12 +16,14 @@ import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.IconButton
+import org.jetbrains.compose.web.dom.A
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Nav
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 private const val NAV_ID = "top-nav"
+private const val DESIGN_URL = "/design/index.html"
 const val TOP_NAV = "shell-nav"
 const val TOP_NAV_ITEM = "shell-nav-item"
 const val MENU_BUTTON = "shell-menu-button"
@@ -52,6 +54,13 @@ fun TopBar(
                     Span { Text(NavText.label(item)) }
                     if (item == MenuItem.CART) CartCount()
                 }
+            }
+            A(href = DESIGN_URL, attrs = {
+                classes(TOP_NAV_ITEM)
+                attr("title", ShellText.DESIGN_TITLE)
+            }) {
+                Icon("workflow")
+                Span { Text(ShellText.DESIGN) }
             }
         }
         search()

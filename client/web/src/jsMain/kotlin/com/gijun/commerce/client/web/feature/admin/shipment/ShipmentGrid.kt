@@ -74,7 +74,7 @@ fun shipmentColumns(): List<GridColumn> =
                     action.first,
                     row.shipmentId.toString(),
                     action.second,
-                    disabled = row.busy == true,
+                    busy = row.busy == true,
                     ariaLabel = AdminText.actionOn(AdminText.shipmentOf(row.recipientName.toString()), action.second),
                 )
             }

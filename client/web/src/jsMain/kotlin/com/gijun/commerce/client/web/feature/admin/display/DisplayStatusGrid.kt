@@ -45,9 +45,9 @@ fun displayActionsHtml(
 ): String {
     val end = DisplayText.endAction(status)
     return listOfNotNull(
-        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, AdminText.PUBLISH, disabled = busy, ariaLabel = AdminText.actionOn(title, AdminText.PUBLISH))
+        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, AdminText.PUBLISH, busy = busy, ariaLabel = AdminText.actionOn(title, AdminText.PUBLISH))
             .takeIf { DisplayVisibility.canPublish(status) },
-        actionButtonHtml(DISPLAY_ACTION_END, id, end, danger = true, disabled = busy, ariaLabel = AdminText.actionOn(title, end))
+        actionButtonHtml(DISPLAY_ACTION_END, id, end, danger = true, busy = busy, ariaLabel = AdminText.actionOn(title, end))
             .takeIf { DisplayVisibility.canEnd(status) },
     ).joinToString("")
 }

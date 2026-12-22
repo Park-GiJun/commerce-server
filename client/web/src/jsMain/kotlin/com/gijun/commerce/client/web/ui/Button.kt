@@ -36,6 +36,7 @@ fun Button(
     extraClass: String? = null,
     ariaLabel: String? = null,
     busy: Boolean = false,
+    describedBy: String? = null,
     onClick: () -> Unit = {},
 ) {
     val mounted = remember { Mounted() }
@@ -50,6 +51,7 @@ fun Button(
         if (held) attr("aria-disabled", "true") else if (!enabled) disabled()
         if (busy) attr("aria-busy", "true")
         if (ariaLabel != null) attr("aria-label", ariaLabel)
+        if (describedBy != null) attr("aria-describedby", describedBy)
         onClick { event ->
             if (held) {
                 event.preventDefault()

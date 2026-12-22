@@ -71,7 +71,7 @@ fun productColumns(): List<GridColumn> =
                     ACTION_PUBLISH,
                     row.productId.toString(),
                     AdminText.PUBLISH,
-                    disabled = row.busy == true,
+                    busy = row.busy == true,
                     ariaLabel = AdminText.actionOn(row.name.toString(), AdminText.PUBLISH),
                 )
             }

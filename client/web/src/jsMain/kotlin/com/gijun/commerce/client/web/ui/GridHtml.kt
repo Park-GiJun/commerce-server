@@ -19,12 +19,12 @@ fun actionButtonHtml(
     id: String,
     label: String,
     danger: Boolean = false,
-    disabled: Boolean = false,
+    busy: Boolean = false,
     ariaLabel: String? = null,
 ): String {
     val variant = if (danger) "ds-button-danger-soft" else "ds-button-secondary"
     val named = if (ariaLabel == null) "" else " aria-label=\"${escapeHtml(ariaLabel)}\""
-    val off = if (disabled) " disabled" else ""
+    val off = if (busy) " disabled aria-busy=\"true\"" else ""
     return "<button type=\"button\" class=\"ds-button $variant ds-button-sm grid-action\" " +
         "data-action=\"${escapeHtml(action)}\" data-id=\"${escapeHtml(id)}\"$named$off>${escapeHtml(label)}</button>"
 }

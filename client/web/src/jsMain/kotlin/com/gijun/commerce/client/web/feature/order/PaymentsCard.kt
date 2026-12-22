@@ -14,7 +14,7 @@ import org.jetbrains.compose.web.dom.Ul
 
 @Composable
 fun PaymentsCard(payments: List<Payment>) {
-    Card("결제 내역") {
+    Card(PaymentText.HISTORY_TITLE) {
         Ul({ classes("payment-list") }) {
             payments.forEach { payment ->
                 Li({ classes("payment-row") }) {

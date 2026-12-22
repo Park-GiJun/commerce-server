@@ -9,6 +9,8 @@ import com.gijun.commerce.client.contract.OrderStatus
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.PaymentText
+import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.AmountSummary
@@ -33,9 +35,9 @@ fun OrderSide(
     var cancelling by remember { mutableStateOf(false) }
     Aside({
         classes("card", "order-side")
-        attr("aria-label", "결제")
+        attr("aria-label", PaymentText.SECTION)
     }) {
-        H2({ classes("card-title") }) { Text("결제 금액") }
+        H2({ classes("card-title") }) { Text(SalesText.TOTAL_AMOUNT) }
         AmountSummary(order.itemsAmount, order.shippingFee, order.totalAmount)
         val deadline = order.paymentDeadlineMillis
         if (order.status == OrderStatus.AWAITING_PAYMENT && deadline != null) PaymentDeadline(order, deadline, now)

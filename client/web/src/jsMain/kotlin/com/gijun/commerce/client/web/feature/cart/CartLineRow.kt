@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.format.Format
 import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.CartText
 import com.gijun.commerce.client.web.feature.common.QuantityStepper
 import com.gijun.commerce.client.web.feature.common.Thumb
 import com.gijun.commerce.client.web.ui.AppLink
@@ -27,13 +28,13 @@ fun CartLineRow(
         Span({ classes("cart-line-unit") }) { Text("${Format.won(line.unitPrice)} × ${line.quantity}") }
     }
     Div({ classes("cart-line-quantity") }) {
-        QuantityStepper(line.quantity, "${line.name} 수량") { onQuantity(it) }
+        QuantityStepper(line.quantity, CartText.quantityLabel(line.name)) { onQuantity(it) }
     }
     Span({ classes("cart-line-amount") }) { Text(Format.won(line.lineAmount)) }
     HtmlButton({
         classes("ds-button", "ds-button-ghost", "ds-button-icon", "cart-line-remove")
         type(ButtonType.Button)
-        attr("aria-label", "${line.name} 빼기")
+        attr("aria-label", CartText.removeLabel(line.name))
         onClick { onRemove() }
     }) { Icon("trash-2") }
 }

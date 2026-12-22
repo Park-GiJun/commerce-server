@@ -40,7 +40,7 @@ fun QuantityStepper(
             attr("role", "group")
             attr("aria-label", label)
         }) {
-            StepButton("minus", "수량 줄이기", atMin) { onCommit(value - 1) }
+            StepButton("minus", SalesText.QUANTITY_DECREASE, atMin) { onCommit(value - 1) }
             Input(InputType.Text) {
                 classes("ds-input", "stepper-input")
                 attr("inputmode", "numeric")
@@ -63,7 +63,7 @@ fun QuantityStepper(
                     }
                 }
             }
-            StepButton("plus", "수량 늘리기", atMax) { onCommit(value + 1) }
+            StepButton("plus", SalesText.QUANTITY_INCREASE, atMax) { onCommit(value + 1) }
         }
         if (invalid) {
             Span({

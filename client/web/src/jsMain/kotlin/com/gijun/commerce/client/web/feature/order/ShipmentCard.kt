@@ -3,7 +3,9 @@ package com.gijun.commerce.client.web.feature.order
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.model.Shipment
+import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.OrderProgress
+import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.ShipmentText
 import com.gijun.commerce.client.web.feature.common.ShipmentStatusBadge
 import com.gijun.commerce.client.web.platform.formatDateTime
@@ -20,14 +22,14 @@ fun ShipmentCard(shipments: List<Shipment>) {
     val shipment = shipments.firstOrNull()
     Section({ classes("card", "shipment-card") }) {
         Div({ classes("card-head") }) {
-            H2({ classes("card-title") }) { Text("배송 조회") }
+            H2({ classes("card-title") }) { Text(ShipmentText.TITLE) }
             if (shipment != null) ShipmentStatusBadge(shipment.status)
         }
         if (shipment == null) {
             P({ classes("cart-hint") }) { Text(ShipmentText.PREPARING) }
             return@Section
         }
-        Steps("배송 진행", OrderProgress.along(ShipmentStatus.entries, shipment.status), vertical = true) { step ->
+        Steps(ShipmentText.PROGRESS, OrderProgress.along(ShipmentStatus.entries, shipment.status), vertical = true) { step ->
             val at =
                 when (step.at) {
                     ShipmentStatus.READY -> shipment.createdAtMillis
@@ -38,10 +40,10 @@ fun ShipmentCard(shipments: List<Shipment>) {
             Span({ classes("step-time") }) { Text(at?.let { formatDateTime(it) } ?: ShipmentText.NOT_YET) }
         }
         Div({ classes("field-list") }) {
-            Field("송장 번호", shipment.trackingNo ?: ShipmentText.NO_TRACKING, mono = shipment.trackingNo != null)
-            Field("받는 사람", shipment.shippingAddress.recipientName)
-            Field("연락처", shipment.shippingAddress.recipientPhone)
-            Field("주소", shipment.shippingAddress.address)
+            Field(ShipmentText.TRACKING_NO, shipment.trackingNo ?: ShipmentText.NO_TRACKING, mono = shipment.trackingNo != null)
+            Field(CheckoutText.label(AddressField.RECIPIENT_NAME), shipment.shippingAddress.recipientName)
+            Field(CheckoutText.label(AddressField.RECIPIENT_PHONE), shipment.shippingAddress.recipientPhone)
+            Field(CheckoutText.label(AddressField.ADDRESS), shipment.shippingAddress.address)
         }
     }
 }

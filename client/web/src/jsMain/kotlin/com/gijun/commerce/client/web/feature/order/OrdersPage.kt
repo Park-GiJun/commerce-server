@@ -18,6 +18,7 @@ import com.gijun.commerce.client.core.rule.SettlingWait
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
@@ -92,23 +93,23 @@ fun OrdersPage() {
         }
     }
 
-    PageHeader("주문 내역", "주문 상태 · 결제 · 배송을 봅니다.")
+    PageHeader(OrderText.LIST_TITLE, OrderText.LIST_LEAD)
     Nav({
         classes("filter-chips")
-        attr("aria-label", "주문 상태로 좁히기")
+        attr("aria-label", OrderText.FILTER_LABEL)
     }) {
         AppLink(OrderListParams().toUrl(), "chip", current = params.status == null) { Text(OrderText.ALL) }
         OrderListParams.FILTERS.forEach { status ->
             AppLink(OrderListParams(status).toUrl(), "chip", current = params.status == status) { Text(OrderText.status(status)) }
         }
     }
-    ListLoadView(query, page, "주문 내역을 불러오는 중", onRetry = retry::again) { shown, loaded ->
+    ListLoadView(query, page, OrderText.LIST_LOADING, onRetry = retry::again) { shown, loaded ->
         val filter = shown.status
         if (loaded.items.isEmpty()) {
             Card {
                 if (filter == null) {
                     StateBlock("receipt", ShopText.EMPTY_ORDERS_TITLE, ShopText.EMPTY_ORDERS_BODY) {
-                        Button("상품 보러 가기", ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
+                        Button(SalesText.BROWSE_PRODUCTS, ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
                     }
                 } else {
                     StateBlock("receipt", OrderText.emptyFiltered(filter), OrderText.EMPTY_FILTERED_BODY)
@@ -122,7 +123,7 @@ fun OrdersPage() {
         val cursor = loaded.nextCursor
         if (cursor != null) {
             Div({ classes("more") }) {
-                Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg", busy = loadingMore) {
+                Button(OrderText.MORE, ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg", busy = loadingMore) {
                     if (loadingMore) return@Button
                     scope.launch {
                         loadingMore = true

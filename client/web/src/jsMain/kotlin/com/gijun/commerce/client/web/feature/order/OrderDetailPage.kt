@@ -2,9 +2,11 @@ package com.gijun.commerce.client.web.feature.order
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.OrderProgress
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.web.feature.common.OrderLineRow
 import com.gijun.commerce.client.web.platform.formatDateTime
@@ -30,17 +32,17 @@ fun OrderDetailPage(orderId: String) {
 
     AppLink(Route.ORDERS_URL, "back-link") {
         Icon("chevron-left")
-        Span { Text("주문 내역") }
+        Span { Text(OrderText.LIST_TITLE) }
     }
-    LoadView(state.view, "주문을 불러오는 중", onRetry = state::retry) { loaded ->
+    LoadView(state.view, OrderText.DETAIL_LOADING, onRetry = state::retry) { loaded ->
         val current = loaded.order
-        PageHeader("주문 상세", "${formatDateTime(current.placedAtMillis)} 주문") {
+        PageHeader(OrderText.DETAIL_TITLE, OrderText.placedAt(formatDateTime(current.placedAtMillis))) {
             OrderStatusBadge(current, state.now)
-            Button("새로 고침", ButtonVariant.Secondary, icon = "refresh-cw", small = true) {
+            Button(OrderText.REFRESH, ButtonVariant.Secondary, icon = "refresh-cw", small = true) {
                 state.act { (state.refresh() as? Load.Failed)?.let { toast(it.message, Tone.Danger) } }
             }
         }
-        Steps("주문 진행", OrderProgress.steps(current.status)) { step ->
+        Steps(OrderText.PROGRESS, OrderProgress.steps(current.status)) { step ->
             Span({ classes("step-label") }) { Text(OrderText.step(step.at)) }
         }
         Div({ classes("order-layout") }) {
@@ -52,7 +54,7 @@ fun OrderDetailPage(orderId: String) {
             Div({ classes("order-main") }) {
                 if (OrderRules.hasShipment(current.status)) ShipmentCard(loaded.shipments)
                 if (current.shortages.isNotEmpty()) ShortagesCard(current)
-                Card("주문 상품", "order-lines-card") {
+                Card(OrderText.LINES_TITLE, "order-lines-card") {
                     Ul({ classes("order-lines") }) {
                         current.lines.forEach { line ->
                             Li({ classes("order-line") }) {
@@ -61,12 +63,12 @@ fun OrderDetailPage(orderId: String) {
                         }
                     }
                 }
-                Card("주문 정보") {
+                Card(OrderText.INFO_TITLE) {
                     Div({ classes("field-list") }) {
-                        Field("주문 번호", current.orderId, mono = true)
-                        Field("받는 사람", current.shippingAddress.recipientName)
-                        Field("연락처", current.shippingAddress.recipientPhone)
-                        Field("주소", current.shippingAddress.address)
+                        Field(OrderText.ORDER_ID, current.orderId, mono = true)
+                        Field(CheckoutText.label(AddressField.RECIPIENT_NAME), current.shippingAddress.recipientName)
+                        Field(CheckoutText.label(AddressField.RECIPIENT_PHONE), current.shippingAddress.recipientPhone)
+                        Field(CheckoutText.label(AddressField.ADDRESS), current.shippingAddress.address)
                     }
                 }
                 if (loaded.payments.isNotEmpty()) PaymentsCard(loaded.payments)

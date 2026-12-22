@@ -11,6 +11,8 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.AddressRules
 import com.gijun.commerce.client.core.rule.OrderAmounts
+import com.gijun.commerce.client.core.text.CheckoutText
+import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.OrderLineRow
@@ -52,7 +54,7 @@ fun CheckoutForm(cart: Cart) {
         }
     }) {
         Div({ classes("checkout-main") }) {
-            Card("배송지", "checkout-address") {
+            Card(CheckoutText.ADDRESS_TITLE, "checkout-address") {
                 AddressInput(AddressField.RECIPIENT_NAME, name, InputType.Text, problems[AddressField.RECIPIENT_NAME].takeIf { form.submitted }) {
                     name = it
                 }
@@ -63,7 +65,7 @@ fun CheckoutForm(cart: Cart) {
                     address = it
                 }
             }
-            Card("주문 상품", "order-lines-card") {
+            Card(OrderText.LINES_TITLE, "order-lines-card") {
                 Ul({ classes("order-lines") }) {
                     cart.lines.forEach { line ->
                         Li({ classes("order-line") }) {

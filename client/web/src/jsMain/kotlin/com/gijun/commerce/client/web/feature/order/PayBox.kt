@@ -49,7 +49,7 @@ fun PayBox(
         classes("pay-box")
         if (!open) classes("is-closed")
         attr("novalidate", "")
-        attr("aria-label", "카드 결제")
+        attr("aria-label", PaymentText.FORM_LABEL)
         onSubmit { event ->
             event.preventDefault()
             if (!open) return@onSubmit
@@ -71,7 +71,7 @@ fun PayBox(
     }) {
         FormField(
             inputId = CARD_ID,
-            label = "카드 번호",
+            label = PaymentText.CARD_NUMBER,
             error = PaymentText.cardNumberRule.takeIf { invalid },
             hint = PaymentText.mockPgHint,
         ) { describedBy ->

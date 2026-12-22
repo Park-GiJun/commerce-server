@@ -25,6 +25,18 @@ data class StatusNote(
 
 object OrderText {
     const val ALL = "전체"
+    const val LIST_TITLE = "주문 내역"
+    const val LIST_LEAD = "주문 상태 · 결제 · 배송을 봅니다."
+    const val LIST_LOADING = "주문 내역을 불러오는 중"
+    const val FILTER_LABEL = "주문 상태로 좁히기"
+    const val MORE = "더 보기"
+    const val DETAIL_TITLE = "주문 상세"
+    const val DETAIL_LOADING = "주문을 불러오는 중"
+    const val REFRESH = "새로 고침"
+    const val PROGRESS = "주문 진행"
+    const val LINES_TITLE = "주문 상품"
+    const val INFO_TITLE = "주문 정보"
+    const val ORDER_ID = "주문 번호"
     const val CART_KEPT = "장바구니는 그대로 남아 있습니다."
     private const val STOCK_RELEASED = "잡아 둔 재고는 풀렸습니다. 다시 사려면 새로 주문해 주세요."
 
@@ -62,6 +74,8 @@ object OrderText {
     fun emptyFiltered(status: OrderStatus): String = "${status(status)} 상태의 주문이 없습니다"
 
     fun allSeen(count: Int): String = "주문 ${count}건을 모두 봤습니다"
+
+    fun placedAt(dateTime: String): String = "$dateTime 주문"
 
     fun step(status: OrderStatus): String = if (status == OrderStatus.PENDING) "주문 접수" else status(status)
 
@@ -137,6 +151,12 @@ object OrderText {
 
 object PaymentText {
     const val CARD_MASK = "•••• "
+    const val SECTION = "결제"
+    const val FORM_LABEL = "카드 결제"
+    const val CARD_NUMBER = "카드 번호"
+    const val DEADLINE = "결제 시한"
+    const val HISTORY_TITLE = "결제 내역"
+    const val PAY = "결제하기"
     const val APPROVED = "결제가 승인됐습니다"
     const val OVERDUE = "결제 시한이 지나 결제할 수 없습니다"
 
@@ -177,6 +197,9 @@ object PaymentText {
 }
 
 object ShipmentText {
+    const val TITLE = "배송 조회"
+    const val PROGRESS = "배송 진행"
+    const val TRACKING_NO = "송장 번호"
     const val NOT_YET = "아직"
     const val NO_TRACKING = "출고되면 붙습니다"
     const val PREPARING = "배송 정보를 준비하고 있습니다. 잠시 뒤 새로 고쳐 주세요."
@@ -197,6 +220,10 @@ object ShipmentText {
 }
 
 object CheckoutText {
+    const val TITLE = "주문서"
+    const val LOADING = "주문할 상품을 불러오는 중"
+    const val ADDRESS_TITLE = "배송지"
+
     fun label(field: AddressField): String =
         when (field) {
             AddressField.RECIPIENT_NAME -> "받는 사람"

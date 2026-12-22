@@ -43,7 +43,7 @@ fun LoginPage() {
         focusById(EMAIL_ID)
     }
 
-    PageHeader("로그인", "장바구니와 주문 내역은 로그인한 뒤에 볼 수 있습니다.")
+    PageHeader(AuthText.TITLE, AuthText.LEAD)
     Card(null, "login-card") {
         Form(attrs = {
             classes("login-form")
@@ -57,7 +57,7 @@ fun LoginPage() {
                 }
             }
         }) {
-            FormField(EMAIL_ID, "이메일", error = shownError) { describedBy ->
+            FormField(EMAIL_ID, AuthText.EMAIL, error = shownError) { describedBy ->
                 Input(InputType.Email) {
                     id(EMAIL_ID)
                     classes("ds-input")
@@ -70,7 +70,7 @@ fun LoginPage() {
                 }
             }
             FormError(form.failure)
-            Button("로그인", ButtonVariant.Primary, block = true, submit = true, busy = form.busy)
+            Button(AuthText.SUBMIT, ButtonVariant.Primary, block = true, submit = true, busy = form.busy)
             P({ classes("login-note") }) {
                 Text(AdminText.loginNote(DemoAccounts.ADMIN_EMAIL))
             }

@@ -126,6 +126,11 @@ abstract class ServiceArchitectureSpec(
                 }.shouldBeEmpty()
         }
 
+        test("application 은 try · catch 를 쓰지 않는다") {
+            val catching = Regex("""\b(try|catch|runCatching)\b""")
+            application.filter { catching.containsMatchIn(it.text) }.map { it.path }.shouldBeEmpty()
+        }
+
         test("인바운드 포트는 UseCase 하나에 메서드 하나다") {
             inboundPorts
                 .interfaces()

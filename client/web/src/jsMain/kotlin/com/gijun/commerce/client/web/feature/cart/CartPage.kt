@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.CartText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.ui.AppLink
@@ -31,14 +32,14 @@ fun CartPage() {
     val state = rememberCartState()
     val scope = rememberCoroutineScope()
 
-    PageHeader("장바구니", SalesText.cartLimits)
-    LoadView(state.cart, "장바구니를 불러오는 중") { current ->
+    PageHeader(CartText.TITLE, SalesText.cartLimits)
+    LoadView(state.cart, CartText.LOADING, onRetry = state::retry) { current ->
         if (current.lines.isEmpty()) {
             Card {
                 StateBlock("shopping-cart", ShopText.EMPTY_CART_TITLE, ShopText.EMPTY_CART_BODY) {
                     AppLink(Route.PRODUCTS_URL, "ds-button", id = EMPTY_ACTION_ID) {
                         Icon("package")
-                        Span { Text("상품 보러 가기") }
+                        Span { Text(SalesText.BROWSE_PRODUCTS) }
                     }
                 }
             }
@@ -54,7 +55,7 @@ fun CartPage() {
                         id(LINES_TITLE_ID)
                         classes("card-title")
                         attr("tabindex", "-1")
-                    }) { Text("담은 상품") }
+                    }) { Text(CartText.LINES_TITLE) }
                     Span({ classes("cart-count") }) { Text(SalesText.lineCount(current.lines.size)) }
                 }
                 Ul({ classes("cart-list") }) {

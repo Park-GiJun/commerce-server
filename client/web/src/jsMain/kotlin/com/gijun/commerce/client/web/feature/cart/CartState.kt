@@ -44,6 +44,11 @@ class CartState(
 
     fun isBusy(productId: String): Boolean = productId in wanted || productId in removing
 
+    fun retry() {
+        server = Load.Loading
+        scope.launch { load() }
+    }
+
     suspend fun load() {
         val loaded = Load.of { Backend.api.cart() }
         server = loaded

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Cart
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderAmounts
+import com.gijun.commerce.client.core.text.CartText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.ui.AmountSummary
@@ -19,9 +20,9 @@ fun CartSummary(cart: Cart) {
     val amounts = OrderAmounts.of(cart)
     Aside({
         classes("card", "cart-summary")
-        attr("aria-label", "결제 금액")
+        attr("aria-label", SalesText.TOTAL_AMOUNT)
     }) {
-        H2({ classes("card-title") }) { Text("결제 금액") }
+        H2({ classes("card-title") }) { Text(SalesText.TOTAL_AMOUNT) }
         AmountSummary(
             amounts.itemsAmount,
             amounts.shippingFee,
@@ -36,7 +37,7 @@ fun CartSummary(cart: Cart) {
             }) { Text(SalesText.amountLimit) }
         }
         Button(
-            "주문하기",
+            CartText.ORDER,
             ButtonVariant.Primary,
             icon = "receipt",
             block = true,
@@ -44,6 +45,6 @@ fun CartSummary(cart: Cart) {
             extraClass = "ds-button-lg",
         ) { Router.go(Route.CHECKOUT_URL) }
         P({ classes("cart-hint") }) { Text(SalesText.ORDER_WHOLE_CART) }
-        Button("쇼핑 계속하기", ButtonVariant.Secondary, block = true) { Router.go(Route.PRODUCTS_URL) }
+        Button(CartText.KEEP_SHOPPING, ButtonVariant.Secondary, block = true) { Router.go(Route.PRODUCTS_URL) }
     }
 }

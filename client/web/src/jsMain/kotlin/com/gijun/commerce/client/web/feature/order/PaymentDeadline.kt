@@ -22,7 +22,7 @@ fun PaymentDeadline(
     now: Long,
 ) {
     Div({ classes("deadline") }) {
-        Field("결제 시한", formatDateTime(deadline))
+        Field(PaymentText.DEADLINE, formatDateTime(deadline))
         if (OrderRules.isOverdue(order, now)) {
             P({
                 id(DEADLINE_NOTE_ID)

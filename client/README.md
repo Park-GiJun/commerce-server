@@ -28,7 +28,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `ShopText` · `DisplayText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText` · `GatewayText` · `AuthText` · `CartText` · `AdminText` · `AdminLabelText`, `ui`가 쓰는 낱말 `UiText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `ShopText` · `DisplayText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText` · `GatewayText` · `AuthText` · `CartText` · `AdminText` · `AdminLabelText`, 화면 제목 · 메뉴 이름 `NavText`, 영역을 가리지 않는 낱말 `UiText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
 | `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`), 고객 지원의 더미 `DemoSupportApi`와 글(`DemoSupportSeed`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`feature`), 셸(`shell`), 디자인 시스템 부품(`ui`), 공통 상태의 껍데기(`app`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원. 아래 "구조" |
 
@@ -43,7 +43,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | `/exhibitions/{exhibitionId}` | 기획전 상세 | 없어도 됨 | 기획전의 설명 · 기간 · 상품 전체. 노출 중이 아니면 안내가 나온다 |
 | `/categories/{categoryId}` | 분류의 상품 | 없어도 됨 | 그 분류와 아래 분류의 상품. 빵부스러기 · 옆 메뉴 · 좁히기 칩 |
 | `/products/{productId}` | 상품 상세 | 없어도 됨 | 대표 이미지, 이름 아래의 가격 · 배송비, 구매 상자(수량 · 상품 금액 · 장바구니 담기). 없는 상품이면 안내와 "전체 상품" 버튼이 나온다 |
-| `/cart` | 장바구니 | 필요 | 줄마다 수량 바꾸기 · 빼기, 상품 금액 · 배송비 · 결제 금액, 주문하기 |
+| `/cart` | 장바구니 | 필요 | 줄마다 수량 바꾸기 · 빼기(토스트의 "되돌리기"로 같은 수량을 다시 담는다), 상품 금액 · 배송비 · 결제 금액, 주문하기 |
 | `/checkout` | 주문서 | 필요 | 배송지(받는 사람 1~50자 · 연락처 숫자와 하이픈 9~13자 · 주소 1~200자), 주문 상품, 결제 금액. 내면 주문 상세로 간다 |
 | `/orders` | 주문 내역 | 필요 | 최근 주문부터 20건씩 "더 보기", 상태 필터(`?status=`) |
 | `/orders/{orderId}` | 주문 상세 | 필요 | 진행 단계, 상태 안내, 결제 시한과 남은 시간, 카드 결제(거절 뒤 다시), 결제 전 취소, 배송 조회, 결제 내역. 거절된 주문의 모자란 상품, 취소 · 만료 뒤에 승인된 결제의 안내 |
@@ -172,7 +172,9 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | `ScrollRestore` (`app`) | `Router`가 떠날 때의 스크롤을 `history.state`에 남기고(스크롤이 멈추면 150ms 뒤, 이동 직전, `pagehide`), 뒤로 · 앞으로 가기와 새로 고침에서 되살린다. 문서가 그 높이에 닿을 때까지 3초 동안 프레임마다 맞추고 사용자가 움직이면(휠 · 터치 · 키 · 누르기) 그만둔다. 내용이 그보다 늦게 그려지는 화면("더 보기"로 이은 목록을 되살리는 화면)은 다 그린 뒤 `ScrollRestore.settle()`을 부른다. 남은 값이 있으면 그 자리로 옮기고 없으면 아무 일도 하지 않는다. 값만 읽으려면 `ScrollRestore.pending` |
 | `CategoryMenu.load` (`app`) | 분류 나무의 불러오기 상태(`Load`)다. `tree`는 전과 같이 마지막으로 읽은 나무이고(읽기 전 · 실패하면 빈 목록), 한 번 읽은 뒤의 실패는 앞의 나무를 그대로 둔다. 다시 읽기는 `CategoryMenu.refresh()`. 나무가 빈 동안 분류 이름이 필요한 자리는 이름을 지어내지 않는다: 분류 화면의 제목 · 빵부스러기는 "분류의 상품"이고 옆 메뉴 · 메인의 바로가기는 불러오는 중 · 실패를 보인다 |
 | `MoreButton(label, loading)` (`ui`) | 커서로 잇는 목록의 "더 보기"다. 도는 동안 `busy`라 초점이 버튼에 남는다 |
-| `toast(message, tone, action = ToastAction(label) { … })` (`ui`) | 토스트에 동작 버튼 하나를 놓는다. 누르면 `onClick`을 부르고 토스트가 닫힌다 |
+| `toast(message, tone, action = ToastAction(label) { … })` (`ui`) | 토스트에 동작 버튼 하나를 놓는다. 누르면 `onClick`을 부르고 토스트가 닫힌다. 동작이 있는 토스트는 10초 동안 떠 있고(초점이나 마우스가 올라가 있으면 멈춘다), `toast`가 돌려주는 함수로 먼저 닫는다. 화면을 떠나면 쓸 수 없는 동작은 떠날 때 닫는다 (`CartPage`의 "되돌리기") |
+| `Button(…, describedBy = id)` (`ui`) | 버튼을 설명하는 요소(실패 문구 상자)를 `aria-describedby`로 잇는다 (주문서의 주문 버튼) |
+| `actionButtonHtml(…, busy = true)` · `focusGridActionSoon(action, id)` (`ui`) | 표 안 버튼이다. 처리 중인 행의 버튼은 `aria-busy` · `aria-disabled`이고 누름을 무시한다. native `disabled`가 아니라 초점이 남는다. 표가 행을 다시 그려도 초점은 같은 행의 버튼으로 돌아가고, 그 행에 버튼이 없어지면 표(`<ds-grid>`)가 받는다 |
 | `QuantityStepper(…, onInvalid = { … })` (`feature/common`) | 칸의 글자가 수량이 아닌 동안 `true`를 올린다. 칸은 초점을 잃으면 직전 수량으로 돌아가므로, 버튼을 마우스로 누를 때 막으려면 mousedown 때의 값을 쥐었다가 click에서 본다 (`BuyBox`) |
 
 ## 디자인 시스템 버전 올리기
@@ -200,7 +202,7 @@ tar xzf gijunpark-design-system-<버전>.tgz
 
 - 화면 CSS(`styles.css`)는 `--ds-*` 토큰만 쓴다. 숫자 색 · hex를 직접 쓰지 않는다. 앱 변수는 `--cm-*`이고 기존 토큰을 가리키기만 한다.
 - 서버 계약 값(경로 · 에러코드 · enum 이름)은 `contract`에만 적는다. 화면 코드에 문자열로 쓰지 않는다. 바뀌면 F001을 먼저 고친다. F001에 없는 값은 넣지 않는다.
-- 화면 문구는 전부 `core`의 `text`에 둔다. 오류 · 안내뿐 아니라 버튼 · 제목 · 라벨 · placeholder · `aria-label` · 빈 상태 · 토스트까지이고, `web`의 Kotlin 소스에 한글 리터럴을 쓰지 않는다. 숫자 · 이름을 끼우는 문구는 함수로 둔다. `ui`의 부품이 스스로 쓰는 낱말은 `UiText`, 셸은 `ShellText`, 영역의 문구는 그 영역의 파일이다. 문구에 들어가는 판매 규칙의 숫자(20가지 · 2MiB)는 `CommerceRules`에서 끼워 넣는다. 저장 키는 `StorageKeys`에 둔다. `index.html`의 테마 스크립트만 `commerce-theme`을 직접 쓴다.
+- 화면 문구는 전부 `core`의 `text`에 둔다. 오류 · 안내뿐 아니라 버튼 · 제목 · 라벨 · placeholder · `aria-label` · 빈 상태 · 토스트까지이고, `web`의 Kotlin 소스에 한글 리터럴을 쓰지 않는다. 숫자 · 이름을 끼우는 문구는 함수로 둔다. 셸은 `ShellText`, 화면 제목 · 메뉴 이름은 `NavText`, 영역의 문구는 그 영역의 파일이다. **뜻이 같은 낱말은 한 곳에만 둔다.** 영역을 가리지 않는 낱말(더 보기 · 전체 · 돌아가기)은 `UiText`에, 도메인의 낱말은 그 도메인의 파일에 두고(로그인은 `AuthText`, 금액 줄은 `SalesText`, 배송지 칸은 `CheckoutText`, 송장 번호는 `ShipmentText`, 상품 · 분류는 `ShopText`) 다른 영역이 그것을 쓴다. 글자가 같아도 뜻이 다르면(상태의 "공개"와 버튼의 "공개", 목록과 한 건의 "불러오는 중") 따로 둔다. `core`의 `text` 밖(`nav` · `format` · `rule`)에는 화면에 나가는 한글을 두지 않는다. 문구에 들어가는 판매 규칙의 숫자(20가지 · 2MiB)는 `CommerceRules`에서 끼워 넣는다. 저장 키는 `StorageKeys`에 둔다. `index.html`의 테마 스크립트만 `commerce-theme`을 직접 쓴다.
 - 금액 · 수량은 `Long`이다. 곱셈 · 덧셈은 `ExactMath`로 한다. `<ds-grid>`에는 포맷한 글자나 숫자로 바꿔 넘긴다.
 - `<ds-grid>`의 `render`는 HTML을 돌려준다. 사용자 입력에서 온 글자는 `escapeHtml`을 거친다.
 - **테스트는 Kotest `FunSpec`** 이고 `jvmTest` · `jsNodeTest` 둘 다로 돈다. 이름은 `test("~면 ~다")` 꼴의 한국어 문장이고, 단언은 kotest 단언(`shouldBe` · `shouldThrow` · `withClue`)을 쓴다. 테스트마다 새 상태가 필요한 스펙(`DemoFixture`를 쥔 스펙)은 `isolationMode = IsolationMode.InstancePerRoot`를 둔다. JS에서는 애너테이션 설정(`@DisplayName` 등)이 먹지 않아 스펙 이름은 클래스 이름 그대로이고, mockk는 JVM 전용이라 가짜 구현은 손으로 쓴다. 테스트 이름에 `.`을 넣지 않는다 (JS 리포트가 공백으로 바꾼다). JS 리포트의 `Kotest.Executor` 한 건은 Kotest의 진입점이다.

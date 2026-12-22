@@ -33,7 +33,7 @@ fun OrderCard(
     val hidden = order.lines.size - THUMB_LIMIT
     Article({ classes("card", "order-card") }) {
         Div({ classes("order-card-head") }) {
-            Span({ classes("order-card-date") }) { Text("${formatDateTime(order.placedAtMillis)} 주문") }
+            Span({ classes("order-card-date") }) { Text(OrderText.placedAt(formatDateTime(order.placedAtMillis))) }
             OrderStatusBadge(order, now)
         }
         Div({ classes("order-card-body") }) {
@@ -63,11 +63,11 @@ fun OrderCard(
             if (payable) {
                 AppLink(url, "ds-button", "ds-button-sm") {
                     Icon("credit-card")
-                    Span { Text("결제하기") }
+                    Span { Text(PaymentText.PAY) }
                 }
             }
             AppLink(url, "ds-button", "ds-button-secondary", "ds-button-sm") {
-                Span { Text("주문 상세") }
+                Span { Text(OrderText.DETAIL_TITLE) }
                 Icon("chevron-right")
             }
         }

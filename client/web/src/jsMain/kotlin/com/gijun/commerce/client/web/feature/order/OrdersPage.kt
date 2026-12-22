@@ -18,6 +18,7 @@ import com.gijun.commerce.client.core.rule.SettlingWait
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
@@ -32,6 +33,7 @@ import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.focusById
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
@@ -50,13 +52,14 @@ private const val EXPIRY_POLL_TICKS = 5
 fun OrdersPage() {
     val params = OrderListParams.parse(Router.search)
     val query = OrderQuery(params.status)
-    var page by remember(query) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
+    val retry = rememberRetry()
+    var page by remember(query, retry.turn) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
     var loadingMore by remember(query) { mutableStateOf(false) }
     var now by remember { mutableStateOf(BrowserClock.nowMillis()) }
     var settlingWaited by remember(query) { mutableStateOf(0L) }
     val latest by rememberUpdatedState(query)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query) { page = Load.of { Backend.api.orders(query) } }
+    LaunchedEffect(query, retry.turn) { page =Load.of { Backend.api.orders(query) } }
 
     suspend fun reload(orderIds: List<String>) {
         val fresh = orderIds.mapNotNull { orderId -> (Load.of { Backend.api.order(orderId) } as? Load.Ready)?.value }
@@ -90,23 +93,23 @@ fun OrdersPage() {
         }
     }
 
-    PageHeader("주문 내역", "주문 상태 · 결제 · 배송을 봅니다.")
+    PageHeader(OrderText.LIST_TITLE, OrderText.LIST_LEAD)
     Nav({
         classes("filter-chips")
-        attr("aria-label", "주문 상태로 좁히기")
+        attr("aria-label", OrderText.FILTER_LABEL)
     }) {
         AppLink(OrderListParams().toUrl(), "chip", current = params.status == null) { Text(OrderText.ALL) }
         OrderListParams.FILTERS.forEach { status ->
             AppLink(OrderListParams(status).toUrl(), "chip", current = params.status == status) { Text(OrderText.status(status)) }
         }
     }
-    ListLoadView(query, page, "주문 내역을 불러오는 중") { shown, loaded ->
+    ListLoadView(query, page, OrderText.LIST_LOADING, onRetry = retry::again) { shown, loaded ->
         val filter = shown.status
         if (loaded.items.isEmpty()) {
             Card {
                 if (filter == null) {
                     StateBlock("receipt", ShopText.EMPTY_ORDERS_TITLE, ShopText.EMPTY_ORDERS_BODY) {
-                        Button("상품 보러 가기", ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
+                        Button(SalesText.BROWSE_PRODUCTS, ButtonVariant.Primary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
                     }
                 } else {
                     StateBlock("receipt", OrderText.emptyFiltered(filter), OrderText.EMPTY_FILTERED_BODY)
@@ -120,7 +123,7 @@ fun OrdersPage() {
         val cursor = loaded.nextCursor
         if (cursor != null) {
             Div({ classes("more") }) {
-                Button("더 보기", ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg") {
+                Button(OrderText.MORE, ButtonVariant.Secondary, icon = "chevron-down", extraClass = "ds-button-lg", busy = loadingMore) {
                     if (loadingMore) return@Button
                     scope.launch {
                         loadingMore = true

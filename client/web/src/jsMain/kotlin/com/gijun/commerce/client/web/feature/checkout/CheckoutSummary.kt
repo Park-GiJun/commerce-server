@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.checkout
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderAmounts
+import com.gijun.commerce.client.core.text.CartText
 import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.web.app.Router
@@ -10,6 +11,7 @@ import com.gijun.commerce.client.web.ui.AmountSummary
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
+import com.gijun.commerce.client.web.ui.Icon
 import org.jetbrains.compose.web.attributes.ButtonType
 import org.jetbrains.compose.web.attributes.disabled
 import org.jetbrains.compose.web.attributes.type
@@ -31,9 +33,9 @@ fun CheckoutSummary(
 ) {
     Aside({
         classes("card", "cart-summary")
-        attr("aria-label", "결제 금액")
+        attr("aria-label", SalesText.TOTAL_AMOUNT)
     }) {
-        H2({ classes("card-title") }) { Text("결제 금액") }
+        H2({ classes("card-title") }) { Text(SalesText.TOTAL_AMOUNT) }
         AmountSummary(
             amounts.itemsAmount,
             amounts.shippingFee,
@@ -57,9 +59,18 @@ fun CheckoutSummary(
             classes("ds-button", "ds-button-block", "ds-button-lg")
             type(ButtonType.Submit)
             attr("aria-describedby", SUBMIT_ERROR_ID)
-            if (!amounts.withinLimit || busy) disabled()
-        }) { Span { Text(CheckoutText.orderButton(amounts.totalAmount)) } }
+            if (busy) {
+                attr("aria-busy", "true")
+                attr("aria-disabled", "true")
+            } else if (!amounts.withinLimit) {
+                disabled()
+            }
+            onClick { event -> if (busy) event.preventDefault() }
+        }) {
+            if (busy) Icon("loader-circle", "spinner-icon")
+            Span { Text(CheckoutText.orderButton(amounts.totalAmount)) }
+        }
         P({ classes("cart-hint") }) { Text(SalesText.orderSteps) }
-        Button("장바구니로 돌아가기", ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
+        Button(CartText.BACK, ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
     }
 }

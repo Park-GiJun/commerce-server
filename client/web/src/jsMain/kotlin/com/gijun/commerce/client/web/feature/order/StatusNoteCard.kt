@@ -6,7 +6,9 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderPhase
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.rule.OrderTone
+import com.gijun.commerce.client.core.text.CartText
 import com.gijun.commerce.client.core.text.OrderText
+import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
@@ -66,8 +68,8 @@ fun StatusNoteCard(
             P({ classes("order-note-detail") }) { Text(note.detail) }
         }
         when (phase) {
-            OrderPhase.REJECTED -> Button("장바구니 보기", ButtonVariant.Primary, icon = "shopping-cart") { Router.go(Route.CART_URL) }
-            OrderPhase.CANCELLED, OrderPhase.EXPIRED -> Button("상품 보러 가기", ButtonVariant.Secondary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
+            OrderPhase.REJECTED -> Button(CartText.VIEW, ButtonVariant.Primary, icon = "shopping-cart") { Router.go(Route.CART_URL) }
+            OrderPhase.CANCELLED, OrderPhase.EXPIRED -> Button(SalesText.BROWSE_PRODUCTS, ButtonVariant.Secondary, icon = "package") { Router.go(Route.PRODUCTS_URL) }
             else -> Unit
         }
     }

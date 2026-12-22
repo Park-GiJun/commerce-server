@@ -21,6 +21,7 @@ import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.toast
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -58,6 +59,11 @@ class OrderDetailState(
     var settlingWaitedMillis by mutableStateOf(0L)
         private set
 
+    fun retry() {
+        view = Load.Loading
+        scope.launch { load() }
+    }
+
     suspend fun load() {
         view = Load.of { loadView(orderId) }
         now = BrowserClock.nowMillis()
@@ -73,10 +79,10 @@ class OrderDetailState(
     fun act(
         ask: suspend () -> Boolean = { true },
         block: suspend () -> Unit,
-    ) {
-        if (busy || asking) return
+    ): Job? {
+        if (busy || asking) return null
         asking = true
-        scope.launch {
+        return scope.launch {
             val agreed =
                 try {
                     ask()

@@ -33,10 +33,17 @@ suspend fun confirm(
     return asked.unsafeCast<Promise<Boolean>>().await()
 }
 
+class ToastAction(
+    val label: String,
+    val onClick: () -> Unit,
+)
+
 fun toast(
     message: String,
     tone: Tone = Tone.Info,
+    action: ToastAction? = null,
 ) {
     val elements: dynamic = js("globalThis.DsElements")
-    elements.toast(message, dsObject("tone" to tone.key))
+    val button = action?.let { dsObject("label" to it.label, "onClick" to it.onClick) }
+    elements.toast(message, dsObject("tone" to tone.key, "action" to button))
 }

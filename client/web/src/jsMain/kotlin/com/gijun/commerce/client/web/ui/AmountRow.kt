@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.ui
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.format.Format
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.UiText
 import org.jetbrains.compose.web.css.percent
 import org.jetbrains.compose.web.css.width
 import org.jetbrains.compose.web.dom.Div
@@ -33,8 +34,8 @@ fun AmountSummary(
     shippingHint: String? = null,
     shippingProgress: Int = 0,
 ) {
-    AmountRow("상품 금액", Format.won(itemsAmount))
-    AmountRow("배송비", if (shippingFee == 0L) SalesText.FREE_SHIPPING else Format.won(shippingFee))
+    AmountRow(UiText.ITEMS_AMOUNT, Format.won(itemsAmount))
+    AmountRow(UiText.SHIPPING_FEE, if (shippingFee == 0L) SalesText.FREE_SHIPPING else Format.won(shippingFee))
     if (shippingHint != null) {
         Div({ classes("amount-hint") }) {
             P({ classes("amount-hint-text") }) {
@@ -52,5 +53,5 @@ fun AmountSummary(
             }
         }
     }
-    AmountRow("결제 금액", Format.won(totalAmount), total = true)
+    AmountRow(UiText.TOTAL_AMOUNT, Format.won(totalAmount), total = true)
 }

@@ -1,0 +1,472 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "주문 → 재고 예약 → 결제 → 배송",
+    "subtitle": "장바구니를 주문해 배송 준비가 생기기까지, 서비스 사이를 오가는 요청과 이벤트 (F001 §8.2)",
+    "locale": "ko",
+    "output": "order-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "HTTP 요청"
+        },
+        "emphasis": {
+          "label": "주요 요청"
+        },
+        "dashed": {
+          "label": "Kafka 이벤트"
+        },
+        "return": {
+          "label": "응답"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "member",
+      "type": "external",
+      "label": "회원",
+      "sublabel": "콘솔 · gateway 경유",
+      "icon": "person",
+      "detail": "요청은 콘솔 → gateway 를 지나 온다. gateway 가 JWT 를 검증하고 X-User-Id 를 넣는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 469
+        }
+      ]
+    },
+    {
+      "id": "cart",
+      "type": "backend",
+      "label": "cart",
+      "sublabel": "장바구니 줄",
+      "detail": "장바구니 줄을 소유한다. 주문을 만들지 않는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "주문 · 금액 · 시한",
+      "emphasis": true,
+      "detail": "주문 · 주문 줄 · 상태, 금액 계산, 결제 시한 · 만료를 소유한다. 재고 수량과 결제 승인은 판단하지 않는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 150
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "재고 · 예약",
+      "detail": "재고 수량, 재고 원장, 주문별 예약을 소유한다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 148
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "type": "backend",
+      "label": "payment",
+      "sublabel": "모의 PG 결제",
+      "detail": "결제 시도와 승인 · 거절 결과를 소유한다. 주문 사본(결제 대상)을 받아 둔다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 151
+        }
+      ]
+    },
+    {
+      "id": "shipping",
+      "type": "backend",
+      "label": "shipping",
+      "sublabel": "배송 · 송장",
+      "detail": "배송 · 송장 · 배송 상태를 소유한다. 배송지 · 배송 줄은 주문 사본이다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 152
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 376,
+      "label": "주문 접수"
+    },
+    {
+      "from": 386,
+      "to": 628,
+      "label": "재고 예약 · 결제 대기"
+    },
+    {
+      "from": 638,
+      "to": 936,
+      "label": "결제 · 확정 · 배송 준비"
+    },
+    {
+      "from": 946,
+      "to": 1070,
+      "label": "예약 거절 (재고가 모자랄 때)"
+    }
+  ],
+  "messages": [
+    {
+      "id": "put-line",
+      "from": "member",
+      "to": "cart",
+      "y": 184,
+      "label": "PUT 장바구니 줄",
+      "detail": "PUT /api/carts/me/lines/{productId}. 공개된 상품만, 상품당 한 줄, 수량 1~99, 20줄 이하.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 810
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "id": "place",
+      "from": "member",
+      "to": "order",
+      "y": 214,
+      "label": "POST /api/orders",
+      "variant": "emphasis",
+      "detail": "Idempotency-Key 헤더와 배송지(받는 사람 · 연락처 · 주소)를 보낸다. 같은 (회원, 키)가 있으면 그 주문을 돌려준다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 811
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 843
+        }
+      ]
+    },
+    {
+      "id": "read-cart",
+      "from": "order",
+      "to": "cart",
+      "y": 246,
+      "label": "GET /internal/carts",
+      "detail": "GET /internal/carts/{userId}. 서비스 간 동기 조회다 (쓰기는 없다). 접수 시각을 Clock 에서 먼저 잡은 뒤 읽는다. 실패하면 503 CART_UNAVAILABLE, 비었으면 422 CART_EMPTY.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 812
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 845
+        }
+      ]
+    },
+    {
+      "id": "cart-lines",
+      "from": "cart",
+      "to": "order",
+      "y": 274,
+      "label": "장바구니 줄",
+      "variant": "return",
+      "note": "가격 고정 · 금액 계산 → orders(PENDING) + outbox",
+      "detail": "줄마다 order 의 상품 사본을 찾는다(없으면 422 PRODUCT_NOT_ORDERABLE). 단가는 사본의 가격이다. orders(PENDING) · order_line · order_event(PLACED) · outbox 를 한 트랜잭션에 쓴다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 813
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 846,
+          "end_line": 848
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "from": "order",
+      "to": "member",
+      "y": 364,
+      "label": "202 PENDING",
+      "variant": "return",
+      "detail": "202 orderId · PENDING. 재고는 아직 잡히지 않았다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 814
+        }
+      ]
+    },
+    {
+      "id": "placed",
+      "from": "order",
+      "to": "inventory",
+      "y": 418,
+      "label": "order.placed",
+      "variant": "dashed",
+      "note": "줄마다 가용 → 예약. reservation(RESERVED) + outbox",
+      "detail": "commerce.order.order.placed.v1. 예약은 한 트랜잭션이다. 모두 충분하면 줄마다 조건부 UPDATE(available_quantity >= q), 하나라도 모자라면 아무 수량도 바꾸지 않고 거절한다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 815
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 337
+        }
+      ]
+    },
+    {
+      "id": "reserved",
+      "from": "inventory",
+      "to": "order",
+      "y": 508,
+      "label": "reservation.reserved",
+      "variant": "dashed",
+      "note": "PENDING → AWAITING_PAYMENT. 시한 = 예약 + 30분",
+      "detail": "commerce.inventory.reservation.reserved.v1. 시한은 inventory 가 예약한 시각에서 센다. 같은 트랜잭션에 outbox(order.confirmed)를 쓴다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 818
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 861
+        }
+      ]
+    },
+    {
+      "id": "confirmed-pay",
+      "from": "order",
+      "to": "payment",
+      "y": 588,
+      "label": "order.confirmed",
+      "variant": "dashed",
+      "detail": "commerce.order.order.confirmed.v1. payment 는 payable_order(OPEN)를 만든다. 재고를 잡은 주문에만 나간다 (불변식 4).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 820
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 931
+        }
+      ]
+    },
+    {
+      "id": "confirmed-cart",
+      "from": "order",
+      "to": "cart",
+      "y": 616,
+      "label": "order.confirmed",
+      "variant": "dashed",
+      "detail": "cart 는 그 회원의 줄 가운데 productIds[] 에 있고 updated_at <= placedAt 인 줄만 지운다. 접수 뒤에 다시 담은 줄은 남긴다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 821
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 863
+        }
+      ]
+    },
+    {
+      "id": "pay",
+      "from": "member",
+      "to": "payment",
+      "y": 670,
+      "label": "POST /api/payments",
+      "variant": "emphasis",
+      "note": "OPEN · 시한 전일 때만 모의 PG. payment(APPROVED) + outbox",
+      "detail": "Idempotency-Key · orderId · 카드. 요청 금액은 받지 않고 payable_order.amount 로 결제한다. 없거나 남의 것이면 404, OPEN 이 아니거나 시한이 지났으면 409 PAYMENT_NOT_ALLOWED.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 824
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 872,
+          "end_line": 874
+        }
+      ]
+    },
+    {
+      "id": "pay-result",
+      "from": "payment",
+      "to": "member",
+      "y": 760,
+      "label": "200 APPROVED",
+      "variant": "return",
+      "detail": "거절(DECLINED)도 200 이다. 오류가 아니고 시한 안에서 다시 결제할 수 있다. payable_order 는 OPEN 에 남는다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 826
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 669
+        }
+      ]
+    },
+    {
+      "id": "approved",
+      "from": "payment",
+      "to": "order",
+      "y": 790,
+      "label": "payment.approved",
+      "variant": "dashed",
+      "note": "AWAITING_PAYMENT → PAID + outbox",
+      "detail": "commerce.payment.payment.approved.v1. 주문이 이미 CANCELLED 면 상태를 바꾸지 않고 order_event(PAYMENT_AFTER_CANCEL)만 남긴다 (취소 · 만료 그림).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 827
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 876
+        }
+      ]
+    },
+    {
+      "id": "paid-inv",
+      "from": "order",
+      "to": "inventory",
+      "y": 850,
+      "label": "order.paid",
+      "variant": "dashed",
+      "detail": "commerce.order.order.paid.v1. inventory 는 reservation 을 RESERVED → COMMITTED 로 바꾸고 줄마다 reserved_quantity -= q, stock_event(COMMIT).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 829
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 878
+        }
+      ]
+    },
+    {
+      "id": "paid-ship",
+      "from": "order",
+      "to": "shipping",
+      "y": 878,
+      "label": "order.paid",
+      "variant": "dashed",
+      "note": "shipment(READY) + shipment_line",
+      "detail": "shipping 은 shipment(READY)와 배송 줄(lines[] 의 사본)을 한 트랜잭션에 만든다. 같은 이벤트를 display 도 받아 판매 수량을 센다 (판매 집계 그림).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 830
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 880
+        }
+      ]
+    },
+    {
+      "id": "rejected",
+      "from": "inventory",
+      "to": "order",
+      "y": 980,
+      "label": "reservation.rejected",
+      "variant": "dashed",
+      "note": "PENDING → REJECTED + 모자란 상품(order_shortage)",
+      "detail": "commerce.inventory.reservation.rejected.v1. reason 은 OUT_OF_STOCK(가용 재고가 모자란 줄) 또는 UNKNOWN_PRODUCT(stock_item 이 없는 상품)다. 한 줄이라도 모자라면 주문 전체를 거절한다. 장바구니는 그대로 남는다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 834
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 852,
+          "end_line": 859
+        }
+      ]
+    }
+  ],
+  "activations": [
+    {
+      "participant": "order",
+      "from": 214,
+      "to": 364
+    },
+    {
+      "participant": "cart",
+      "from": 246,
+      "to": 274
+    },
+    {
+      "participant": "payment",
+      "from": 670,
+      "to": 760
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "실선과 점선",
+      "items": [
+        "실선은 HTTP 다. 서비스 사이의 HTTP 는 조회(order → cart)뿐이다.",
+        "점선은 Kafka 이벤트다. DB 변경과 같은 트랜잭션에 outbox 로 적고 relay 가 보낸다."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "잡은 재고는 풀리거나 팔린다",
+      "items": [
+        "order.confirmed 는 reservation.reserved 를 받은 주문에만 나간다.",
+        "결제되면 COMMITTED, 취소 · 만료되면 RELEASED 로 끝난다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "이 그림은 F001 §8.2 의 설계다.",
+        "지금 코드에는 이 흐름의 리스너와 API 가 아직 없다 (M1-04 ~ 07)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "취소 · 결제 시한 만료",
+    "subtitle": "결제하지 않은 주문이 끝나고 잡아 둔 재고가 풀리는 길, 그리고 승인과 겹칠 때 (F001 §8.3)",
+    "locale": "ko",
+    "output": "cancel-expire.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "legend": {
+      "entries": {
+        "default": {
+          "label": "HTTP 요청"
+        },
+        "emphasis": {
+          "label": "주요 요청"
+        },
+        "dashed": {
+          "label": "Kafka 이벤트"
+        },
+        "return": {
+          "label": "응답"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "member",
+      "type": "external",
+      "label": "회원",
+      "sublabel": "콘솔 · gateway 경유",
+      "icon": "person",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 469
+        }
+      ]
+    },
+    {
+      "id": "scanner",
+      "type": "backend",
+      "label": "만료 스캐너",
+      "sublabel": "order 안의 주기 작업",
+      "icon": "clock",
+      "detail": "order 에 하나 돈다. 주기마다 status = AWAITING_PAYMENT 이고 payment_deadline + 유예 < now 인 주문을 찾아 주문마다 한 트랜잭션으로 취소한다. 판정은 Clock 을 주입받는 순수 함수다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 903
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "취소 · 만료의 판정자",
+      "emphasis": true,
+      "detail": "취소 · 만료는 order 가, 승인은 payment 가 정한다 (ADR-0003).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 909
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "예약 해제",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 148
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "type": "backend",
+      "label": "payment",
+      "sublabel": "결제 대상 닫기",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 151
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 316,
+      "label": "회원 취소"
+    },
+    {
+      "from": 326,
+      "to": 420,
+      "label": "결제 시한 만료"
+    },
+    {
+      "from": 430,
+      "to": 610,
+      "label": "재고 해제 · 결제 대상 닫기"
+    },
+    {
+      "from": 620,
+      "to": 830,
+      "label": "취소와 승인이 겹칠 때 (M1 의 알려진 예외)"
+    }
+  ],
+  "messages": [
+    {
+      "id": "cancel",
+      "from": "member",
+      "to": "order",
+      "y": 186,
+      "label": "POST 주문 취소",
+      "variant": "emphasis",
+      "note": "AWAITING_PAYMENT → CANCELLED + 사유 + outbox (조건부 UPDATE)",
+      "detail": "POST /api/orders/{orderId}/cancel. AWAITING_PAYMENT 에서만 된다. 다른 상태면 409 INVALID_ORDER_STATE. 사유는 USER_REQUESTED.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 891
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 895
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 902
+        }
+      ]
+    },
+    {
+      "id": "cancelled-ok",
+      "from": "order",
+      "to": "member",
+      "y": 290,
+      "label": "200 CANCELLED",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 491
+        }
+      ]
+    },
+    {
+      "id": "expire",
+      "from": "scanner",
+      "to": "order",
+      "y": 362,
+      "label": "시한 + 유예 5분 경과",
+      "note": "사유 PAYMENT_EXPIRED 로 같은 전이",
+      "detail": "유예(commerce.order.expiry-grace)는 5분이다. 시한 직전에 승인된 결제의 이벤트가 order 에 닿기 전에 만료가 먼저 일어나지 않게 한다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 893
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 903,
+          "end_line": 904
+        }
+      ]
+    },
+    {
+      "id": "cancelled-inv",
+      "from": "order",
+      "to": "inventory",
+      "y": 466,
+      "label": "order.cancelled",
+      "variant": "dashed",
+      "note": "예약 → 가용 + reservation RELEASED + stock_event(RELEASE)",
+      "detail": "commerce.order.order.cancelled.v1. 회원 취소와 만료가 같은 이벤트를 낸다 (reason 으로 구별).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 896
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 898
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "cancelled-pay",
+      "from": "order",
+      "to": "payment",
+      "y": 556,
+      "label": "order.cancelled",
+      "variant": "dashed",
+      "note": "payable_order OPEN → CLOSED",
+      "detail": "이미 PAID 면 바꾸지 않는다. 행이 아직 없으면 order.confirmed 가 먼저 처리될 때까지 ack 하지 않고 재시도한다 (DLT 로 보내지 않는다).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 897
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 899
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 437
+        }
+      ]
+    },
+    {
+      "id": "late-pay",
+      "from": "member",
+      "to": "payment",
+      "y": 656,
+      "label": "POST /api/payments",
+      "note": "order.cancelled 가 닿기 전이라 payable_order 가 아직 OPEN → 승인",
+      "detail": "취소(order DB)와 승인(payment DB)은 따로 커밋된다. order 의 조건부 UPDATE 는 payment 의 승인을 막지 못해 둘 다 성공할 수 있다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 909
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 916
+        }
+      ]
+    },
+    {
+      "id": "late-approved",
+      "from": "payment",
+      "to": "order",
+      "y": 754,
+      "label": "payment.approved",
+      "variant": "dashed",
+      "note": "상태는 CANCELLED 그대로. order_event(PAYMENT_AFTER_CANCEL)만 남긴다",
+      "detail": "order.paid 는 나가지 않는다. payment 는 cancelled 를 받아도 PAID 를 바꾸지 않는다. 결과: 주문 CANCELLED, 예약 RELEASED, payable_order PAID, payment APPROVED.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 918,
+          "end_line": 919
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 746
+        }
+      ]
+    }
+  ],
+  "activations": [
+    {
+      "participant": "order",
+      "from": 186,
+      "to": 290
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "잡은 재고는 풀린다",
+      "items": [
+        "취소 · 만료된 주문의 예약은 RELEASED 로 끝난다.",
+        "결제 대기 주문은 결제되거나 시한 + 유예 뒤 만료된다."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "늦은 승인",
+      "items": [
+        "결제는 승인, 주문은 취소, 재고는 해제로 남는다.",
+        "M1 은 감사 쿼리로 찾기만 하고 환불하지 않는다. 환불은 M2 다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "이 그림은 F001 §8.3 의 설계다.",
+        "지금 코드에는 취소 · 만료 스캐너가 아직 없다 (M1-08)."
+      ]
+    }
+  ]
+}

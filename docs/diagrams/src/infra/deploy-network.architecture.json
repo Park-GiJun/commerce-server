@@ -1,0 +1,528 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "배포 · 망 구성",
+    "subtitle": "홈서버의 compose 프로젝트 commerce 와 세 개의 망 (ADR-0009 · ADR-0017)",
+    "locale": "ko",
+    "output": "deploy-network.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "브라우저",
+      "sublabel": "sub.gijun.net",
+      "icon": "person",
+      "sources": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 14,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "hostnginx",
+      "type": "cloud",
+      "label": "호스트 nginx",
+      "sublabel": "TLS 종료",
+      "tag": "호스트",
+      "detail": "저장소 사본은 deploy/nginx/sub.gijun.net.conf 이고 적용은 사람이 한다. /actuator/ 는 404.",
+      "sources": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 28,
+          "end_line": 41
+        }
+      ]
+    },
+    {
+      "id": "jenkins",
+      "type": "external",
+      "label": "Jenkins",
+      "sublabel": "잡 commerce-server",
+      "tag": "호스트",
+      "detail": "파라미터 SERVICE: changed · all · 쉼표 목록. 동시에 두 번 돌지 않고 타임아웃은 120분이다. env 는 Secret file 로 받는다.",
+      "sources": [
+        {
+          "path": "Jenkinsfile",
+          "line": 4,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "deploy",
+      "type": "backend",
+      "label": "deploy/deploy.sh",
+      "sublabel": "빌드 하나씩 → up",
+      "tag": "호스트",
+      "emphasis": true,
+      "detail": "순서: 토픽 → 이미지 빌드(docker compose build, 하나씩) → up(플랫폼 먼저) → 설정만 바뀐 서비스 restart → DEPLOYED_COMMIT. 레지스트리에 push 하지 않는다. 빌드가 전부 끝난 뒤에만 컨테이너를 건드린다. 수동 배포도 같은 스크립트다.",
+      "sources": [
+        {
+          "path": "deploy/deploy.sh",
+          "line": 11,
+          "end_line": 15
+        },
+        {
+          "path": "docs/adr/0017-build-on-homeserver-without-registry.md",
+          "line": 13,
+          "end_line": 17
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "commerce-console",
+      "sublabel": "nginx · 127.0.0.1:19601",
+      "tag": "commerce-net",
+      "detail": "호스트에 포트를 여는 유일한 컨테이너다. commerce-net 과 infra-net 에 붙고 lab-otlp 에는 붙지 않는다.",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 267,
+          "end_line": 272
+        }
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "commerce-api-gateway",
+      "sublabel": "19600",
+      "tag": "commerce-net",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 93,
+          "end_line": 96
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "backend",
+      "label": "config · discovery",
+      "sublabel": "19604 · 19602 · 먼저 뜬다",
+      "tag": "commerce-net",
+      "detail": "commerce-config-server, commerce-discovery-server. 서블릿 앱이다. deploy.sh 가 up -d --wait 로 먼저 올린다.",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 51,
+          "end_line": 54
+        },
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 72,
+          "end_line": 75
+        },
+        {
+          "path": "deploy/deploy.sh",
+          "line": 326
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "type": "backend",
+      "label": "서비스 8개",
+      "sublabel": "commerce-<svc>-service · 19610 ~ 19624",
+      "tag": "commerce-net",
+      "detail": "user · catalog · inventory · cart · order · payment · shipping · display. 세 망에 모두 붙는다.",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 114,
+          "end_line": 117
+        },
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 248,
+          "end_line": 251
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "infra-postgres",
+      "sublabel": "primary · commerce_<svc> 8개",
+      "tag": "infra-net",
+      "detail": "공유 인프라다. 앱은 전용 롤 commerce_app 으로만 접속한다. 스키마는 배포가 올리지 않고 사람이 infra/db/migrate.sh 로 적용한다.",
+      "sources": [
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 17
+        },
+        {
+          "path": "deploy/deploy.sh",
+          "line": 110
+        }
+      ]
+    },
+    {
+      "id": "replica",
+      "type": "database",
+      "label": "postgres-replica",
+      "sublabel": "읽기 전용 · 비동기",
+      "tag": "infra-net",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "kafka",
+      "type": "messagebus",
+      "label": "kafka:9092",
+      "sublabel": "토픽 접두사 commerce.",
+      "tag": "infra-net",
+      "detail": "공유 브로커라 토픽 · 컨슈머 그룹을 접두사로 가른다 (ADR-0008). 토픽은 배포가 create-topics.sh 로 만든다.",
+      "sources": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 21
+        },
+        {
+          "path": "deploy/deploy.sh",
+          "line": 319
+        }
+      ]
+    },
+    {
+      "id": "garage",
+      "type": "cloud",
+      "label": "infra-garage",
+      "sublabel": "S3 API 3900 · 웹 3902",
+      "tag": "infra-net",
+      "detail": "버킷 commerce-images. 쓰기는 catalog 가 S3 API 로, 읽기는 콘솔의 nginx 가 웹 엔드포인트로 한다.",
+      "sources": [
+        {
+          "path": "infra/storage/README.md",
+          "line": 11,
+          "end_line": 12
+        },
+        {
+          "path": "client/web/nginx.conf",
+          "line": 36,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "alloy",
+      "type": "external",
+      "label": "lab-alloy",
+      "sublabel": "OTLP 4318 · 지표 scrape",
+      "tag": "lab-otlp",
+      "detail": "관측은 lab-server 가 소유한다. Alloy 뒤는 이 저장소의 일이 아니다.",
+      "sources": [
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 21
+        },
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 24
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "compose 프로젝트 commerce · commerce-net",
+      "wraps": [
+        "console",
+        "gateway",
+        "platform",
+        "services"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "infra-net (external · 공유 인프라)",
+      "wraps": [
+        "postgres",
+        "replica",
+        "kafka",
+        "garage"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "lab-otlp (external)",
+      "wraps": [
+        "alloy"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "u-h",
+      "from": "user",
+      "to": "hostnginx",
+      "label": "HTTPS 443",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 14,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "h-c",
+      "from": "hostnginx",
+      "to": "console",
+      "label": "127.0.0.1:19601",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 33,
+          "end_line": 34
+        },
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 272
+        }
+      ]
+    },
+    {
+      "id": "c-g",
+      "from": "console",
+      "to": "gateway",
+      "label": "/api/**",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 23,
+          "end_line": 34
+        }
+      ]
+    },
+    {
+      "id": "g-s",
+      "from": "gateway",
+      "to": "services",
+      "label": "lb://<svc>-service",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-p",
+      "from": "gateway",
+      "to": "platform",
+      "label": "설정 · 이름 풀이",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "platform/api-gateway/src/main/resources/application.yml",
+          "line": 6
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 73,
+          "end_line": 81
+        }
+      ]
+    },
+    {
+      "id": "s-p",
+      "from": "services",
+      "to": "platform",
+      "label": "설정 · 등록",
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 73,
+          "end_line": 81
+        }
+      ]
+    },
+    {
+      "id": "c-i",
+      "from": "console",
+      "to": "garage",
+      "label": "/images/** → 3902",
+      "citations": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 36,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "s-db",
+      "from": "services",
+      "to": "postgres",
+      "label": "R2DBC · commerce_app",
+      "citations": [
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 17
+        }
+      ]
+    },
+    {
+      "id": "s-r",
+      "from": "services",
+      "to": "replica",
+      "label": "<SVC>_DB_READ",
+      "variant": "dashed",
+      "detail": "값이 비면 primary 를 쓴다.",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 52,
+          "end_line": 53
+        }
+      ]
+    },
+    {
+      "id": "s-k",
+      "from": "services",
+      "to": "kafka",
+      "label": "발행 · 소비",
+      "citations": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 21
+        }
+      ]
+    },
+    {
+      "id": "s-i",
+      "from": "services",
+      "to": "garage",
+      "label": "catalog 만 · S3 쓰기",
+      "detail": "상품 이미지를 올리는 것은 catalog 뿐이다 (ADR-0013).",
+      "citations": [
+        {
+          "path": "infra/storage/README.md",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "id": "s-a",
+      "from": "services",
+      "to": "alloy",
+      "label": "trace (OTLP)",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 24
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 66,
+          "end_line": 68
+        }
+      ]
+    },
+    {
+      "id": "g-a",
+      "from": "gateway",
+      "to": "alloy",
+      "label": "trace (OTLP)",
+      "variant": "security",
+      "citations": [
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 102
+        }
+      ]
+    },
+    {
+      "id": "j-d",
+      "from": "jenkins",
+      "to": "deploy",
+      "label": "bash deploy.sh",
+      "citations": [
+        {
+          "path": "Jenkinsfile",
+          "line": 16,
+          "end_line": 18
+        }
+      ]
+    },
+    {
+      "id": "d-s",
+      "from": "deploy",
+      "to": "services",
+      "label": "compose build · up",
+      "detail": "대상마다 docker compose build 를 하나씩 부르고, 전부 끝나면 up -d --no-build --pull never.",
+      "citations": [
+        {
+          "path": "docs/adr/0017-build-on-homeserver-without-registry.md",
+          "line": 13,
+          "end_line": 15
+        },
+        {
+          "path": "deploy/deploy.sh",
+          "line": 303
+        },
+        {
+          "path": "deploy/deploy.sh",
+          "line": 326,
+          "end_line": 327
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "망에 붙는 방식",
+      "items": [
+        "플랫폼 셋(config · discovery · gateway)은 commerce-net + lab-otlp.",
+        "서비스 여덟은 commerce-net + infra-net + lab-otlp. 콘솔은 commerce-net + infra-net."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "빌드와 되돌리기",
+      "items": [
+        "jar 와 이미지는 홈서버에서 만들고 레지스트리를 쓰지 않는다. 이미지 이름은 commerce-<module>.",
+        "되돌리기는 예전 커밋의 내용을 다시 빌드하는 것이다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "배포가 하지 않는 것",
+      "items": [
+        "DB 마이그레이션 · 이미지 저장소 준비 · 시드 그림은 사람이 따로 돌린다. 배포는 바뀌었다고 알리기만 한다."
+      ]
+    }
+  ]
+}

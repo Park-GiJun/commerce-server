@@ -1,0 +1,465 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "display 의 표",
+    "subtitle": "commerce_display: 정본인 행사 · 기획전과, 이벤트로 만든 사본 · 집계 (F002 §5.1)",
+    "locale": "ko",
+    "output": "erd-display.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "promotion",
+      "label": "promotion",
+      "tag": "정본",
+      "row": 0,
+      "col": 0,
+      "detail": "placement 는 STRIP · BANNER. BANNER 이면 image_url NOT NULL. starts_at < ends_at, display_order 0~999. 상태 DRAFT → PUBLISHED → ENDED, DRAFT → ENDED.",
+      "attributes": [
+        {
+          "name": "promotion_id",
+          "type": "varchar(36)",
+          "key": "pk"
+        },
+        {
+          "name": "placement",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "title",
+          "type": "varchar(60)"
+        },
+        {
+          "name": "image_url",
+          "type": "varchar(2048)"
+        },
+        {
+          "name": "link_url",
+          "type": "varchar(2048)"
+        },
+        {
+          "name": "starts_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "display_order",
+          "type": "smallint"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 8,
+          "end_line": 40
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 100
+        }
+      ]
+    },
+    {
+      "id": "exhibition",
+      "label": "exhibition",
+      "tag": "정본",
+      "row": 0,
+      "col": 1,
+      "detail": "상태와 시각의 짝은 promotion 과 같다. 만든 뒤에는 내용을 고치지 않는다.",
+      "attributes": [
+        {
+          "name": "exhibition_id",
+          "type": "varchar(36)",
+          "key": "pk"
+        },
+        {
+          "name": "title",
+          "type": "varchar(60)"
+        },
+        {
+          "name": "description",
+          "type": "varchar(500)"
+        },
+        {
+          "name": "starts_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "display_order",
+          "type": "smallint"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "created_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_by",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 45,
+          "end_line": 72
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 101
+        }
+      ]
+    },
+    {
+      "id": "exhibition_product",
+      "label": "exhibition_product",
+      "tag": "정본",
+      "row": 0,
+      "col": 2,
+      "detail": "position 1~20. (exhibition_id, product_id) UNIQUE. 기획전을 만들 때 넣고 고치지 않는다.",
+      "attributes": [
+        {
+          "name": "exhibition_id",
+          "type": "varchar(36)",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "exhibition.exhibition_id"
+        },
+        {
+          "name": "position",
+          "type": "smallint",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": "uk"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 78,
+          "end_line": 87
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 102
+        }
+      ]
+    },
+    {
+      "id": "product_copy",
+      "label": "product_copy",
+      "tag": "사본 · 집계",
+      "row": 1,
+      "col": 2,
+      "detail": "공개된 상품의 사본. product.published 이벤트(upsert)와 사본 채우기(없는 행만)가 쓴다. category_id · image_url 은 NULL 일 수 있다.",
+      "attributes": [
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": "pk"
+        },
+        {
+          "name": "category_id",
+          "type": "varchar(10)"
+        },
+        {
+          "name": "name",
+          "type": "varchar(100)"
+        },
+        {
+          "name": "price",
+          "type": "bigint"
+        },
+        {
+          "name": "image_url",
+          "type": "varchar(2048)"
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 89,
+          "end_line": 102
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 103
+        }
+      ]
+    },
+    {
+      "id": "sales_bucket",
+      "label": "sales_bucket",
+      "tag": "사본 · 집계",
+      "row": 1,
+      "col": 1,
+      "detail": "상품 하나의 판매 수량을 시간 조각 하나에 합한 행. granularity 는 MINUTE · HOUR. 창이 지나면 버킷 정리가 지운다.",
+      "attributes": [
+        {
+          "name": "granularity",
+          "type": "varchar(8)",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": "pk"
+        },
+        {
+          "name": "bucket_start",
+          "type": "timestamptz",
+          "key": "pk"
+        },
+        {
+          "name": "quantity",
+          "type": "bigint"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 118,
+          "end_line": 131
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 105
+        }
+      ]
+    },
+    {
+      "id": "member_purchase",
+      "label": "member_purchase",
+      "tag": "사본 · 집계",
+      "row": 1,
+      "col": 0,
+      "detail": "회원이 결제한 상품의 사본. 회원 · 상품마다 한 행. 맞춤상품의 입력이다.",
+      "attributes": [
+        {
+          "name": "user_id",
+          "type": "varchar(36)",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": "pk"
+        },
+        {
+          "name": "quantity",
+          "type": "bigint"
+        },
+        {
+          "name": "first_paid_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "last_paid_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 135,
+          "end_line": 145
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 106
+        }
+      ]
+    },
+    {
+      "id": "product_copy_backfill",
+      "label": "product_copy_backfill",
+      "tag": "운영 기록",
+      "row": 2,
+      "col": 2,
+      "detail": "사본 채우기가 어디까지 읽었는지 적는 행 하나. source 는 CATALOG_PRODUCT 뿐이다. completed_at 이 NOT NULL 이면 끝났다.",
+      "attributes": [
+        {
+          "name": "source",
+          "type": "varchar(32)",
+          "key": "pk"
+        },
+        {
+          "name": "next_cursor",
+          "type": "text"
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 106,
+          "end_line": 115
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 104
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "ep-exhibition",
+      "from": "exhibition_product",
+      "to": "exhibition",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "citations": [
+        {
+          "path": "infra/db/display/V2__display_tables.sql",
+          "line": 84
+        }
+      ]
+    },
+    {
+      "id": "ep-copy",
+      "from": "exhibition_product",
+      "to": "product_copy",
+      "label": "FK 없음",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 111
+        }
+      ],
+      "detail": "사본은 다시 만들 수 있는 값이라 정본 표가 기대지 않는다. 사본에 있는지는 기획전을 만드는 명령이 확인한다 (없으면 422 PRODUCT_NOT_DISPLAYABLE)."
+    },
+    {
+      "id": "bucket-copy",
+      "from": "sales_bucket",
+      "to": "product_copy",
+      "label": "순위 조회 때 조인",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 166
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 156
+        }
+      ],
+      "toOptional": true,
+      "detail": "사본이 아직 없는 상품의 줄도 버킷에 쓴다. 순위 조회가 사본과 조인하므로 사본이 올 때까지 보이지 않을 뿐이다."
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "집계와 사본은 정본이 아니다",
+      "items": [
+        "판매 버킷 · 구매 이력 · 상품 사본으로 돈 · 재고 · 주문 상태를 판단하지 않는다.",
+        "늦을 수 있고 브로커에 남은 이벤트로 다시 만들 수 있다."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "구현 상태",
+      "items": [
+        "표 일곱은 마이그레이션 V2 에 있다.",
+        "sales_bucket · member_purchase 를 쓰는 리스너는 아직 없다 (M5-07)."
+      ]
+    }
+  ]
+}

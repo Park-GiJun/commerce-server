@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>설계 그림 · Takt</title>
+    <meta name="description" content="commerce-server 의 설계를 그린 그림 모음입니다." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/fonts/pretendard.css" />
+    <link rel="stylesheet" href="/ds/tokens.css" />
+    <link rel="stylesheet" href="/ds/components.css" />
+    <link rel="stylesheet" href="/ds/icons/icons.css" />
+    <link rel="stylesheet" href="index.css" />
+    <script>try{var t=localStorage.getItem("commerce-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  </head>
+  <body>
+    <a class="design-skip" href="#main">본문으로 건너뛰기</a>
+    <header class="design-top">
+      <div class="design-top-inner">
+        <a class="design-brand" href="/">
+          <svg class="ds-icon" aria-hidden="true" focusable="false"><use href="/ds/icons/sprite.svg#ds-cpu"></use></svg>
+          <span>Takt</span>
+        </a>
+        <span class="design-top-title">설계 그림</span>
+        <a class="ds-button ds-button-secondary ds-button-sm design-back" href="/">
+          <svg class="ds-icon" aria-hidden="true" focusable="false"><use href="/ds/icons/sprite.svg#ds-arrow-left"></use></svg>
+          <span>콘솔로 돌아가기</span>
+        </a>
+      </div>
+    </header>
+    <main id="main" class="design-main">
+      <div class="design-intro">
+        <h1>설계 그림</h1>
+        <p>commerce-server 의 설계 문서(F001 · F002 · ADR)와 배포 · 설정 파일을 그린 그림 22장입니다. 정본은 문서이고, 그림은 그것을 읽기 쉽게 옮긴 것입니다. 그림의 마디와 선을 누르면 근거가 된 문서의 자리가 나옵니다.</p>
+        <nav class="design-jump" aria-label="묶음으로 가기"><a href="#group-overview">전체 구성 <span>2</span></a><a href="#group-flow">흐름 <span>3</span></a><a href="#group-state">상태 전이 <span>5</span></a><a href="#group-event">이벤트 <span>2</span></a><a href="#group-data">데이터 <span>6</span></a><a href="#group-display">전시 <span>1</span></a><a href="#group-infra">운영 <span>3</span></a></nav>
+      </div>
+    <section class="design-group" aria-labelledby="group-overview">
+      <div class="design-group-head">
+        <h2 id="group-overview">전체 구성</h2>
+        <p>서비스 여덟과 플랫폼, 서비스 한 개의 안쪽 구조.</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="system.html">
+            <span class="ds-badge ds-badge-brand">구성도</span>
+            <span class="design-card-title">commerce-server 전체 구성</span>
+          </a>
+          <p class="design-card-desc">브라우저에서 여덟 서비스까지: 조회는 HTTP, 상태 변경은 Kafka (F001 §4 · ADR-0003)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/platform/config-server/src/main/resources/config-repo/api-gateway.yml" rel="noopener">api-gateway.yml</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/client/web/nginx.conf" rel="noopener">nginx.conf</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/deploy/nginx/sub.gijun.net.conf" rel="noopener">sub.gijun.net.conf</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/platform/config-server/src/main/resources/config-repo/application.yml" rel="noopener">application.yml</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="service-internals.html">
+            <span class="ds-badge ds-badge-brand">구조</span>
+            <span class="design-card-title">서비스 내부 구조</span>
+          </a>
+          <p class="design-card-desc">헥사고날 + CQRS: 의존은 항상 바깥에서 안쪽으로 (CLAUDE.md '서비스 내부 구조')</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/CLAUDE.md" rel="noopener">CLAUDE.md</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="design-group" aria-labelledby="group-flow">
+      <div class="design-group-head">
+        <h2 id="group-flow">흐름</h2>
+        <p>요청과 이벤트가 서비스 사이를 오가는 순서 (F001 §8).</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="product-publish.html">
+            <span class="ds-badge ds-badge-brand">시퀀스</span>
+            <span class="design-card-title">상품 공개 · 입고</span>
+          </a>
+          <p class="design-card-desc">관리자가 분류와 상품을 만들어 공개하면 사본과 재고 행이 생기고, 입고로 재고가 는다 (F001 §8.1)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F002-display-main.md" rel="noopener">F002</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/services/inventory-service/src/main/kotlin/com/gijun/commerce/inventory/infrastructure/adapter/inbound/message/ProductPublishedMessageListener.kt" rel="noopener">ProductPublishedMessageListener.kt</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="order-flow.html">
+            <span class="ds-badge ds-badge-brand">시퀀스</span>
+            <span class="design-card-title">주문 → 재고 예약 → 결제 → 배송</span>
+          </a>
+          <p class="design-card-desc">장바구니를 주문해 배송 준비가 생기기까지, 서비스 사이를 오가는 요청과 이벤트 (F001 §8.2)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="cancel-expire.html">
+            <span class="ds-badge ds-badge-brand">시퀀스</span>
+            <span class="design-card-title">취소 · 결제 시한 만료</span>
+          </a>
+          <p class="design-card-desc">결제하지 않은 주문이 끝나고 잡아 둔 재고가 풀리는 길, 그리고 승인과 겹칠 때 (F001 §8.3)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="design-group" aria-labelledby="group-state">
+      <div class="design-group-head">
+        <h2 id="group-state">상태 전이</h2>
+        <p>주문 · 예약 · 결제 대상 · 배송 · 전시의 상태가 바뀌는 길.</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="order-lifecycle.html">
+            <span class="ds-badge ds-badge-brand">상태 전이</span>
+            <span class="design-card-title">주문 상태 전이</span>
+          </a>
+          <p class="design-card-desc">orders.status 가 바뀌는 길. 전이마다 order_event 한 줄이 같은 트랜잭션에 남는다 (F001 §5.5)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="reservation-lifecycle.html">
+            <span class="ds-badge ds-badge-brand">상태 전이</span>
+            <span class="design-card-title">재고 예약 상태 전이</span>
+          </a>
+          <p class="design-card-desc">주문 하나에 잡은 재고(reservation)는 팔리거나 풀려서 끝난다 (F001 §5.3 · §9-5)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="payable-order-lifecycle.html">
+            <span class="ds-badge ds-badge-brand">상태 전이</span>
+            <span class="design-card-title">결제 대상 상태 전이</span>
+          </a>
+          <p class="design-card-desc">payment 가 받아 둔 주문 사본(payable_order). OPEN 일 때만 결제한다 (F001 §5.6)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="shipment-lifecycle.html">
+            <span class="ds-badge ds-badge-brand">상태 전이</span>
+            <span class="design-card-title">배송 상태 전이</span>
+          </a>
+          <p class="design-card-desc">결제된 주문 하나의 배송(shipment). 관리자가 출고하고 배송 완료를 찍는다 (F001 §5.7)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="display-status.html">
+            <span class="ds-badge ds-badge-brand">상태 전이</span>
+            <span class="design-card-title">행사 · 기획전 상태와 노출</span>
+          </a>
+          <p class="design-card-desc">관리자가 만들고 공개하고 끝낸다. 노출은 저장하는 값이 아니라 판정이다 (F002 §5.2)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F002-display-main.md" rel="noopener">F002</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="design-group" aria-labelledby="group-event">
+      <div class="design-group-head">
+        <h2 id="group-event">이벤트</h2>
+        <p>Kafka 토픽의 발행과 소비, outbox 와 멱등 소비 (F001 §7).</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="event-topics.html">
+            <span class="ds-badge ds-badge-brand">구성도</span>
+            <span class="design-card-title">이벤트 토픽 흐름</span>
+          </a>
+          <p class="design-card-desc">토픽 열하나를 누가 내고 누가 받아 무엇을 하는가 (F001 §7)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="outbox-relay.html">
+            <span class="ds-badge ds-badge-brand">시퀀스</span>
+            <span class="design-card-title">outbox 와 멱등 소비</span>
+          </a>
+          <p class="design-card-desc">DB 변경과 이벤트를 같이 내보내고, 두 번 와도 한 번만 반영하는 길 (ADR-0005)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/adr/0005-outbox-relay.md" rel="noopener">ADR-0005</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/CLAUDE.md" rel="noopener">CLAUDE.md</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/adr/0010-read-replica-for-query-api.md" rel="noopener">ADR-0010</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/libs/shared/src/main/kotlin/com/gijun/commerce/shared/infrastructure/config/CommerceKafkaAutoConfiguration.kt" rel="noopener">CommerceKafkaAutoConfiguration.kt</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/libs/shared/src/main/kotlin/com/gijun/commerce/shared/infrastructure/persistence/outbox/OutboxRelay.kt" rel="noopener">OutboxRelay.kt</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="design-group" aria-labelledby="group-data">
+      <div class="design-group-head">
+        <h2 id="group-data">데이터</h2>
+        <p>서비스마다 하나인 DB 의 표와 관계 (F001 §5 · F002 §5).</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="erd-catalog.html">
+            <span class="ds-badge ds-badge-brand">ERD</span>
+            <span class="design-card-title">catalog 의 표</span>
+          </a>
+          <p class="design-card-desc">commerce_catalog: 세 단계 분류의 나무와 소분류에만 붙는 상품 (F001 §5.2)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/infra/db/catalog/V3__category.sql" rel="noopener">V3__category.sql</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/infra/db/catalog/V2__product.sql" rel="noopener">V2__product.sql</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/infra/db/catalog/V7__audit_columns.sql" rel="noopener">V7__audit_columns.sql</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="erd-inventory.html">
+            <span class="ds-badge ds-badge-brand">ERD</span>
+            <span class="design-card-title">inventory 의 표</span>
+          </a>
+          <p class="design-card-desc">commerce_inventory: 재고 수량, 주문별 예약, 넣기만 하는 재고 원장 (F001 §5.3)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/infra/db/inventory/V2__inventory_tables.sql" rel="noopener">V2__inventory_tables.sql</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="erd-order.html">
+            <span class="ds-badge ds-badge-brand">ERD</span>
+            <span class="design-card-title">order 의 표 (설계)</span>
+          </a>
+          <p class="design-card-desc">commerce_order: 주문 · 주문 줄 · 모자란 상품 · 흔적, 그리고 가격을 고정하는 상품 사본 (F001 §5.5)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="erd-payment-shipping.html">
+            <span class="ds-badge ds-badge-brand">ERD</span>
+            <span class="design-card-title">payment · shipping 의 표 (설계)</span>
+          </a>
+          <p class="design-card-desc">commerce_payment 의 결제 대상 · 결제 시도와 commerce_shipping 의 배송 · 배송 줄 · 흔적 (F001 §5.6 · §5.7)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="erd-user-cart.html">
+            <span class="ds-badge ds-badge-brand">ERD</span>
+            <span class="design-card-title">user · cart 의 표</span>
+          </a>
+          <p class="design-card-desc">commerce_user 의 회원(구현됨)과 commerce_cart 의 장바구니 줄 · 상품 사본(설계) (F001 §5.1 · §5.4)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/infra/db/user/V2__app_user.sql" rel="noopener">V2__app_user.sql</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="erd-display.html">
+            <span class="ds-badge ds-badge-brand">ERD</span>
+            <span class="design-card-title">display 의 표</span>
+          </a>
+          <p class="design-card-desc">commerce_display: 정본인 행사 · 기획전과, 이벤트로 만든 사본 · 집계 (F002 §5.1)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F002-display-main.md" rel="noopener">F002</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/infra/db/display/V2__display_tables.sql" rel="noopener">V2__display_tables.sql</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="design-group" aria-labelledby="group-display">
+      <div class="design-group-head">
+        <h2 id="group-display">전시</h2>
+        <p>메인 화면의 행사 · 기획전 · 순위 · 맞춤상품 (F002).</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="display-overview.html">
+            <span class="ds-badge ds-badge-brand">구성도</span>
+            <span class="design-card-title">전시(display) 구성</span>
+          </a>
+          <p class="design-card-desc">메인 화면을 채우는 다섯 가지와 그 재료가 들어오는 길 (F002)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F002-display-main.md" rel="noopener">F002</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/design/F001-core-commerce-loop.md" rel="noopener">F001</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/services/display-service/src/main/kotlin/com/gijun/commerce/display/infrastructure/adapter/inbound/web/exhibition/ExhibitionQueryWebAdapter.kt" rel="noopener">ExhibitionQueryWebAdapter.kt</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/services/display-service/src/main/kotlin/com/gijun/commerce/display/infrastructure/adapter/inbound/job/ProductCopyBackfillRunner.kt" rel="noopener">ProductCopyBackfillRunner.kt</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/services/display-service/src/main/kotlin/com/gijun/commerce/display/infrastructure/adapter/inbound/message/ProductPublishedMessageListener.kt" rel="noopener">ProductPublishedMessageListener.kt</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    <section class="design-group" aria-labelledby="group-infra">
+      <div class="design-group-head">
+        <h2 id="group-infra">운영</h2>
+        <p>배포와 망, 읽기 replica, 관측.</p>
+      </div>
+      <ul class="design-grid">
+        <li class="design-card">
+          <a class="design-card-link" href="deploy-network.html">
+            <span class="ds-badge ds-badge-brand">구성도</span>
+            <span class="design-card-title">배포 · 망 구성</span>
+          </a>
+          <p class="design-card-desc">홈서버의 compose 프로젝트 commerce 와 세 개의 망 (ADR-0009 · ADR-0017)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/deploy/docker-compose.yml" rel="noopener">docker-compose.yml</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/deploy/deploy.sh" rel="noopener">deploy.sh</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/platform/api-gateway/src/main/resources/application.yml" rel="noopener">application.yml</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/deploy/nginx/sub.gijun.net.conf" rel="noopener">sub.gijun.net.conf</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/adr/0009-homeserver-deploy-registry-images.md" rel="noopener">ADR-0009</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="read-write-split.html">
+            <span class="ds-badge ds-badge-brand">구성도</span>
+            <span class="design-card-title">읽기 · 쓰기 분리</span>
+          </a>
+          <p class="design-card-desc">어떤 읽기가 primary 로 가고 어떤 읽기가 replica 로 가는가 (ADR-0010)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/adr/0010-read-replica-for-query-api.md" rel="noopener">ADR-0010</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/libs/shared/src/main/kotlin/com/gijun/commerce/shared/application/port/outbound/TransactionPort.kt" rel="noopener">TransactionPort.kt</a></li></ul>
+        </li>
+        <li class="design-card">
+          <a class="design-card-link" href="observability.html">
+            <span class="ds-badge ds-badge-brand">구성도</span>
+            <span class="design-card-title">관측</span>
+          </a>
+          <p class="design-card-desc">trace 는 밀어 보내고 지표는 긁어 가고 로그는 stdout 으로 낸다 (ADR-0009)</p>
+          <ul class="design-basis" aria-label="근거 문서"><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/deploy/docker-compose.yml" rel="noopener">docker-compose.yml</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/platform/config-server/src/main/resources/config-repo/application.yml" rel="noopener">application.yml</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/docs/adr/0009-homeserver-deploy-registry-images.md" rel="noopener">ADR-0009</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/CLAUDE.md" rel="noopener">CLAUDE.md</a></li><li class="design-basis-item"><a href="https://github.com/Park-GiJun/commerce-server/blob/0b71d32bba44fc7d6efd4d198c5feb630ea81d6d/deploy/nginx/sub.gijun.net.conf" rel="noopener">sub.gijun.net.conf</a></li></ul>
+        </li>
+      </ul>
+    </section>
+    </main>
+  </body>
+</html>

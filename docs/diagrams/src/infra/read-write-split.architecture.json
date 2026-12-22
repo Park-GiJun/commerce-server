@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "읽기 · 쓰기 분리",
+    "subtitle": "어떤 읽기가 primary 로 가고 어떤 읽기가 replica 로 가는가 (ADR-0010)",
+    "locale": "ko",
+    "output": "read-write-split.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "cmd",
+      "type": "backend",
+      "label": "CommandHandler",
+      "sublabel": "명령 · 명령 안의 조회",
+      "tag": "application",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 18,
+          "end_line": 19
+        }
+      ]
+    },
+    {
+      "id": "listener",
+      "type": "messagebus",
+      "label": "Kafka 리스너",
+      "sublabel": "사가 단계",
+      "tag": "inbound",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "id": "relay",
+      "type": "backend",
+      "label": "outbox relay",
+      "sublabel": "미전송 행 읽기",
+      "tag": "libs/shared",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "id": "qry",
+      "type": "backend",
+      "label": "QueryHandler",
+      "sublabel": "조회 API",
+      "tag": "application",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "type": "security",
+      "label": "write { }",
+      "sublabel": "읽기 · 쓰기 트랜잭션",
+      "tag": "TransactionPort",
+      "emphasis": true,
+      "detail": "상태 변경, outbox 기록, processed_event 기록.",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 18
+        },
+        {
+          "path": "libs/shared/src/main/kotlin/com/gijun/commerce/shared/application/port/outbound/TransactionPort.kt",
+          "line": 4
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "type": "security",
+      "label": "read { }",
+      "sublabel": "primary 를 읽기 전용으로",
+      "tag": "TransactionPort",
+      "detail": "검증 · 중복 확인 · 차감 전 읽기, 쓰고 바로 읽기, 서비스 내부 조회 /internal/**.",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 19
+        },
+        {
+          "path": "libs/shared/src/main/kotlin/com/gijun/commerce/shared/application/port/outbound/TransactionPort.kt",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "id": "query",
+      "type": "security",
+      "label": "query { }",
+      "sublabel": "replica · 늦을 수 있다",
+      "tag": "TransactionPort",
+      "detail": "QueryHandler 의 조회 API 만 쓴다. replica 문장에는 statement_timeout 10s 를 건다.",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 20
+        },
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 56
+        },
+        {
+          "path": "libs/shared/src/main/kotlin/com/gijun/commerce/shared/application/port/outbound/TransactionPort.kt",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "primary",
+      "type": "database",
+      "label": "postgres-primary",
+      "sublabel": "풀 commerce · 5",
+      "detail": "서비스 8 × 5 = 40 연결.",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 7
+        },
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 57,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "replica",
+      "type": "database",
+      "label": "postgres-replica",
+      "sublabel": "풀 commerce-read · 5",
+      "detail": "비동기 hot standby. 세션 옵션 default_transaction_read_only=on 으로 연다. 읽기 · 쓰기 트랜잭션을 한 번도 열지 않는다.",
+      "sources": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 7
+        },
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 54,
+          "end_line": 55
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "TransactionPort (트랜잭션은 핸들러가 연다)",
+      "wraps": [
+        "write",
+        "read",
+        "query"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "l-c",
+      "from": "listener",
+      "to": "cmd",
+      "label": "커맨드",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "id": "c-w",
+      "from": "cmd",
+      "to": "write",
+      "label": "변경 · outbox",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "id": "c-r",
+      "from": "cmd",
+      "to": "read",
+      "label": "검증 · 쓰고 바로 읽기",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "id": "r-r",
+      "from": "relay",
+      "to": "read",
+      "label": "sent_at IS NULL",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "id": "q-q",
+      "from": "qry",
+      "to": "query",
+      "label": "목록 · 검색 · 상세",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "id": "q-r",
+      "from": "qry",
+      "to": "read",
+      "label": "GET /api/carts/me",
+      "variant": "dashed",
+      "detail": "예외다. 담기 · 빼기 응답이 장바구니를 돌려주지 않아, 방금 담은 줄이 빠져 보이지 않게 primary 를 읽는다.",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 38
+        },
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 46
+        }
+      ]
+    },
+    {
+      "id": "w-p",
+      "from": "write",
+      "to": "primary",
+      "label": "읽기 · 쓰기",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "id": "r-p",
+      "from": "read",
+      "to": "primary",
+      "label": "읽기 전용",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "id": "q-rep",
+      "from": "query",
+      "to": "replica",
+      "label": "읽기 전용 · 10s",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 20
+        },
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 56
+        }
+      ]
+    },
+    {
+      "id": "q-p",
+      "from": "query",
+      "to": "primary",
+      "label": "read-url 이 없으면",
+      "variant": "dashed",
+      "detail": "read-url 이 없거나 url 과 같으면 풀을 따로 만들지 않는다. 로컬 · 테스트는 이렇게 하나로 돈다.",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 53
+        }
+      ]
+    },
+    {
+      "id": "p-rep",
+      "from": "primary",
+      "to": "replica",
+      "label": "비동기 스트리밍 복제",
+      "variant": "security",
+      "detail": "평소 지연은 수십 ms 다.",
+      "citations": [
+        {
+          "path": "docs/adr/0010-read-replica-for-query-api.md",
+          "line": 7
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "기준",
+      "items": [
+        "이 읽기가 방금 쓴 것을 봐야 하는가, 이 읽기로 무엇을 바꾸는가. 하나라도 그렇다면 primary 다.",
+        "사람에게 보여 주고 끝나는 조회만 replica 다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "실수의 기본값은 primary",
+      "items": [
+        "CommandHandler · 리스너 · relay 는 query { } 를 부르지 않는다 (리뷰 체크리스트 10).",
+        "replica 가 죽으면 조회 API 만 실패한다. <SVC>_DB_READ 를 비우면 되돌아간다."
+      ]
+    }
+  ]
+}

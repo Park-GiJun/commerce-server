@@ -1,0 +1,271 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "주문 상태 전이",
+    "subtitle": "orders.status 가 바뀌는 길. 전이마다 order_event 한 줄이 같은 트랜잭션에 남는다 (F001 §5.5)",
+    "locale": "ko",
+    "output": "order-lifecycle.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "mainPath": [
+    "pending",
+    "awaiting",
+    "paid",
+    "shipped",
+    "delivered"
+  ],
+  "states": [
+    {
+      "id": "pending",
+      "type": "start",
+      "label": "PENDING",
+      "sublabel": "접수 · 예약 대기",
+      "step": "01",
+      "detail": "접수했고 재고 예약을 기다린다. 타임아웃이 없다. order.placed · reservation.* 이 DLT 로 가면 다시 넣을 때까지 여기 남는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 391
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 402
+        }
+      ]
+    },
+    {
+      "id": "awaiting",
+      "type": "waiting",
+      "label": "AWAITING_PAYMENT",
+      "sublabel": "결제 대기 · 시한 30분",
+      "step": "02",
+      "detail": "재고가 잡혔고 결제를 기다린다. payment_deadline NOT NULL. 결제가 거절되면 상태는 그대로이고 order_event(PAYMENT_DECLINED)만 남는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 393
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 876
+        }
+      ]
+    },
+    {
+      "id": "paid",
+      "type": "active",
+      "label": "PAID",
+      "sublabel": "결제됨",
+      "step": "03",
+      "detail": "결제됐다. order.paid 를 내 재고 확정과 배송 준비를 시작한다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 395
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 876
+        }
+      ]
+    },
+    {
+      "id": "shipped",
+      "type": "active",
+      "label": "SHIPPED",
+      "sublabel": "출고됨",
+      "step": "04",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 396
+        }
+      ]
+    },
+    {
+      "id": "delivered",
+      "type": "success",
+      "label": "DELIVERED",
+      "sublabel": "배송 완료 (끝)",
+      "step": "05",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 397
+        }
+      ]
+    },
+    {
+      "id": "rejected",
+      "type": "failure",
+      "label": "REJECTED",
+      "sublabel": "예약 거절 (끝)",
+      "detail": "reject_reason NOT NULL (OUT_OF_STOCK · UNKNOWN_PRODUCT). 같은 트랜잭션에 모자란 상품(order_shortage)을 넣는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 392
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 406
+        }
+      ]
+    },
+    {
+      "id": "cancelled",
+      "type": "neutral",
+      "label": "CANCELLED",
+      "sublabel": "결제 전 취소 · 만료 (끝)",
+      "detail": "cancel_reason NOT NULL (USER_REQUESTED · PAYMENT_EXPIRED). 이 뒤에 온 payment.approved 는 상태를 바꾸지 않고 order_event(PAYMENT_AFTER_CANCEL)로 남는다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 394
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 746
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-reserved",
+      "from": "pending",
+      "to": "awaiting",
+      "label": "reservation.reserved",
+      "variant": "emphasis",
+      "detail": "payment_deadline = reservedAt + 30분. 같은 트랜잭션에 outbox(order.confirmed).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 381
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 861
+        }
+      ]
+    },
+    {
+      "id": "t-rejected",
+      "from": "pending",
+      "to": "rejected",
+      "label": "reservation.rejected",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 382
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 859
+        }
+      ]
+    },
+    {
+      "id": "t-approved",
+      "from": "awaiting",
+      "to": "paid",
+      "label": "payment.approved",
+      "variant": "emphasis",
+      "detail": "같은 트랜잭션에 outbox(order.paid).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 383
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 876
+        }
+      ]
+    },
+    {
+      "id": "t-cancelled",
+      "from": "awaiting",
+      "to": "cancelled",
+      "label": "회원 취소 · 시한 만료",
+      "detail": "회원 취소는 AWAITING_PAYMENT 에서만 된다. 만료는 스캐너가 시한 + 유예 5분 뒤에 한다. outbox(order.cancelled).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 384
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 902,
+          "end_line": 903
+        }
+      ]
+    },
+    {
+      "id": "t-shipped",
+      "from": "paid",
+      "to": "shipped",
+      "label": "shipment.shipped",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 385
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 880
+        }
+      ]
+    },
+    {
+      "id": "t-delivered",
+      "from": "shipped",
+      "to": "delivered",
+      "label": "shipment.delivered",
+      "detail": "delivered 가 shipped 보다 먼저 오면(주문이 아직 PAID) ack 하지 않고 재시도한다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 386
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 738
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "전이로만 바뀐다",
+      "items": [
+        "상태 변경은 조건부 UPDATE(WHERE order_id = ? AND status = ?)다.",
+        "0행이면 이미 지났는지, 앞 단계 전인지, 올 수 없는 이벤트인지를 가른다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "전이가 아닌 기록 둘",
+      "items": [
+        "PAYMENT_DECLINED: 결제 거절. 상태는 AWAITING_PAYMENT 그대로다.",
+        "PAYMENT_AFTER_CANCEL: 취소된 주문에 온 늦은 승인."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "F001 §5.5 의 설계다. orders 표와 전이는 아직 코드에 없다 (M1-04 ~ 08)."
+      ]
+    }
+  ]
+}

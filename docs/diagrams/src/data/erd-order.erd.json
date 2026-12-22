@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "order 의 표 (설계)",
+    "subtitle": "commerce_order: 주문 · 주문 줄 · 모자란 상품 · 흔적, 그리고 가격을 고정하는 상품 사본 (F001 §5.5)",
+    "locale": "ko",
+    "output": "erd-order.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "orders",
+      "label": "orders",
+      "tag": "주문",
+      "row": 0,
+      "col": 1,
+      "detail": "(user_id, idempotency_key) UNIQUE. total_amount = items_amount + shipping_fee. 상태와 사유 · 시한의 짝을 CHECK 로 지킨다. 감사 컬럼은 두지 않는다 (사가가 상태를 옮기는 표).",
+      "attributes": [
+        {
+          "name": "order_id",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "key": "uk"
+        },
+        {
+          "name": "idempotency_key",
+          "key": "uk"
+        },
+        {
+          "name": "status"
+        },
+        {
+          "name": "items_amount"
+        },
+        {
+          "name": "shipping_fee"
+        },
+        {
+          "name": "total_amount"
+        },
+        {
+          "name": "recipient_name"
+        },
+        {
+          "name": "recipient_phone"
+        },
+        {
+          "name": "address"
+        },
+        {
+          "name": "payment_deadline"
+        },
+        {
+          "name": "reject_reason"
+        },
+        {
+          "name": "cancel_reason"
+        },
+        {
+          "name": "placed_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 370
+        }
+      ]
+    },
+    {
+      "id": "order_line",
+      "label": "order_line",
+      "tag": "주문",
+      "row": 0,
+      "col": 0,
+      "detail": "line_amount = unit_price × quantity. (order_id, product_id) UNIQUE. product_name · image_url · unit_price 는 접수 때 사본의 값이고 그 뒤 바뀌지 않는다 (가격 고정).",
+      "attributes": [
+        {
+          "name": "order_id",
+          "key": "pk"
+        },
+        {
+          "name": "line_no",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "key": "uk"
+        },
+        {
+          "name": "product_name"
+        },
+        {
+          "name": "image_url"
+        },
+        {
+          "name": "unit_price"
+        },
+        {
+          "name": "quantity"
+        },
+        {
+          "name": "line_amount"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 371
+        }
+      ]
+    },
+    {
+      "id": "order_shortage",
+      "label": "order_shortage",
+      "tag": "주문",
+      "row": 1,
+      "col": 0,
+      "detail": "reservation.rejected 의 shortages[] 사본. requested > 0, available >= 0. 넣은 뒤 바뀌지 않는다.",
+      "attributes": [
+        {
+          "name": "order_id",
+          "key": "pk"
+        },
+        {
+          "name": "product_id",
+          "key": "pk"
+        },
+        {
+          "name": "requested"
+        },
+        {
+          "name": "available"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 372
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 406
+        }
+      ]
+    },
+    {
+      "id": "order_event",
+      "label": "order_event",
+      "tag": "주문",
+      "row": 1,
+      "col": 1,
+      "detail": "append-only. 전이마다 한 줄, 전이가 아닌 기록 둘(PAYMENT_DECLINED · PAYMENT_AFTER_CANCEL)도 여기에 쓴다. seq 는 orders 행을 FOR UPDATE 로 잠근 뒤 max(seq) + 1.",
+      "attributes": [
+        {
+          "name": "order_id",
+          "key": "pk"
+        },
+        {
+          "name": "seq",
+          "key": "pk"
+        },
+        {
+          "name": "event_type"
+        },
+        {
+          "name": "detail"
+        },
+        {
+          "name": "occurred_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 373
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 399,
+          "end_line": 400
+        }
+      ]
+    },
+    {
+      "id": "product_copy",
+      "label": "product_copy",
+      "tag": "사본",
+      "row": 0,
+      "col": 2,
+      "detail": "catalog.product.published.v1 의 사본. 주문 검증과 가격 고정에 쓴다. 원본을 고치지 않는다.",
+      "attributes": [
+        {
+          "name": "product_id",
+          "key": "pk"
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "price"
+        },
+        {
+          "name": "image_url"
+        },
+        {
+          "name": "published_at"
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 374
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "line-orders",
+      "from": "order_line",
+      "to": "orders",
+      "label": "order_id",
+      "fromCardinality": "many",
+      "fromOptional": false,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 371
+        }
+      ]
+    },
+    {
+      "id": "shortage-orders",
+      "from": "order_shortage",
+      "to": "orders",
+      "label": "order_id",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 372
+        }
+      ]
+    },
+    {
+      "id": "event-orders",
+      "from": "order_event",
+      "to": "orders",
+      "label": "order_id",
+      "fromCardinality": "many",
+      "fromOptional": false,
+      "toCardinality": "one",
+      "identifying": false,
+      "variant": "dashed",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 373
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "금액은 계산으로만",
+      "items": [
+        "줄 금액 = 단가 × 수량, 결제 금액 = 상품 금액 + 배송비.",
+        "단가는 접수 때 사본의 가격이고 그 뒤 바뀌지 않는다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "F001 §5.5 의 설계다. order 의 마이그레이션은 아직 processed_event · outbox 뿐이다.",
+        "선은 같은 키를 쓰는 표를 잇는다. FK 제약을 둘지는 표를 만드는 단계(M1-00)에서 정한다.",
+        "컬럼의 SQL 타입은 마이그레이션이 생기면 적는다."
+      ]
+    }
+  ]
+}

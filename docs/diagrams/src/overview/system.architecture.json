@@ -1,0 +1,954 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "commerce-server 전체 구성",
+    "subtitle": "브라우저에서 여덟 서비스까지: 조회는 HTTP, 상태 변경은 Kafka (F001 §4 · ADR-0003)",
+    "locale": "ko",
+    "output": "system.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "viewBox": [
+      1380,
+      700
+    ]
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "브라우저",
+      "sublabel": "sub.gijun.net",
+      "icon": "person",
+      "pos": [
+        60,
+        50
+      ],
+      "size": [
+        130,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 14,
+          "end_line": 15
+        }
+      ]
+    },
+    {
+      "id": "hostnginx",
+      "type": "cloud",
+      "label": "호스트 nginx",
+      "sublabel": "TLS 종료 · 통째로 넘김",
+      "pos": [
+        270,
+        50
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "detail": "TLS 를 끝내고 127.0.0.1:19601 로 넘기기만 한다. /actuator/ 는 404 로 막는다.",
+      "sources": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 28,
+          "end_line": 41
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "type": "frontend",
+      "label": "콘솔",
+      "sublabel": "commerce-console · nginx",
+      "pos": [
+        530,
+        50
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "detail": "KMP JS + Compose HTML 로 만든 화면과 그것을 내보내는 nginx. 경로를 가르는 곳이다: /api/** 는 gateway, /images/** 는 이미지 저장소, 나머지는 정적 파일.",
+      "sources": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 1,
+          "end_line": 4
+        },
+        {
+          "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
+          "line": 19
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "deploy-network.html",
+          "label": "배포 · 망 구성"
+        }
+      ]
+    },
+    {
+      "id": "garage",
+      "type": "cloud",
+      "label": "이미지 저장소",
+      "sublabel": "Garage · commerce-images",
+      "pos": [
+        820,
+        50
+      ],
+      "size": [
+        190,
+        60
+      ],
+      "detail": "S3 호환 오브젝트 저장소. 쓰는 것은 catalog 뿐이고 읽기는 서비스를 거치지 않는다 (ADR-0013).",
+      "sources": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 36,
+          "end_line": 45
+        },
+        {
+          "path": "docs/adr/0013-product-image-upload-object-storage.md",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "discovery",
+      "type": "backend",
+      "label": "Eureka",
+      "sublabel": "discovery-server",
+      "pos": [
+        1154,
+        50
+      ],
+      "size": [
+        156,
+        60
+      ],
+      "detail": "gateway 와 서비스가 이름을 등록하고 lb://<svc>-service 를 여기서 푼다. 설정은 config-server 가 준다 (그림에는 선을 긋지 않았다).",
+      "sources": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 73,
+          "end_line": 81
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 14
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "deploy-network.html",
+          "label": "배포 · 망 구성"
+        }
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "api-gateway",
+      "sublabel": "JWT 검증 · X-User-Id 주입 · /api/admin/** 는 ADMIN 만 · lb:// 라우팅",
+      "pos": [
+        60,
+        196
+      ],
+      "size": [
+        1250,
+        58
+      ],
+      "emphasis": true,
+      "detail": "사용자 인증은 여기 한 곳에서 한다. 클라이언트가 보낸 X-User-* 는 지운다. 라우트는 여덟 서비스 전부다.",
+      "sources": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        },
+        {
+          "path": "docs/adr/0004-jwt-es256-gateway-verification.md",
+          "line": 1
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "deploy-network.html",
+          "label": "배포 · 망 구성"
+        },
+        {
+          "href": "observability.html",
+          "label": "관측"
+        }
+      ]
+    },
+    {
+      "id": "user",
+      "type": "backend",
+      "label": "user",
+      "sublabel": "회원 · 토큰 발급",
+      "tag": "표만 있음",
+      "pos": [
+        60,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/users/**, /api/auth/**. 이벤트를 내지 않고 받지 않는다. app_user 표와 모델만 있고 가입 · 로그인 API 는 아직 없다 (M1-02).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 146
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 16
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "erd-user-cart.html",
+          "label": "user · cart 의 표"
+        }
+      ]
+    },
+    {
+      "id": "catalog",
+      "type": "backend",
+      "label": "catalog",
+      "sublabel": "분류 · 상품",
+      "tag": "구현됨",
+      "pos": [
+        222,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/products/**, /api/categories/**, /api/admin/products/**, /api/admin/categories. 상품 이미지를 저장소에 쓴다. display 의 사본 채우기에 /internal/products 를 내준다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 147
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 17,
+          "end_line": 20
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "product-publish.html",
+          "label": "상품 공개 · 입고"
+        },
+        {
+          "href": "erd-catalog.html",
+          "label": "catalog 의 표"
+        },
+        {
+          "href": "service-internals.html",
+          "label": "서비스 내부 구조"
+        }
+      ]
+    },
+    {
+      "id": "display",
+      "type": "backend",
+      "label": "display",
+      "sublabel": "행사 · 기획전 · 순위",
+      "tag": "일부 구현",
+      "pos": [
+        384,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/display/**, /api/admin/display/**. 행사 · 기획전 · 상품 사본은 구현됐고 판매 집계 · 순위 · 맞춤상품은 아직이다 (M5-07 ~ 09).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 153
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 41,
+          "end_line": 44
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "display-overview.html",
+          "label": "전시 구성"
+        },
+        {
+          "href": "display-status.html",
+          "label": "행사 · 기획전 상태"
+        },
+        {
+          "href": "erd-display.html",
+          "label": "display 의 표"
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "type": "backend",
+      "label": "inventory",
+      "sublabel": "재고 · 예약",
+      "tag": "일부 구현",
+      "pos": [
+        546,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/admin/inventory/**. 표 넷과 product.published 리스너가 있다. 입고 · 조회 API 와 예약 처리는 아직이다 (M1-03 · 05).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 148
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 21,
+          "end_line": 24
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "reservation-lifecycle.html",
+          "label": "예약 상태"
+        },
+        {
+          "href": "erd-inventory.html",
+          "label": "inventory 의 표"
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "type": "backend",
+      "label": "order",
+      "sublabel": "주문 · 금액 · 시한",
+      "tag": "골격",
+      "pos": [
+        708,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/orders/**. 사가의 가운데다. 재고 · 결제 · 배송의 결과 이벤트를 전부 받아 주문 상태를 옮긴다. 코드는 아직 골격이다 (M1-05 ~ 08).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 150
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 29,
+          "end_line": 32
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "order-flow.html",
+          "label": "주문 → 결제 → 배송"
+        },
+        {
+          "href": "cancel-expire.html",
+          "label": "취소 · 만료"
+        },
+        {
+          "href": "order-lifecycle.html",
+          "label": "주문 상태"
+        },
+        {
+          "href": "erd-order.html",
+          "label": "order 의 표"
+        }
+      ]
+    },
+    {
+      "id": "cart",
+      "type": "backend",
+      "label": "cart",
+      "sublabel": "장바구니",
+      "tag": "골격",
+      "pos": [
+        870,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/carts/**. 주문 접수 때 order 가 /internal/carts/{userId} 로 읽는다. 코드는 아직 골격이다 (M1-04).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 149
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 25,
+          "end_line": 28
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "erd-user-cart.html",
+          "label": "user · cart 의 표"
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "type": "backend",
+      "label": "payment",
+      "sublabel": "결제 · 모의 PG",
+      "tag": "골격",
+      "pos": [
+        1032,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/payments/**. 실제 PG 에 요청을 보내지 않는다. 코드는 아직 골격이다 (M1-06).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 151
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 33,
+          "end_line": 36
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "payable-order-lifecycle.html",
+          "label": "결제 대상 상태"
+        },
+        {
+          "href": "erd-payment-shipping.html",
+          "label": "payment · shipping 의 표"
+        }
+      ]
+    },
+    {
+      "id": "shipping",
+      "type": "backend",
+      "label": "shipping",
+      "sublabel": "배송 · 송장",
+      "tag": "골격",
+      "pos": [
+        1194,
+        350
+      ],
+      "size": [
+        116,
+        66
+      ],
+      "detail": "/api/shipments/**, /api/admin/shipments/**. 코드는 아직 골격이다 (M1-08).",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 152
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 37,
+          "end_line": 40
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "shipment-lifecycle.html",
+          "label": "배송 상태"
+        },
+        {
+          "href": "erd-payment-shipping.html",
+          "label": "payment · shipping 의 표"
+        }
+      ]
+    },
+    {
+      "id": "kafka",
+      "type": "messagebus",
+      "label": "Kafka",
+      "sublabel": "토픽 11개 · commerce.<context>.<subject>.<event>.v1 · 키는 orderId 또는 productId",
+      "pos": [
+        60,
+        560
+      ],
+      "size": [
+        1250,
+        58
+      ],
+      "emphasis": true,
+      "detail": "다른 서비스의 상태를 바꾸는 일은 예외 없이 메시지로 한다. DB 변경과 함께 나가는 이벤트는 outbox 를 거친다.",
+      "sources": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704,
+          "end_line": 714
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 40
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "event-topics.html",
+          "label": "이벤트 토픽 흐름"
+        },
+        {
+          "href": "outbox-relay.html",
+          "label": "outbox 와 멱등 소비"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "b-h",
+      "from": "browser",
+      "to": "hostnginx",
+      "label": "HTTPS",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 14,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "h-c",
+      "from": "hostnginx",
+      "to": "console",
+      "label": "127.0.0.1:19601",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "deploy/nginx/sub.gijun.net.conf",
+          "line": 33,
+          "end_line": 34
+        },
+        {
+          "path": "deploy/docker-compose.yml",
+          "line": 272
+        }
+      ]
+    },
+    {
+      "id": "c-g",
+      "from": "console",
+      "to": "gateway",
+      "label": "/api/**",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "citations": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 23,
+          "end_line": 34
+        }
+      ]
+    },
+    {
+      "id": "c-i",
+      "from": "console",
+      "to": "garage",
+      "label": "/images/** (GET)",
+      "citations": [
+        {
+          "path": "client/web/nginx.conf",
+          "line": 36,
+          "end_line": 45
+        }
+      ]
+    },
+    {
+      "id": "g-d",
+      "from": "gateway",
+      "to": "discovery",
+      "label": "lb:// 이름 풀이",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 14
+        },
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/application.yml",
+          "line": 73,
+          "end_line": 81
+        }
+      ]
+    },
+    {
+      "id": "g-user",
+      "from": "gateway",
+      "to": "user",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-catalog",
+      "from": "gateway",
+      "to": "catalog",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-display",
+      "from": "gateway",
+      "to": "display",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-inventory",
+      "from": "gateway",
+      "to": "inventory",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-order",
+      "from": "gateway",
+      "to": "order",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-cart",
+      "from": "gateway",
+      "to": "cart",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-payment",
+      "from": "gateway",
+      "to": "payment",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "g-shipping",
+      "from": "gateway",
+      "to": "shipping",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "citations": [
+        {
+          "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
+          "line": 13,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "order-cart",
+      "from": "order",
+      "to": "cart",
+      "label": "조회",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left",
+      "detail": "GET /internal/carts/{userId}. 주문 접수 때 장바구니 줄을 읽는다. @HttpExchange + lb://cart-service. 쓰기 호출은 없다.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 519
+        },
+        {
+          "path": "CLAUDE.md",
+          "line": 40,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "display-catalog",
+      "from": "display",
+      "to": "catalog",
+      "label": "조회",
+      "variant": "security",
+      "fromSide": "left",
+      "toSide": "right",
+      "detail": "GET /internal/products?size=&cursor=. 사본 채우기가 공개된 상품을 읽어 없는 사본만 넣는다 (F002 §5.5).",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 520
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 199,
+          "end_line": 236
+        }
+      ]
+    },
+    {
+      "id": "k-catalog",
+      "from": "catalog",
+      "to": "kafka",
+      "label": "발행 1",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "detail": "product.published",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        }
+      ]
+    },
+    {
+      "id": "k-display",
+      "from": "kafka",
+      "to": "display",
+      "label": "소비 2",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "route": "orthogonal-v",
+      "detail": "product.published(구현됨), order.paid(M5-07)",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 328,
+          "end_line": 329
+        }
+      ]
+    },
+    {
+      "id": "k-inventory",
+      "from": "inventory",
+      "to": "kafka",
+      "label": "발행 2 · 소비 4",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "detail": "발행: reservation.reserved · rejected. 소비: product.published(구현됨), order.placed · paid · cancelled.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704,
+          "end_line": 706
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711,
+          "end_line": 712
+        }
+      ]
+    },
+    {
+      "id": "k-order",
+      "from": "order",
+      "to": "kafka",
+      "label": "발행 4 · 소비 7",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "detail": "발행: order.placed · confirmed · paid · cancelled. 소비: product.published, reservation.reserved · rejected, payment.approved · declined, shipment.shipped · delivered.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704,
+          "end_line": 714
+        }
+      ]
+    },
+    {
+      "id": "k-cart",
+      "from": "kafka",
+      "to": "cart",
+      "label": "소비 2",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "route": "orthogonal-v",
+      "detail": "product.published, order.confirmed(주문한 줄을 장바구니에서 뺀다)",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 704
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708
+        }
+      ]
+    },
+    {
+      "id": "k-payment",
+      "from": "payment",
+      "to": "kafka",
+      "label": "발행 2 · 소비 2",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "detail": "발행: payment.approved · declined. 소비: order.confirmed · cancelled.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 708,
+          "end_line": 710
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 712
+        }
+      ]
+    },
+    {
+      "id": "k-shipping",
+      "from": "shipping",
+      "to": "kafka",
+      "label": "발행 2 · 소비 1",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "orthogonal-v",
+      "detail": "발행: shipment.shipped · delivered. 소비: order.paid.",
+      "citations": [
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 711
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 713,
+          "end_line": 714
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "선을 읽는 법",
+      "items": [
+        "굵은 실선은 사용자의 요청이 지나는 길, 보라색 선은 서비스 사이의 조회(둘뿐이다), Kafka 로 내려가는 실선은 발행(소비도 함께), 올라오는 점선은 소비만이다.",
+        "토픽마다 누가 내고 받는지는 Kafka 를 눌러 '이벤트 토픽 흐름'에서 본다."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "그리지 않은 것",
+      "items": [
+        "DB: 서비스마다 하나(commerce_<svc>)이고 다른 서비스의 DB 를 읽지 않는다. 읽기 replica 는 '읽기 · 쓰기 분리' 그림에 있다.",
+        "config-server, 관측(trace · 지표), catalog 가 이미지 저장소에 쓰는 길은 '배포 · 망 구성' · '관측' 그림에 있다."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "설계와 구현",
+      "items": [
+        "서비스를 누르면 지금 코드의 상태(구현됨 · 일부 구현 · 골격)가 나온다. Kafka 리스너는 inventory 와 display 의 product.published 둘뿐이다.",
+        "나머지 선은 F001 §7 의 계약이고 M1 단계에서 채운다."
+      ]
+    }
+  ]
+}

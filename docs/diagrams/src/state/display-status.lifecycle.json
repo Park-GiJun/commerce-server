@@ -1,0 +1,153 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "행사 · 기획전 상태와 노출",
+    "subtitle": "관리자가 만들고 공개하고 끝낸다. 노출은 저장하는 값이 아니라 판정이다 (F002 §5.2)",
+    "locale": "ko",
+    "output": "display-status.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "parentHref": "index.html",
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    }
+  },
+  "mainPath": [
+    "draft",
+    "published",
+    "ended"
+  ],
+  "states": [
+    {
+      "id": "draft",
+      "type": "start",
+      "label": "DRAFT",
+      "sublabel": "초안 · 공개 조회에 없다",
+      "step": "01",
+      "detail": "만든 뒤에는 내용을 고치지 않는다. 틀렸으면 종료하고 새로 만든다.",
+      "sources": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 126
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "id": "published",
+      "type": "active",
+      "label": "PUBLISHED",
+      "sublabel": "기간 안이면 노출",
+      "step": "02",
+      "detail": "노출 = status 가 PUBLISHED 이고 startsAt <= now < endsAt. 기간이 지나도 상태는 PUBLISHED 에 남고 노출만 멈춘다.",
+      "sources": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 127
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 131
+        }
+      ]
+    },
+    {
+      "id": "ended",
+      "type": "neutral",
+      "label": "ENDED",
+      "sublabel": "종료 (끝)",
+      "step": "03",
+      "detail": "기간이 남아도 노출되지 않는다. 이미 ENDED 인 것의 종료는 그대로 200 이다.",
+      "sources": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 128
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 130
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-publish",
+      "from": "draft",
+      "to": "published",
+      "label": "공개",
+      "variant": "emphasis",
+      "detail": "DRAFT 에서만 된다. 다른 상태면 409. 끝 시각이 이미 지난 것은 422 DISPLAY_PERIOD_ENDED. 시작 시각이 앞으로면 그 시각에 노출된다 (예약 공개).",
+      "citations": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 119
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 130
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 132
+        }
+      ]
+    },
+    {
+      "id": "t-end",
+      "from": "published",
+      "to": "ended",
+      "label": "종료",
+      "citations": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 121
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 130
+        }
+      ]
+    },
+    {
+      "id": "t-discard",
+      "from": "draft",
+      "to": "ended",
+      "label": "버린다",
+      "detail": "초안은 공개하지 않고 끝낼 수 있다.",
+      "citations": [
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 120
+        },
+        {
+          "path": "docs/design/F002-display-main.md",
+          "line": 22
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "노출은 판정이다",
+      "items": [
+        "isVisible(status, period, now) 는 Clock 을 주입받는 순수 함수다.",
+        "기간이 지났다고 상태를 바꾸는 스캐너는 없다."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "구현됨",
+      "items": [
+        "행사 · 기획전의 상태 전이와 관리자 API · 공개 조회가 코드에 있다 (M5-04)."
+      ]
+    }
+  ]
+}

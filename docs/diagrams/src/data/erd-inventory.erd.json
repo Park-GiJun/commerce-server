@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "inventory 의 표",
+    "subtitle": "commerce_inventory: 재고 수량, 주문별 예약, 넣기만 하는 재고 원장 (F001 §5.3)",
+    "locale": "ko",
+    "output": "erd-inventory.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "repository": {
+      "url": "https://github.com/Park-GiJun/commerce-server",
+      "provider": "github",
+      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+    },
+    "return": {
+      "href": "index.html",
+      "label": "설계 그림 목록"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 84,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "stock_item",
+      "label": "stock_item",
+      "tag": "재고",
+      "row": 0,
+      "col": 1,
+      "detail": "두 수량 >= 0 (CHECK). product.published 를 받아 (0, 0)으로 생긴다. 수량 변경은 행을 FOR UPDATE 로 잠근 뒤 조건부 UPDATE 로 한다.",
+      "attributes": [
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": "pk"
+        },
+        {
+          "name": "available_quantity",
+          "type": "bigint"
+        },
+        {
+          "name": "reserved_quantity",
+          "type": "bigint"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 11,
+          "end_line": 19
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 321
+        }
+      ]
+    },
+    {
+      "id": "stock_event",
+      "label": "stock_event",
+      "tag": "재고",
+      "row": 1,
+      "col": 1,
+      "detail": "append-only 원장. 상품마다 available_delta 합은 available_quantity, reserved_delta 합은 reserved_quantity 와 같다. (event_type, ref_id, product_id) UNIQUE 가 입고의 멱등 키와 재처리 중복을 막는다.",
+      "attributes": [
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "stock_item.product_id"
+        },
+        {
+          "name": "seq",
+          "type": "bigint",
+          "key": "pk"
+        },
+        {
+          "name": "event_type",
+          "type": "varchar(16)",
+          "key": "uk"
+        },
+        {
+          "name": "available_delta",
+          "type": "bigint"
+        },
+        {
+          "name": "reserved_delta",
+          "type": "bigint"
+        },
+        {
+          "name": "ref_id",
+          "type": "varchar(64)",
+          "key": "uk"
+        },
+        {
+          "name": "occurred_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 43,
+          "end_line": 64
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 324
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 328,
+          "end_line": 333
+        }
+      ]
+    },
+    {
+      "id": "reservation",
+      "label": "reservation",
+      "tag": "예약",
+      "row": 0,
+      "col": 0,
+      "detail": "주문 하나에 잡은 재고. 상태 RESERVED → COMMITTED · RELEASED. 끝 상태이면 closed_at NOT NULL.",
+      "attributes": [
+        {
+          "name": "order_id",
+          "type": "varchar(36)",
+          "key": "pk"
+        },
+        {
+          "name": "user_id",
+          "type": "varchar(36)"
+        },
+        {
+          "name": "status",
+          "type": "varchar(16)"
+        },
+        {
+          "name": "reserved_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 21,
+          "end_line": 31
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 322
+        }
+      ]
+    },
+    {
+      "id": "reservation_line",
+      "label": "reservation_line",
+      "tag": "예약",
+      "row": 1,
+      "col": 0,
+      "detail": "quantity > 0.",
+      "attributes": [
+        {
+          "name": "order_id",
+          "type": "varchar(36)",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "reservation.order_id"
+        },
+        {
+          "name": "product_id",
+          "type": "varchar(10)",
+          "key": [
+            "pk",
+            "fk"
+          ],
+          "references": "stock_item.product_id"
+        },
+        {
+          "name": "quantity",
+          "type": "bigint"
+        }
+      ],
+      "sources": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 33,
+          "end_line": 41
+        },
+        {
+          "path": "docs/design/F001-core-commerce-loop.md",
+          "line": 323
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "line-reservation",
+      "from": "reservation_line",
+      "to": "reservation",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "citations": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 38
+        }
+      ]
+    },
+    {
+      "id": "line-stock",
+      "from": "reservation_line",
+      "to": "stock_item",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "citations": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "id": "event-stock",
+      "from": "stock_event",
+      "to": "stock_item",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "citations": [
+        {
+          "path": "infra/db/inventory/V2__inventory_tables.sql",
+          "line": 53
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "재고 총량",
+      "items": [
+        "available + reserved 는 RECEIVE 로만 늘고 COMMIT 으로만 준다.",
+        "RESERVE · RELEASE 는 둘 사이를 옮길 뿐이다."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "구현 상태",
+      "items": [
+        "표 넷과 마이그레이션 V2 는 코드에 있다.",
+        "예약 · 확정 · 해제의 처리는 아직 없다 (M1-05 ~ 08)."
+      ]
+    }
+  ]
+}

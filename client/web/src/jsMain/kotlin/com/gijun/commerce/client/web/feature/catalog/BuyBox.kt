@@ -14,6 +14,7 @@ import com.gijun.commerce.client.core.rule.OrderAmounts
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CartBadge
 import com.gijun.commerce.client.web.app.Router
@@ -50,24 +51,24 @@ fun BuyBox(product: Product) {
 
     Section({
         classes("card", "buy-box")
-        attr("aria-label", "구매")
+        attr("aria-label", ShopText.BUY)
         onMouseDown { pressed.invalid = invalid }
         onKeyDown { pressed.invalid = false }
         onClick { pressed.invalid = false }
     }) {
-        H2({ classes("sr-only") }) { Text("구매") }
-        AmountRow("가격", Format.won(product.price))
+        H2({ classes("sr-only") }) { Text(ShopText.BUY) }
+        AmountRow(ShopText.PRICE, Format.won(product.price))
         Div({ classes("amount-row") }) {
-            Span({ classes("amount-label") }) { Text("수량") }
-            QuantityStepper(quantity, "수량", live = true, onInvalid = { invalid = it }) {
+            Span({ classes("amount-label") }) { Text(ShopText.QUANTITY) }
+            QuantityStepper(quantity, ShopText.QUANTITY, live = true, onInvalid = { invalid = it }) {
                 quantity = it
                 rejected = false
             }
         }
-        AmountRow("배송비", SalesText.shippingFee(lineAmount))
-        AmountRow("상품 금액", Format.won(lineAmount), total = true)
+        AmountRow(UiText.SHIPPING_FEE, SalesText.shippingFee(lineAmount))
+        AmountRow(UiText.ITEMS_AMOUNT, Format.won(lineAmount), total = true)
         Button(
-            "장바구니 담기",
+            ShopText.ADD_TO_CART,
             ButtonVariant.Primary,
             icon = "shopping-cart",
             block = true,
@@ -103,7 +104,7 @@ fun BuyBox(product: Product) {
                 }
             }
         }
-        Button("장바구니 보기", ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
+        Button(ShopText.VIEW_CART, ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
         P({
             classes("buy-notice")
             attr("role", "status")

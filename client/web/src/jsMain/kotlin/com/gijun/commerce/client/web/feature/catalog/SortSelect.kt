@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.catalog
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.contract.ProductSort
 import com.gijun.commerce.client.core.text.ProductSortText
+import com.gijun.commerce.client.core.text.ShopText
 import org.jetbrains.compose.web.attributes.selected
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Label
@@ -18,7 +19,7 @@ fun SortSelect(
     onPick: (ProductSort) -> Unit,
 ) {
     Div({ classes("sort") }) {
-        Label(forId = SORT_ID, attrs = { classes("sort-label") }) { Text("정렬") }
+        Label(forId = SORT_ID, attrs = { classes("sort-label") }) { Text(ShopText.SORT) }
         Div({ classes("ds-select-native") }) {
             Select({
                 id(SORT_ID)

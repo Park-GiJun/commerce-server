@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.nav.ListParams
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.ui.Icon
@@ -43,7 +44,7 @@ fun SearchBox(search: String) {
         HtmlButton({
             classes("ds-button", "ds-button-icon", "shell-search-button")
             type(ButtonType.Submit)
-            attr("aria-label", "검색")
+            attr("aria-label", ShellText.SEARCH)
         }) { Icon("search") }
     }
 }

@@ -55,7 +55,7 @@ fun ProductPage(productId: String) {
             Thumb(found.imageUrl, "product-image")
             ProductHead(found)
             BuyBox(found)
-            Card("배송 · 주문 안내", "product-guide") {
+            Card(ShopText.GUIDE, "product-guide") {
                 Ul({ classes("guide-list") }) {
                     Li { Text(SalesText.shippingRule) }
                     Li { Text(SalesText.cartLimits) }

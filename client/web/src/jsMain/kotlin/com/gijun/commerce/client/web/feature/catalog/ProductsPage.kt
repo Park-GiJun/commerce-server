@@ -14,6 +14,7 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.ProductList
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.app.ScrollRestore
@@ -88,7 +89,7 @@ fun ProductsPage(categoryId: String?) {
                 if (cursor != null) {
                     Div({ classes("more") }) {
                         Button(
-                            "더 보기",
+                            UiText.MORE,
                             ButtonVariant.Secondary,
                             icon = "chevron-down",
                             extraClass = "ds-button-lg",

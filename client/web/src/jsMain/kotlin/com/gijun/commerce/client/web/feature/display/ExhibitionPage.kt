@@ -6,6 +6,7 @@ import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.Breadcrumb
@@ -46,7 +47,7 @@ private fun DemoExhibitionPage(exhibitionId: String) {
         PageHeader(DisplayText.EXHIBITION)
         Card {
             StateBlock("gift", DisplayText.EXHIBITION_GONE_TITLE, DisplayText.EXHIBITION_GONE_BODY) {
-                Button("첫 화면", ButtonVariant.Primary, icon = "house") { Router.go(Route.MAIN_URL) }
+                Button(ShellText.GO_MAIN, ButtonVariant.Primary, icon = "house") { Router.go(Route.MAIN_URL) }
             }
         }
         return

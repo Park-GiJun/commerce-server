@@ -47,6 +47,7 @@
 | 20 | [M4/20-purchase-wiring-and-text.md](M4/20-purchase-wiring-and-text.md) | 공통 부품 연결과 화면 문구 옮기기 2: 구매 흐름(장바구니 · 주문서 · 주문 · 로그인) | 15 · 17 |
 | 21 | [M4/21-admin-wiring-and-text.md](M4/21-admin-wiring-and-text.md) | 공통 부품 연결과 화면 문구 옮기기 3: 관리자 화면 | 15 · 18 |
 | 22 | [M4/22-console-polish-wrapup.md](M4/22-console-polish-wrapup.md) | 화면 다듬기의 마무리: 겹친 낱말 합치기, `core`의 `text` 밖 한글 옮기기, 주문 버튼 · 표 안 버튼, 장바구니 빼기의 되돌리기, 완료 기준 확인(768px 이하 · 키보드 한 바퀴 · dark · 느린 응답과 실패) | 19 · 20 · 21 |
+| 23 | [M4/23-design-diagrams.md](M4/23-design-diagrams.md) | 설계 그림 모음: 설계 문서를 그린 그림 22장과 목록(`/design/`), 원본 · 다시 만드는 스크립트(`docs/diagrams/`), 상단 바의 「설계」 링크, 콘솔 nginx 의 `/design/` | 07 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 

@@ -18,6 +18,7 @@
 | `docs/design/` | 기능 설계 `F{번호}-{slug}.md`. F001은 핵심 루프(판매 규칙, 용어집, 경계, 데이터, API, 이벤트 계약, 흐름, 불변식), F002는 전시(행사 · 기획전 · 순위 · 맞춤상품) |
 | `docs/adr/` | 되돌리기 어려운 결정 (스택, 경계, 데이터 소유, 메시지 계약). 결정이 나오면 여기에 먼저 적는다 |
 | `docs/plan/` | 마일스톤(목표 · DoD · 단계)과 단계 파일. **진행 상황은 여기에만 적는다** |
+| `docs/diagrams/` | 설계 그림의 원본(JSON)과 만드는 스크립트. 결과물은 콘솔의 `/design/`이다. 정본은 F001 · F002 · ADR이고 그림은 그것을 그린 것이다. 더하는 법은 `docs/diagrams/README.md` |
 
 **골격 · 컨벤션은 저장소 `trading-server`(로컬 `C:\Users\ParkGijun\IdeaProjects\trading-server`)를 승계했다** (ADR-0001, 같은 스택, 같은 헥사고날 구조의 MSA).
 이 파일에 없는 코드 규칙은 trading-server의 CLAUDE.md와 코드를 따르되, **도메인 지식(주식 거래)은 가져오지 않는다.** 되돌리기 어려운 결정은 이 저장소 `docs/adr/`에 다시 적는다.

@@ -17,6 +17,8 @@ private const val DEPTH_ROOT = 1
 private const val DEPTH_MIDDLE = 2
 private const val DEPTH_LEAF = 3
 
+fun renameButtonId(categoryId: String): String = "category-rename-$categoryId"
+
 @Composable
 fun CategoryRow(
     category: Category,
@@ -55,7 +57,7 @@ fun CategoryRow(
             }
             if (CategoryRules.canRename(category)) {
                 val label = AdminText.actionOn(category.name, AdminText.CATEGORY_RENAME)
-                IconButton("pencil", label, tooltip = AdminText.CATEGORY_RENAME) { actions.onRename(category) }
+                IconButton("pencil", label, tooltip = AdminText.CATEGORY_RENAME, id = renameButtonId(category.categoryId)) { actions.onRename(category) }
             }
             if (CategoryRules.canDeactivate(category)) {
                 val label = AdminText.actionOn(category.name, AdminText.CATEGORY_DEACTIVATE)

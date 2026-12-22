@@ -7,6 +7,8 @@ import com.gijun.commerce.client.core.rule.OrderAmounts
 
 object SalesText {
     const val FREE_SHIPPING = "무료 배송"
+    const val ITEMS_AMOUNT = "상품 금액"
+    const val SHIPPING_FEE = "배송비"
     const val TOTAL_AMOUNT = "결제 금액"
     const val BROWSE_PRODUCTS = "상품 보러 가기"
     const val QUANTITY_DECREASE = "수량 줄이기"
@@ -36,7 +38,7 @@ object SalesText {
 
     fun shippingFee(itemsAmount: Long): String {
         val fee = OrderAmounts.shippingFee(itemsAmount)
-        return if (fee == 0L) FREE_SHIPPING else "배송비 ${Format.won(fee)}"
+        return if (fee == 0L) FREE_SHIPPING else "$SHIPPING_FEE ${Format.won(fee)}"
     }
 
     fun untilFreeShipping(itemsAmount: Long): String {

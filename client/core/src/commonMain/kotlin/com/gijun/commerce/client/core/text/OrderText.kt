@@ -24,12 +24,10 @@ data class StatusNote(
 )
 
 object OrderText {
-    const val ALL = "전체"
     const val LIST_TITLE = "주문 내역"
     const val LIST_LEAD = "주문 상태 · 결제 · 배송을 봅니다."
     const val LIST_LOADING = "주문 내역을 불러오는 중"
     const val FILTER_LABEL = "주문 상태로 좁히기"
-    const val MORE = "더 보기"
     const val DETAIL_TITLE = "주문 상세"
     const val DETAIL_LOADING = "주문을 불러오는 중"
     const val REFRESH = "새로 고침"
@@ -67,7 +65,6 @@ object OrderText {
     const val CANCEL_TITLE = "주문 취소"
     const val CANCEL_MESSAGE = "이 주문을 취소할까요? 잡아 둔 재고가 풀리고 되돌릴 수 없습니다."
     const val CANCEL_CONFIRM = "주문 취소"
-    const val CANCEL_BACK = "돌아가기"
     const val CANCELLED = "주문을 취소했습니다"
     const val EMPTY_FILTERED_BODY = "다른 상태를 골라 보세요."
 

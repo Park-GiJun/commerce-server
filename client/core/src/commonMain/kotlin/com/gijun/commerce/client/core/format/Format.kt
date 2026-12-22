@@ -1,5 +1,7 @@
 package com.gijun.commerce.client.core.format
 
+import com.gijun.commerce.client.core.text.ShopText
+
 object Format {
     private const val GROUP = 3
     private const val MILLIS_PER_SECOND = 1_000L
@@ -12,7 +14,7 @@ object Format {
         return if (value < 0) "-$grouped" else grouped
     }
 
-    fun won(value: Long): String = number(value) + "원"
+    fun won(value: Long): String = number(value) + ShopText.WON
 
     fun countdown(millis: Long): String {
         val seconds = (maxOf(millis, 0L) + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND

@@ -7,14 +7,11 @@ object AdminLabelText {
 
     const val MENU = "관리자 메뉴"
 
-    fun pageTitle(section: String): String = "관리자 · $section"
-
     const val COLUMN_ACTION = "할 일"
     const val COLUMN_STATUS = "상태"
     const val COLUMN_NAME = "이름"
     const val COLUMN_PRODUCT_ID = "상품 ID"
     const val COLUMN_IMAGE = "그림"
-    const val COLUMN_CATEGORY = "분류"
     const val COLUMN_AVAILABLE = "가용"
     const val COLUMN_RESERVED = "예약"
     const val COLUMN_TOTAL = "합계"
@@ -25,13 +22,7 @@ object AdminLabelText {
     const val COLUMN_PRODUCT_COUNT = "상품 수"
     const val SHOW = "보기"
 
-    const val PRODUCT = "상품"
     const val PRICE_WON = "가격(원)"
-    const val ORDER_ID = "주문 번호"
-    const val RECIPIENT_NAME = "받는 사람"
-    const val RECIPIENT_PHONE = "연락처"
-    const val ADDRESS = "주소"
-    const val TRACKING_NO = "송장 번호"
     const val PLACEMENT = "자리"
     const val TITLE = "제목"
     const val LINK_URL = "연결 주소"

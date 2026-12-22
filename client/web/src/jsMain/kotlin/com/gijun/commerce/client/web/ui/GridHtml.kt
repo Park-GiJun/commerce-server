@@ -19,12 +19,12 @@ fun actionButtonHtml(
     id: String,
     label: String,
     danger: Boolean = false,
-    disabled: Boolean = false,
+    busy: Boolean = false,
     ariaLabel: String? = null,
 ): String {
     val variant = if (danger) "ds-button-danger-soft" else "ds-button-secondary"
     val named = if (ariaLabel == null) "" else " aria-label=\"${escapeHtml(ariaLabel)}\""
-    val off = if (disabled) " disabled" else ""
+    val off = if (busy) " aria-disabled=\"true\" aria-busy=\"true\"" else ""
     return "<button type=\"button\" class=\"ds-button $variant ds-button-sm grid-action\" " +
         "data-action=\"${escapeHtml(action)}\" data-id=\"${escapeHtml(id)}\"$named$off>${escapeHtml(label)}</button>"
 }
@@ -40,11 +40,27 @@ fun CoroutineScope.focusGridActionSoon(
 ) {
     launch {
         awaitNextFrame()
-        document
-            .querySelectorAll("ds-grid [data-action]")
+        val grid = document.querySelector("ds-grid").unsafeCast<HTMLElement?>() ?: return@launch
+        focusGridAction(grid, action, id)
+    }
+}
+
+fun focusGridAction(
+    grid: HTMLElement,
+    action: String,
+    id: String,
+) {
+    val buttons =
+        grid
+            .querySelectorAll("[data-action]")
             .asList()
             .map { it.unsafeCast<HTMLElement>() }
-            .firstOrNull { it.dataset.asDynamic().action == action && it.dataset.asDynamic().id == id }
-            ?.focus()
+            .filter { it.dataset.asDynamic().id == id }
+    val target = buttons.firstOrNull { it.dataset.asDynamic().action == action } ?: buttons.firstOrNull()
+    if (target != null) {
+        target.focus()
+        return
     }
+    grid.setAttribute("tabindex", "-1")
+    grid.asDynamic().focus(dsObject("preventScroll" to true))
 }

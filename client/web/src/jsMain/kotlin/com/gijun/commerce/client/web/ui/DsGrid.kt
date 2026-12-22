@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.browser.document
+import kotlinx.browser.window
 import org.jetbrains.compose.web.dom.TagElement
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
@@ -69,7 +71,7 @@ fun DsGrid(
                 mounted.addEventListener("row-click", rowListener)
                 val actionListener: (Event) -> Unit = { event ->
                     val button = event.target.asDynamic().closest("[data-action]")
-                    if (button != null) {
+                    if (button != null && button.getAttribute("aria-disabled") != "true") {
                         currentAction?.invoke(button.dataset.action.unsafeCast<String>(), button.dataset.id.unsafeCast<String>())
                     }
                 }
@@ -107,7 +109,15 @@ fun DsGrid(
         onDispose { }
     }
     DisposableEffect(mounted, rows) {
-        if (mounted != null) mounted.asDynamic().rows = rows.toTypedArray()
+        if (mounted != null) {
+            val held = document.activeElement?.takeIf { mounted.contains(it) }?.asDynamic()?.closest("[data-action]")
+            mounted.asDynamic().rows = rows.toTypedArray()
+            if (held != null) {
+                val action = held.dataset.action.unsafeCast<String>()
+                val id = held.dataset.id.unsafeCast<String>()
+                window.requestAnimationFrame { if (!mounted.contains(document.activeElement)) focusGridAction(mounted, action, id) }
+            }
+        }
         onDispose { }
     }
     DisposableEffect(mounted, currentKey) {

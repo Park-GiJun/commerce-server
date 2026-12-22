@@ -11,6 +11,7 @@ import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.PaymentText
 import com.gijun.commerce.client.core.text.SalesText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.AmountSummary
@@ -50,7 +51,7 @@ fun OrderSide(
                             title = OrderText.CANCEL_TITLE,
                             message = OrderText.CANCEL_MESSAGE,
                             confirmText = OrderText.CANCEL_CONFIRM,
-                            cancelText = OrderText.CANCEL_BACK,
+                            cancelText = UiText.BACK,
                             tone = Tone.Danger,
                         )
                     },

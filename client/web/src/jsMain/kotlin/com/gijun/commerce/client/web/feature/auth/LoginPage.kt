@@ -43,7 +43,7 @@ fun LoginPage() {
         focusById(EMAIL_ID)
     }
 
-    PageHeader(AuthText.TITLE, AuthText.LEAD)
+    PageHeader(AuthText.LOGIN, AuthText.LEAD)
     Card(null, "login-card") {
         Form(attrs = {
             classes("login-form")
@@ -70,7 +70,7 @@ fun LoginPage() {
                 }
             }
             FormError(form.failure)
-            Button(AuthText.SUBMIT, ButtonVariant.Primary, block = true, submit = true, busy = form.busy)
+            Button(AuthText.LOGIN, ButtonVariant.Primary, block = true, submit = true, busy = form.busy)
             P({ classes("login-note") }) {
                 Text(AdminText.loginNote(DemoAccounts.ADMIN_EMAIL))
             }

@@ -10,7 +10,6 @@ import com.gijun.commerce.client.core.rule.ProductField
 object AdminText {
     private const val BYTES_PER_MEBIBYTE = 1_048_576
 
-    const val ALL = "전체"
     const val ADMIN_ONLY_TITLE = "관리자만 볼 수 있습니다"
     const val ADMIN_ONLY_BODY = "분류 · 상품 · 재고 · 배송은 관리자 계정으로 로그인해야 다룰 수 있습니다."
     const val NO_PARENT = "없음 (대분류)"
@@ -26,8 +25,6 @@ object AdminText {
     const val PRODUCT_REGISTER_HINT = "등록한 상품은 표에서 \"공개\"를 눌러야 구매자에게 보입니다."
     const val IMAGE_URL_PLACEHOLDER = "https://… 또는 /images/…"
 
-    const val MORE = "더 보기"
-    const val BACK = "돌아가기"
     const val STOP = "그만두기"
     const val CLOSE = "닫기"
     const val PUBLISH = "공개"
@@ -43,8 +40,6 @@ object AdminText {
     const val INVENTORY_SUB = "공개한 상품의 재고를 보고 입고합니다."
     const val SHIPMENTS_SUB = "결제된 주문의 배송을 출고하고 배송 완료로 바꿉니다."
 
-    const val LOADING_CATEGORIES = "분류를 불러오는 중"
-    const val LOADING_PRODUCTS = "상품을 불러오는 중"
     const val CATEGORIES_FAILED = "분류를 불러오지 못해 상품을 등록할 수 없습니다"
     const val PRODUCTS_FAILED = "상품을 불러오지 못해 기획전을 만들 수 없습니다"
     const val NO_STOCKS = "공개한 상품이 없습니다. 재고는 상품을 공개하면 0으로 생깁니다"
@@ -85,7 +80,6 @@ object AdminText {
     fun deliverConfirm(recipientName: String): String = "${shipmentOf(recipientName)}을 배송 완료로 바꿀까요? $DELIVER_WARNING"
 
     const val CATEGORY_LIST = "분류 목록"
-    const val CATEGORY_EMPTY_TITLE = "분류가 없습니다"
     const val CATEGORY_EMPTY_BODY = "오른쪽 폼에서 대분류를 먼저 만들어 주세요."
     const val CATEGORY_RENAME = "이름 변경"
     const val CATEGORY_DEACTIVATE = "비활성화"

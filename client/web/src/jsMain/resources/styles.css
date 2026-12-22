@@ -1072,7 +1072,7 @@ a.banner-slide:hover .banner-go { text-decoration: underline; }
 .exhibition-title { margin: 0; font-size: var(--ds-font-size-title-sm); line-height: var(--ds-font-line-height-title); font-weight: var(--ds-font-weight-semibold); }
 .exhibition-title a:hover { color: var(--cm-accent-soft-text); text-decoration: underline; }
 .exhibition-description { color: var(--ds-color-text-secondary); }
-.exhibition-period { color: var(--ds-color-text-tertiary); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); }
+.exhibition-period { color: var(--ds-color-text-secondary); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); }
 .exhibition-more { flex: none; }
 
 .shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); }

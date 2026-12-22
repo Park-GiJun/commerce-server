@@ -3,6 +3,8 @@ package com.gijun.commerce.client.web.shell
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.AuthText
+import com.gijun.commerce.client.core.text.NavText
 import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.CartBadge
@@ -47,7 +49,7 @@ fun TopBar(
             MenuItem.entries.filter { it.isVisibleTo(Session.role) }.forEach { item ->
                 AppLink(item.url, TOP_NAV_ITEM, current = item.isActive(route)) {
                     Icon(item.iconName)
-                    Span { Text(item.label) }
+                    Span { Text(NavText.label(item)) }
                     if (item == MenuItem.CART) CartCount()
                 }
             }
@@ -63,7 +65,7 @@ fun TopBar(
                 "shell-cart-quick",
             ) {
                 Icon("shopping-cart")
-                Span({ classes("sr-only") }) { Text(MenuItem.CART.label) }
+                Span({ classes("sr-only") }) { Text(NavText.label(MenuItem.CART)) }
                 CartCount()
             }
             IconButton(
@@ -94,7 +96,7 @@ private fun CartCount() {
 private fun Account() {
     val email = Session.email
     if (email == null) {
-        Button(ShellText.LOGIN, ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
+        Button(AuthText.LOGIN, ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
         return
     }
     Span({

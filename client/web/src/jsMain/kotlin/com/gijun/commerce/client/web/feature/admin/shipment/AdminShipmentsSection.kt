@@ -15,6 +15,7 @@ import com.gijun.commerce.client.core.rule.ShipmentRules
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ShipmentText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
@@ -50,7 +51,7 @@ fun AdminShipmentsSection() {
 
     FilterChips(
         AdminLabelText.SHIPMENT_FILTER,
-        listOf(ChipLink(AdminText.ALL, AdminShipmentParams().toUrl(), params.status == null)) +
+        listOf(ChipLink(UiText.ALL, AdminShipmentParams().toUrl(), params.status == null)) +
             ShipmentStatus.entries.map { ChipLink(ShipmentText.status(it), AdminShipmentParams(it).toUrl(), params.status == it) },
     )
     AdminLayout(
@@ -67,6 +68,7 @@ fun AdminShipmentsSection() {
                 ) {
                     selectedId = null
                     list.put(it, keep = shows(it))
+                    scope.focusGridActionSoon(ACTION_DELIVER, it.shipmentId)
                 }
             }
         },
@@ -97,7 +99,7 @@ fun AdminShipmentsSection() {
                                     title = AdminText.DELIVER,
                                     message = AdminText.deliverConfirm(shipment.shippingAddress.recipientName),
                                     confirmText = AdminText.DELIVER,
-                                    cancelText = AdminText.BACK,
+                                    cancelText = UiText.BACK,
                                 )
                             if (!agreed) return@attempt
                             list.busy(shipmentId) {
@@ -109,7 +111,7 @@ fun AdminShipmentsSection() {
                 }
             }
             if (loaded.nextCursor != null) {
-                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { shipmentPage(query.copy(cursor = it)) } }
+                MoreButton(UiText.MORE, list.loadingMore) { list.more(scope) { shipmentPage(query.copy(cursor = it)) } }
             }
         }
     }

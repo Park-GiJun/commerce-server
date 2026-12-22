@@ -11,6 +11,9 @@ import com.gijun.commerce.client.core.nav.AdminProductParams
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShellText
+import com.gijun.commerce.client.core.text.ShopText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
@@ -45,19 +48,19 @@ fun AdminProductsSection() {
 
     FilterChips(
         AdminLabelText.PRODUCT_FILTER,
-        listOf(ChipLink(AdminText.ALL, AdminProductParams().toUrl(), params.status == null)) +
+        listOf(ChipLink(UiText.ALL, AdminProductParams().toUrl(), params.status == null)) +
             ProductStatus.entries.map { ChipLink(AdminText.status(it), AdminProductParams(it).toUrl(), params.status == it) },
     )
     AdminLayout(
         panelTitle = AdminLabelText.PRODUCT_REGISTER_TITLE,
         panelHint = AdminText.PRODUCT_REGISTER_HINT,
         panel = {
-            PanelLoad(tree, AdminText.LOADING_CATEGORIES, AdminText.CATEGORIES_FAILED, treeRetry::again) { loadedTree ->
+            PanelLoad(tree, ShellText.CATEGORIES_LOADING, AdminText.CATEGORIES_FAILED, treeRetry::again) { loadedTree ->
                 ProductCreateForm(loadedTree) { list.put(it, keep = shows(it), addNew = true) }
             }
         },
     ) {
-        ListLoadView(query, list.load, AdminText.LOADING_PRODUCTS, onRetry = retry::again) { listed, loaded ->
+        ListLoadView(query, list.load, ShopText.LOADING_PRODUCTS, onRetry = retry::again) { listed, loaded ->
             val rows = remember(loaded, categories, list.busyKeys) { productRows(loaded.items, categories, list.busyKeys) }
             val columns = remember { productColumns() }
             DsGrid(
@@ -76,7 +79,7 @@ fun AdminProductsSection() {
                             title = AdminText.PRODUCT_PUBLISH_TITLE,
                             message = AdminText.publishConfirm(product.name, AdminText.PRODUCT_PUBLISH_WARNING),
                             confirmText = AdminText.PUBLISH,
-                            cancelText = AdminText.BACK,
+                            cancelText = UiText.BACK,
                         )
                     if (!agreed) return@attempt
                     list.busy(productId) {
@@ -87,7 +90,7 @@ fun AdminProductsSection() {
                 }
             }
             if (loaded.nextCursor != null) {
-                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { productPage(query.copy(cursor = it)) } }
+                MoreButton(UiText.MORE, list.loadingMore) { list.more(scope) { productPage(query.copy(cursor = it)) } }
             }
         }
     }

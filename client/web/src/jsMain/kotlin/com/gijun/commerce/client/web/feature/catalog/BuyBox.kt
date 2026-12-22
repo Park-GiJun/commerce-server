@@ -11,10 +11,10 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.CartRules
 import com.gijun.commerce.client.core.rule.OrderAmounts
+import com.gijun.commerce.client.core.text.CartText
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.SalesText
 import com.gijun.commerce.client.core.text.ShopText
-import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CartBadge
 import com.gijun.commerce.client.web.app.Router
@@ -65,8 +65,8 @@ fun BuyBox(product: Product) {
                 rejected = false
             }
         }
-        AmountRow(UiText.SHIPPING_FEE, SalesText.shippingFee(lineAmount))
-        AmountRow(UiText.ITEMS_AMOUNT, Format.won(lineAmount), total = true)
+        AmountRow(SalesText.SHIPPING_FEE, SalesText.shippingFee(lineAmount))
+        AmountRow(SalesText.ITEMS_AMOUNT, Format.won(lineAmount), total = true)
         Button(
             ShopText.ADD_TO_CART,
             ButtonVariant.Primary,
@@ -104,7 +104,7 @@ fun BuyBox(product: Product) {
                 }
             }
         }
-        Button(ShopText.VIEW_CART, ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
+        Button(CartText.VIEW, ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
         P({
             classes("buy-notice")
             attr("role", "status")

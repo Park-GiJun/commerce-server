@@ -5,7 +5,6 @@ object ShellText {
     const val CATEGORIES_LOADING = "분류를 불러오는 중"
     const val CATEGORIES_FAILED = "분류를 불러오지 못했습니다"
     const val CATEGORIES_EMPTY = "분류가 없습니다"
-    const val LOGIN = "로그인"
     const val LOGOUT = "로그아웃"
     const val MAIN_MENU = "주 메뉴"
     const val MENU_OPEN = "메뉴 열기"

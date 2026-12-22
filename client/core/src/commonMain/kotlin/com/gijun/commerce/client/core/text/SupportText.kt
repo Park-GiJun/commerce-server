@@ -26,7 +26,6 @@ object SupportText {
     const val NOTICE_GONE_TITLE = "없는 공지입니다"
     const val NOTICE_GONE_BODY = "주소를 다시 확인하거나 공지사항 목록에서 찾아 주세요."
 
-    const val FAQ_ALL = "전체"
     const val FAQ_CATEGORY_LABEL = "질문 분류로 좁히기"
     const val FAQ_SEARCH_LABEL = "자주 묻는 질문에서 찾기"
     const val FAQ_SEARCH_PLACEHOLDER = "배송비, 결제 시한, 취소 같은 낱말로 찾기"

@@ -7,6 +7,7 @@ import com.gijun.commerce.client.core.rule.DisplayVisibility
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.platform.formatDateTime
 import com.gijun.commerce.client.web.ui.ChipLink
 import com.gijun.commerce.client.web.ui.GridColumn
@@ -44,9 +45,9 @@ fun displayActionsHtml(
 ): String {
     val end = DisplayText.endAction(status)
     return listOfNotNull(
-        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, AdminText.PUBLISH, disabled = busy, ariaLabel = AdminText.actionOn(title, AdminText.PUBLISH))
+        actionButtonHtml(DISPLAY_ACTION_PUBLISH, id, AdminText.PUBLISH, busy = busy, ariaLabel = AdminText.actionOn(title, AdminText.PUBLISH))
             .takeIf { DisplayVisibility.canPublish(status) },
-        actionButtonHtml(DISPLAY_ACTION_END, id, end, danger = true, disabled = busy, ariaLabel = AdminText.actionOn(title, end))
+        actionButtonHtml(DISPLAY_ACTION_END, id, end, danger = true, busy = busy, ariaLabel = AdminText.actionOn(title, end))
             .takeIf { DisplayVisibility.canEnd(status) },
     ).joinToString("")
 }
@@ -55,7 +56,7 @@ fun displayStatusChips(
     section: AdminSection,
     current: DisplayStatus?,
 ): List<ChipLink> =
-    listOf(ChipLink(AdminText.ALL, AdminDisplayParams().toUrl(section), current == null)) +
+    listOf(ChipLink(UiText.ALL, AdminDisplayParams().toUrl(section), current == null)) +
         DisplayStatus.entries.map { ChipLink(DisplayText.status(it), AdminDisplayParams(it).toUrl(section), current == it) }
 
 fun displayStatusColumns(): List<GridColumn> =

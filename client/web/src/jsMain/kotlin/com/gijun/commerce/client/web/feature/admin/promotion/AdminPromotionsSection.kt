@@ -11,6 +11,7 @@ import com.gijun.commerce.client.core.nav.AdminSection
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
@@ -79,7 +80,7 @@ private fun DemoAdminPromotionsSection() {
                 }
             }
             if (loaded.nextCursor != null) {
-                MoreButton(AdminText.MORE, list.loadingMore) { list.more(scope) { promotionPage(query.copy(cursor = it)) } }
+                MoreButton(UiText.MORE, list.loadingMore) { list.more(scope) { promotionPage(query.copy(cursor = it)) } }
             }
         }
     }

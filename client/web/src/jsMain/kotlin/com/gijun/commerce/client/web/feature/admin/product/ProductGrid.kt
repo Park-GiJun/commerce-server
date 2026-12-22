@@ -7,6 +7,7 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.rule.ProductRules
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.ui.GridColumn
 import com.gijun.commerce.client.web.ui.PINNED_RIGHT
@@ -55,7 +56,7 @@ fun productColumns(): List<GridColumn> =
             if (url.isEmpty()) "" else "<img class=\"grid-thumb\" src=\"${escapeHtml(Backend.imageSrc(url))}\" alt=\"\" loading=\"lazy\" />"
         }),
         GridColumn("name", AdminLabelText.COLUMN_NAME),
-        GridColumn("category", AdminLabelText.COLUMN_CATEGORY),
+        GridColumn("category", ShopText.CATEGORY),
         GridColumn("price", AdminLabelText.PRICE_WON, width = WIDTH_PRICE, numeric = true),
         GridColumn("status", AdminLabelText.COLUMN_STATUS, width = WIDTH_STATUS, render = { value, _ ->
             val status = ProductStatus.of(value.toString()) ?: ProductStatus.DRAFT
@@ -70,7 +71,7 @@ fun productColumns(): List<GridColumn> =
                     ACTION_PUBLISH,
                     row.productId.toString(),
                     AdminText.PUBLISH,
-                    disabled = row.busy == true,
+                    busy = row.busy == true,
                     ariaLabel = AdminText.actionOn(row.name.toString(), AdminText.PUBLISH),
                 )
             }

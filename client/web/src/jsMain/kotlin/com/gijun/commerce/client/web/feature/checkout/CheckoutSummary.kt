@@ -11,16 +11,10 @@ import com.gijun.commerce.client.web.ui.AmountSummary
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.FormError
-import com.gijun.commerce.client.web.ui.Icon
-import org.jetbrains.compose.web.attributes.ButtonType
-import org.jetbrains.compose.web.attributes.disabled
-import org.jetbrains.compose.web.attributes.type
 import org.jetbrains.compose.web.dom.Aside
-import org.jetbrains.compose.web.dom.Button as HtmlButton
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.H2
 import org.jetbrains.compose.web.dom.P
-import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 
 private const val SUBMIT_ERROR_ID = "checkout-submit-error"
@@ -55,21 +49,16 @@ fun CheckoutSummary(
             }
             FormError(failure)
         }
-        HtmlButton({
-            classes("ds-button", "ds-button-block", "ds-button-lg")
-            type(ButtonType.Submit)
-            attr("aria-describedby", SUBMIT_ERROR_ID)
-            if (busy) {
-                attr("aria-busy", "true")
-                attr("aria-disabled", "true")
-            } else if (!amounts.withinLimit) {
-                disabled()
-            }
-            onClick { event -> if (busy) event.preventDefault() }
-        }) {
-            if (busy) Icon("loader-circle", "spinner-icon")
-            Span { Text(CheckoutText.orderButton(amounts.totalAmount)) }
-        }
+        Button(
+            CheckoutText.orderButton(amounts.totalAmount),
+            ButtonVariant.Primary,
+            block = true,
+            enabled = amounts.withinLimit,
+            submit = true,
+            extraClass = "ds-button-lg",
+            busy = busy,
+            describedBy = SUBMIT_ERROR_ID,
+        )
         P({ classes("cart-hint") }) { Text(SalesText.orderSteps) }
         Button(CartText.BACK, ButtonVariant.Secondary, block = true) { Router.go(Route.CART_URL) }
     }

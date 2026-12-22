@@ -3,6 +3,7 @@ package com.gijun.commerce.client.core
 import com.gijun.commerce.client.core.nav.AdminSection
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.NavText
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -38,5 +39,26 @@ class RouteTest :
             MenuItem.PRODUCTS.isActive(Route.Product("P0001")) shouldBe true
             MenuItem.CART.isActive(Route.Product("P0001")) shouldBe false
             MenuItem.ADMIN.isActive(Route.Admin(AdminSection.SHIPMENTS)) shouldBe true
+        }
+
+        test("화면 제목과 메뉴 이름은 문구 파일에서 나온다") {
+            NavText.title(Route.Main) shouldBe "홈"
+            NavText.title(Route.Products) shouldBe "상품"
+            NavText.title(Route.Category("C0001")) shouldBe "상품"
+            NavText.title(Route.Exhibition("E0001")) shouldBe "기획전"
+            NavText.title(Route.Product("P0001")) shouldBe "P0001"
+            NavText.title(Route.Cart) shouldBe "장바구니"
+            NavText.title(Route.Checkout) shouldBe "주문서"
+            NavText.title(Route.Orders) shouldBe "주문 내역"
+            NavText.title(Route.Order("O0001")) shouldBe "주문 상세"
+            NavText.title(Route.Login) shouldBe "로그인"
+            NavText.title(Route.Notices) shouldBe "공지사항"
+            NavText.title(Route.Notice("N0001")) shouldBe "공지사항"
+            NavText.title(Route.Faq) shouldBe "자주 묻는 질문"
+            NavText.title(Route.Support) shouldBe "고객센터"
+            NavText.title(Route.NotFound("/nowhere")) shouldBe "없는 화면"
+            AdminSection.entries.map { NavText.title(Route.Admin(it)) } shouldBe
+                listOf("관리자 · 분류", "관리자 · 상품", "관리자 · 재고", "관리자 · 배송", "관리자 · 이벤트", "관리자 · 기획전")
+            MenuItem.entries.map { NavText.label(it) } shouldBe listOf("상품", "장바구니", "주문 내역", "관리자")
         }
     })

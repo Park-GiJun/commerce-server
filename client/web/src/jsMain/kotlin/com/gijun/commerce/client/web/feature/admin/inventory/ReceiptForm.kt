@@ -9,6 +9,7 @@ import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.rule.StockRules
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.platform.newIdempotencyKey
 import com.gijun.commerce.client.web.ui.Button
@@ -59,7 +60,7 @@ fun ReceiptForm(
         }
     }) {
         Div({ classes("field-list") }) {
-            Field(AdminLabelText.PRODUCT, "${row.product.name} (${row.product.productId})")
+            Field(ShopText.PRODUCT, "${row.product.name} (${row.product.productId})")
             Field(AdminLabelText.AVAILABLE_STOCK, AdminLabelText.count(row.stock.availableQuantity))
             Field(AdminLabelText.RESERVED_STOCK, AdminLabelText.count(row.stock.reservedQuantity))
         }

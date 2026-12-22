@@ -12,6 +12,8 @@ import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShellText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CategoryMenu
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
@@ -36,7 +38,7 @@ fun AdminCategoriesSection() {
     }
     LaunchedEffect(Unit) { reload() }
 
-    LoadView(tree, AdminText.LOADING_CATEGORIES, onRetry = {
+    LoadView(tree, ShellText.CATEGORIES_LOADING, onRetry = {
         tree = Load.Loading
         scope.attempt { reload() }
     }) { loaded ->
@@ -49,7 +51,10 @@ fun AdminCategoriesSection() {
                 if (target != null) {
                     CategoryRenameForm(target, onDone = {
                         renaming = null
-                        scope.attempt { reload() }
+                        scope.attempt {
+                            reload()
+                            scope.focusSoon(renameButtonId(target.categoryId))
+                        }
                     })
                 } else {
                     CategoryCreateForm(flat, parentId, { parentId = it }) { scope.attempt { reload() } }
@@ -77,7 +82,7 @@ fun AdminCategoriesSection() {
                                         title = AdminText.CATEGORY_DEACTIVATE_TITLE,
                                         message = AdminText.categoryDeactivateConfirm(category.name),
                                         confirmText = AdminText.CATEGORY_DEACTIVATE,
-                                        cancelText = AdminText.BACK,
+                                        cancelText = UiText.BACK,
                                         tone = Tone.Danger,
                                     )
                                 if (agreed) {

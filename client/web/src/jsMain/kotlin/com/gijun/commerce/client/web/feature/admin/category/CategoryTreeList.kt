@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.admin.category
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.web.ui.StateBlock
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Li
@@ -18,7 +19,7 @@ fun CategoryTreeList(
     actions: CategoryActions,
 ) {
     if (tree.isEmpty()) {
-        StateBlock("list-tree", AdminText.CATEGORY_EMPTY_TITLE, AdminText.CATEGORY_EMPTY_BODY)
+        StateBlock("list-tree", ShellText.CATEGORIES_EMPTY, AdminText.CATEGORY_EMPTY_BODY)
         return
     }
     Div({

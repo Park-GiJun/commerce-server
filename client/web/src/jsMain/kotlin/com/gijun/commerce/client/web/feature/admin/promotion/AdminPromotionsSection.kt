@@ -8,6 +8,7 @@ import com.gijun.commerce.client.core.model.AdminDisplayQuery
 import com.gijun.commerce.client.core.model.AdminPromotion
 import com.gijun.commerce.client.core.nav.AdminDisplayParams
 import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
@@ -26,6 +27,7 @@ import com.gijun.commerce.client.web.ui.MoreButton
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.attempt
 import com.gijun.commerce.client.web.ui.rememberCursorListState
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 
 @Composable
@@ -41,19 +43,20 @@ fun AdminPromotionsSection() {
 private fun DemoAdminPromotionsSection() {
     val params = AdminDisplayParams.parse(Router.search)
     val query = AdminDisplayQuery(params.status)
-    val list = rememberCursorListState<AdminPromotion>(query) { it.promotionId }
+    val retry = rememberRetry()
+    val list = rememberCursorListState<AdminPromotion>(query, retry.turn) { it.promotionId }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query) { list.load { promotionPage(query) } }
+    LaunchedEffect(query, retry.turn) { list.load { promotionPage(query) } }
 
     fun shows(promotion: AdminPromotion): Boolean = params.status == null || params.status == promotion.status
 
-    FilterChips("이벤트 상태로 좁히기", displayStatusChips(AdminSection.PROMOTIONS, params.status))
+    FilterChips(AdminLabelText.PROMOTION_FILTER, displayStatusChips(AdminSection.PROMOTIONS, params.status))
     AdminLayout(
-        panelTitle = "이벤트 만들기",
+        panelTitle = AdminLabelText.PROMOTION_CREATE_TITLE,
         panelHint = DisplayText.NO_EDIT_HINT,
         panel = { PromotionCreateForm { list.put(it, keep = shows(it), addNew = true) } },
     ) {
-        ListLoadView(query, list.load, DisplayText.LOADING_PROMOTIONS) { listed, loaded ->
+        ListLoadView(query, list.load, DisplayText.LOADING_PROMOTIONS, onRetry = retry::again) { listed, loaded ->
             val rows = remember(loaded, list.busyKeys) { promotionRows(loaded.items, list.busyKeys) }
             val columns = remember { promotionColumns() }
             DsGrid(
@@ -61,7 +64,7 @@ private fun DemoAdminPromotionsSection() {
                 rows,
                 "id",
                 AdminText.noPromotions(listed.status?.let { DisplayText.status(it) }),
-                label = "이벤트 목록",
+                label = AdminLabelText.PROMOTION_LIST,
                 sortable = loaded.nextCursor == null,
             ) { action, promotionId ->
                 val row = loaded.items.firstOrNull { it.promotionId == promotionId } ?: return@DsGrid

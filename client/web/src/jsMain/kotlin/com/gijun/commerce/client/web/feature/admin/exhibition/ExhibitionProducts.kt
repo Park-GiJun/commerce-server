@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.admin.exhibition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.gijun.commerce.client.core.model.AdminExhibition
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.feature.admin.PanelHint
@@ -43,7 +44,7 @@ fun ExhibitionProducts(
                 id(TITLE_ID)
                 classes("card-title")
                 attr("tabindex", "-1")
-            }) { Text("\"${exhibition.title}\"의 ${DisplayText.productCount(exhibition.productCount)}") }
+            }) { Text(AdminLabelText.productsOf(exhibition.title, DisplayText.productCount(exhibition.productCount))) }
             IconButton("x", AdminText.actionOn(exhibition.title, "${AdminText.SHOW_PRODUCTS} ${AdminText.CLOSE}")) { onClose() }
         }
         if (exhibition.description.isNotEmpty()) PanelHint(exhibition.description)

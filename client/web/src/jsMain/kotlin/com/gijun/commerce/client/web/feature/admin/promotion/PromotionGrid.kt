@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.admin.promotion
 
 import com.gijun.commerce.client.core.model.AdminPromotion
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.feature.admin.display.displayPeriod
@@ -30,7 +31,7 @@ fun promotionRows(
 
 fun promotionColumns(): List<GridColumn> =
     listOf(
-        GridColumn("placement", "자리", width = WIDTH_PLACEMENT),
-        GridColumn("title", "제목"),
-        GridColumn("linkUrl", "연결 주소", sortable = false),
+        GridColumn("placement", AdminLabelText.PLACEMENT, width = WIDTH_PLACEMENT),
+        GridColumn("title", AdminLabelText.TITLE),
+        GridColumn("linkUrl", AdminLabelText.LINK_URL, sortable = false),
     ) + displayStatusColumns()

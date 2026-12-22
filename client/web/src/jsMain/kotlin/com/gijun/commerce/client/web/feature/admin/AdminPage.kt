@@ -2,6 +2,7 @@ package com.gijun.commerce.client.web.feature.admin
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.feature.admin.category.AdminCategoriesSection
@@ -41,10 +42,10 @@ private val AdminSection.sub: String
 
 @Composable
 fun AdminPage(section: AdminSection) {
-    PageHeader("관리자 · ${section.label}", section.sub)
+    PageHeader(AdminLabelText.pageTitle(section.label), section.sub)
     Nav({
         classes("admin-tabs")
-        attr("aria-label", "관리자 메뉴")
+        attr("aria-label", AdminLabelText.MENU)
     }) {
         AdminSection.entries.forEach { item ->
             AppLink(item.url, "admin-tab", current = item == section) {

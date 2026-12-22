@@ -3,6 +3,7 @@ package com.gijun.commerce.client.web.feature.admin.shipment
 import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.rule.ShipmentRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ShipmentText
 import com.gijun.commerce.client.web.feature.common.badgeClass
@@ -45,17 +46,17 @@ fun shipmentRows(
 
 fun shipmentColumns(): List<GridColumn> =
     listOf(
-        GridColumn("createdAt", "배송 생성", width = WIDTH_TIME),
-        GridColumn("orderId", "주문 번호", width = WIDTH_ORDER),
-        GridColumn("recipientName", "받는 사람", width = WIDTH_NAME),
-        GridColumn("recipientPhone", "연락처", width = WIDTH_PHONE),
-        GridColumn("address", "주소"),
-        GridColumn("status", "상태", width = WIDTH_STATUS, render = { value, _ ->
+        GridColumn("createdAt", AdminLabelText.COLUMN_SHIPMENT_CREATED, width = WIDTH_TIME),
+        GridColumn("orderId", AdminLabelText.ORDER_ID, width = WIDTH_ORDER),
+        GridColumn("recipientName", AdminLabelText.RECIPIENT_NAME, width = WIDTH_NAME),
+        GridColumn("recipientPhone", AdminLabelText.RECIPIENT_PHONE, width = WIDTH_PHONE),
+        GridColumn("address", AdminLabelText.ADDRESS),
+        GridColumn("status", AdminLabelText.COLUMN_STATUS, width = WIDTH_STATUS, render = { value, _ ->
             val status = ShipmentStatus.of(value.toString()) ?: ShipmentStatus.READY
             badgeHtml(ShipmentText.status(status), status.badgeClass)
         }),
-        GridColumn("trackingNo", "송장 번호", width = WIDTH_TRACKING),
-        GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
+        GridColumn("trackingNo", AdminLabelText.TRACKING_NO, width = WIDTH_TRACKING),
+        GridColumn("action", AdminLabelText.COLUMN_ACTION, width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
             val status = ShipmentStatus.of(row.status.toString()) ?: ShipmentStatus.DELIVERED
             val action =
                 when {

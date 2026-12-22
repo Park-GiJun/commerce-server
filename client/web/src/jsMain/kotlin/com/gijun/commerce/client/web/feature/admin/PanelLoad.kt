@@ -2,7 +2,7 @@ package com.gijun.commerce.client.web.feature.admin
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.state.Load
-import com.gijun.commerce.client.core.text.AdminText
+import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.Spinner
 import org.jetbrains.compose.web.dom.Div
@@ -26,7 +26,7 @@ fun <T> PanelLoad(
             }) {
                 P({ classes("ds-field-error") }) { Text(failedTitle) }
                 PanelHint(load.message)
-                Button(AdminText.RETRY, small = true, icon = "rotate-ccw") { onRetry() }
+                Button(ErrorText.RETRY, small = true, icon = "refresh-cw") { onRetry() }
             }
         is Load.Ready -> content(load.value)
     }

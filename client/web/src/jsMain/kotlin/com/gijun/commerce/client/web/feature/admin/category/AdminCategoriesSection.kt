@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.CategoryMenu
@@ -35,11 +36,14 @@ fun AdminCategoriesSection() {
     }
     LaunchedEffect(Unit) { reload() }
 
-    LoadView(tree, "분류를 불러오는 중") { loaded ->
+    LoadView(tree, AdminText.LOADING_CATEGORIES, onRetry = {
+        tree = Load.Loading
+        scope.attempt { reload() }
+    }) { loaded ->
         val flat = remember(loaded) { CategoryTree.flatten(loaded) }
         val target = renaming?.let { old -> flat.firstOrNull { it.categoryId == old.categoryId } }
         AdminLayout(
-            panelTitle = if (target != null) "분류 이름 변경" else "분류 만들기",
+            panelTitle = if (target != null) AdminLabelText.CATEGORY_RENAME_TITLE else AdminLabelText.CATEGORY_CREATE_TITLE,
             panelHint = AdminText.CATEGORY_PICK_HINT.takeIf { target == null },
             panel = {
                 if (target != null) {

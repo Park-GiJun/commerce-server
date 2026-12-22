@@ -12,6 +12,7 @@ import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.nav.AdminShipmentParams
 import com.gijun.commerce.client.core.rule.ShipmentRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ShipmentText
 import com.gijun.commerce.client.web.app.Backend
@@ -30,23 +31,25 @@ import com.gijun.commerce.client.web.ui.focusGridActionSoon
 import com.gijun.commerce.client.web.ui.focusSoon
 import com.gijun.commerce.client.web.ui.rememberCursorListState
 import com.gijun.commerce.client.web.ui.rememberNarrow
+import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 
 @Composable
 fun AdminShipmentsSection() {
     val params = AdminShipmentParams.parse(Router.search)
     val query = AdminShipmentQuery(params.status)
-    val list = rememberCursorListState<Shipment>(query) { it.shipmentId }
+    val retry = rememberRetry()
+    val list = rememberCursorListState<Shipment>(query, retry.turn) { it.shipmentId }
     var selectedId by remember(query) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val narrow = rememberNarrow()
-    LaunchedEffect(query) { list.load { shipmentPage(query) } }
+    LaunchedEffect(query, retry.turn) { list.load { shipmentPage(query) } }
     val selected = list.items.firstOrNull { it.shipmentId == selectedId && ShipmentRules.canShip(it.status) }
 
     fun shows(shipment: Shipment): Boolean = params.status == null || params.status == shipment.status
 
     FilterChips(
-        "배송 상태로 좁히기",
+        AdminLabelText.SHIPMENT_FILTER,
         listOf(ChipLink(AdminText.ALL, AdminShipmentParams().toUrl(), params.status == null)) +
             ShipmentStatus.entries.map { ChipLink(ShipmentText.status(it), AdminShipmentParams(it).toUrl(), params.status == it) },
     )
@@ -68,7 +71,7 @@ fun AdminShipmentsSection() {
             }
         },
     ) {
-        ListLoadView(query, list.load, "배송을 불러오는 중") { listed, loaded ->
+        ListLoadView(query, list.load, AdminLabelText.LOADING_SHIPMENTS, onRetry = retry::again) { listed, loaded ->
             val rows = remember(loaded, list.busyKeys) { shipmentRows(loaded.items, list.busyKeys) }
             val columns = remember { shipmentColumns() }
             DsGrid(
@@ -76,7 +79,7 @@ fun AdminShipmentsSection() {
                 rows,
                 "shipmentId",
                 AdminText.noShipments(listed.status?.let { ShipmentText.status(it) }),
-                label = "배송 목록",
+                label = AdminLabelText.SHIPMENT_LIST,
                 currentKey = selected?.shipmentId,
                 sortable = loaded.nextCursor == null,
                 hiddenKeys = if (narrow) SHIPMENT_NARROW_HIDDEN else emptySet(),

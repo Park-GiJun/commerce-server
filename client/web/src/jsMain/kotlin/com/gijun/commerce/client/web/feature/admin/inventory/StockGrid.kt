@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.admin.inventory
 
 import com.gijun.commerce.client.core.model.ExactMath
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.ui.GridColumn
 import com.gijun.commerce.client.web.ui.PINNED_RIGHT
@@ -25,12 +26,12 @@ fun stockRows(rows: List<StockRow>): List<Any> =
 
 fun stockColumns(): List<GridColumn> =
     listOf(
-        GridColumn("productId", "상품 ID", width = WIDTH_ID),
-        GridColumn("name", "이름"),
-        GridColumn("available", "가용", width = WIDTH_QUANTITY, numeric = true),
-        GridColumn("reserved", "예약", width = WIDTH_QUANTITY, numeric = true),
-        GridColumn("total", "합계", width = WIDTH_QUANTITY, numeric = true),
-        GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
+        GridColumn("productId", AdminLabelText.COLUMN_PRODUCT_ID, width = WIDTH_ID),
+        GridColumn("name", AdminLabelText.COLUMN_NAME),
+        GridColumn("available", AdminLabelText.COLUMN_AVAILABLE, width = WIDTH_QUANTITY, numeric = true),
+        GridColumn("reserved", AdminLabelText.COLUMN_RESERVED, width = WIDTH_QUANTITY, numeric = true),
+        GridColumn("total", AdminLabelText.COLUMN_TOTAL, width = WIDTH_QUANTITY, numeric = true),
+        GridColumn("action", AdminLabelText.COLUMN_ACTION, width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
             actionButtonHtml(
                 ACTION_RECEIVE,
                 row.productId.toString(),

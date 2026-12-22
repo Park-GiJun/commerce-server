@@ -9,6 +9,7 @@ import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.nav.AdminProductParams
 import com.gijun.commerce.client.core.state.Load
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
@@ -43,12 +44,12 @@ fun AdminProductsSection() {
     fun shows(product: Product): Boolean = params.status == null || params.status == product.status
 
     FilterChips(
-        "상품 상태로 좁히기",
+        AdminLabelText.PRODUCT_FILTER,
         listOf(ChipLink(AdminText.ALL, AdminProductParams().toUrl(), params.status == null)) +
             ProductStatus.entries.map { ChipLink(AdminText.status(it), AdminProductParams(it).toUrl(), params.status == it) },
     )
     AdminLayout(
-        panelTitle = "상품 등록",
+        panelTitle = AdminLabelText.PRODUCT_REGISTER_TITLE,
         panelHint = AdminText.PRODUCT_REGISTER_HINT,
         panel = {
             PanelLoad(tree, AdminText.LOADING_CATEGORIES, AdminText.CATEGORIES_FAILED, treeRetry::again) { loadedTree ->
@@ -64,7 +65,7 @@ fun AdminProductsSection() {
                 rows,
                 "productId",
                 AdminText.noProducts(listed.status?.let { AdminText.status(it) }),
-                label = "상품 목록",
+                label = AdminLabelText.PRODUCT_LIST,
                 sortable = loaded.nextCursor == null,
             ) { action, productId ->
                 val product = loaded.items.firstOrNull { it.productId == productId } ?: return@DsGrid

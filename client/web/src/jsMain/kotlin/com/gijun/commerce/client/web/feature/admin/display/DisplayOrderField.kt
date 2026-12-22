@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.web.feature.admin.display
 
 import androidx.compose.runtime.Composable
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.ui.FormField
 import org.jetbrains.compose.web.attributes.InputType
@@ -14,7 +15,7 @@ fun DisplayOrderField(
     error: String?,
     onInput: (String) -> Unit,
 ) {
-    FormField(inputId, "노출 순서 (선택)", error = error, hint = DisplayText.ORDER_HINT) { describedBy ->
+    FormField(inputId, AdminLabelText.DISPLAY_ORDER_OPTIONAL, error = error, hint = DisplayText.ORDER_HINT) { describedBy ->
         Input(InputType.Text) {
             id(inputId)
             classes("ds-input")

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.feature.admin.AdminLayout
 import com.gijun.commerce.client.web.ui.DsGrid
@@ -41,7 +42,7 @@ fun AdminInventorySection() {
             }
         },
     ) {
-        LoadView(list.load, "재고를 불러오는 중", onRetry = retry::again) { loaded ->
+        LoadView(list.load, AdminLabelText.LOADING_STOCKS, onRetry = retry::again) { loaded ->
             val rows = remember(loaded) { stockRows(loaded.items) }
             val columns = remember { stockColumns() }
             DsGrid(
@@ -49,7 +50,7 @@ fun AdminInventorySection() {
                 rows,
                 "productId",
                 AdminText.NO_STOCKS,
-                label = "재고 목록",
+                label = AdminLabelText.STOCK_LIST,
                 currentKey = selected?.product?.productId,
                 sortable = loaded.nextCursor == null,
             ) { action, productId ->

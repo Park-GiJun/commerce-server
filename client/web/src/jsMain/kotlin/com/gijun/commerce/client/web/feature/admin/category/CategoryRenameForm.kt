@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.rule.CategoryRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.ui.Button
@@ -46,7 +47,7 @@ fun CategoryRenameForm(
             }
         }
     }) {
-        FormField(RENAME_ID, "${target.categoryId} · ${AdminText.depth(target.depth)}의 새 이름", error = nameError) { describedBy ->
+        FormField(RENAME_ID, AdminLabelText.newNameOf(target.categoryId, AdminText.depth(target.depth)), error = nameError) { describedBy ->
             Input(InputType.Text) {
                 id(RENAME_ID)
                 classes("ds-input")
@@ -60,7 +61,7 @@ fun CategoryRenameForm(
             }
         }
         FormError(submit.failure)
-        Button("이름 바꾸기", ButtonVariant.Primary, icon = "pencil", block = true, busy = submit.busy, submit = true)
+        Button(AdminLabelText.RENAME_SUBMIT, ButtonVariant.Primary, icon = "pencil", block = true, busy = submit.busy, submit = true)
         Button(AdminText.STOP, ButtonVariant.Secondary, block = true) { onDone() }
     }
 }

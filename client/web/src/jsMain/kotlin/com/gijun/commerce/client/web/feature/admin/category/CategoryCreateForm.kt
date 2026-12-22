@@ -9,6 +9,7 @@ import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.rule.CategoryRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.ui.Button
@@ -58,7 +59,7 @@ fun CategoryCreateForm(
             }
         }
     }) {
-        FormField(PARENT_ID, "상위 분류", hint = "${AdminText.childDepth(parent?.depth)}을(를) 만듭니다") { describedBy ->
+        FormField(PARENT_ID, AdminLabelText.PARENT_CATEGORY, hint = AdminLabelText.createsDepth(AdminText.childDepth(parent?.depth))) { describedBy ->
             Div({ classes("ds-select-native") }) {
                 Select({
                     id(PARENT_ID)
@@ -74,7 +75,7 @@ fun CategoryCreateForm(
                 }
             }
         }
-        FormField(NAME_ID, "분류 이름", error = nameError) { describedBy ->
+        FormField(NAME_ID, AdminLabelText.CATEGORY_NAME, error = nameError) { describedBy ->
             Input(InputType.Text) {
                 id(NAME_ID)
                 classes("ds-input")
@@ -88,6 +89,6 @@ fun CategoryCreateForm(
             }
         }
         FormError(submit.failure)
-        Button("${AdminText.childDepth(parent?.depth)} 만들기", ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
+        Button(AdminLabelText.createDepth(AdminText.childDepth(parent?.depth)), ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
     }
 }

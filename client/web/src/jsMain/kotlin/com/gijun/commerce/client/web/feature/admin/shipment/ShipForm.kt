@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.core.model.Shipment
 import com.gijun.commerce.client.core.rule.ShipmentRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.ui.Button
@@ -69,12 +70,12 @@ fun ShipForm(
         }
     }) {
         Div({ classes("field-list") }) {
-            Field("주문 번호", shipment.orderId, mono = true)
-            Field("받는 사람", shipment.shippingAddress.recipientName)
-            Field("연락처", shipment.shippingAddress.recipientPhone)
-            Field("주소", shipment.shippingAddress.address)
+            Field(AdminLabelText.ORDER_ID, shipment.orderId, mono = true)
+            Field(AdminLabelText.RECIPIENT_NAME, shipment.shippingAddress.recipientName)
+            Field(AdminLabelText.RECIPIENT_PHONE, shipment.shippingAddress.recipientPhone)
+            Field(AdminLabelText.ADDRESS, shipment.shippingAddress.address)
         }
-        FormField(TRACKING_ID, "송장 번호", error = error) { describedBy ->
+        FormField(TRACKING_ID, AdminLabelText.TRACKING_NO, error = error) { describedBy ->
             Input(InputType.Text) {
                 id(TRACKING_ID)
                 classes("ds-input")

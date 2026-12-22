@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.gijun.commerce.client.core.format.Format
 import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.rule.StockRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.platform.newIdempotencyKey
@@ -59,11 +59,11 @@ fun ReceiptForm(
         }
     }) {
         Div({ classes("field-list") }) {
-            Field("상품", "${row.product.name} (${row.product.productId})")
-            Field("가용 재고", Format.number(row.stock.availableQuantity) + "개")
-            Field("예약 재고", Format.number(row.stock.reservedQuantity) + "개")
+            Field(AdminLabelText.PRODUCT, "${row.product.name} (${row.product.productId})")
+            Field(AdminLabelText.AVAILABLE_STOCK, AdminLabelText.count(row.stock.availableQuantity))
+            Field(AdminLabelText.RESERVED_STOCK, AdminLabelText.count(row.stock.reservedQuantity))
         }
-        FormField(QUANTITY_ID, "입고 수량", error = error, hint = "입고하면 가용 재고가 그만큼 늘어납니다") { describedBy ->
+        FormField(QUANTITY_ID, AdminLabelText.RECEIPT_QUANTITY, error = error, hint = AdminLabelText.RECEIPT_HINT) { describedBy ->
             Input(InputType.Text) {
                 id(QUANTITY_ID)
                 classes("ds-input")

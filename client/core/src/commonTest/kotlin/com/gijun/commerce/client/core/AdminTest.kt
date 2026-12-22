@@ -19,6 +19,7 @@ import com.gijun.commerce.client.core.rule.ProductForm
 import com.gijun.commerce.client.core.rule.ProductRules
 import com.gijun.commerce.client.core.rule.ShipmentRules
 import com.gijun.commerce.client.core.rule.StockRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.ErrorText
 import io.kotest.assertions.withClue
@@ -132,6 +133,17 @@ class AdminTest :
         test("이미지 올리기 안내의 크기는 판매 규칙의 값이다") {
             CommerceRules.IMAGE_FILE_MAX_BYTES shouldBe 2 * 1_048_576
             AdminText.imageFileHint shouldContain "2MiB까지"
+        }
+
+        test("관리자 라벨은 끼우는 이름과 수를 그대로 싣는다") {
+            AdminLabelText.pageTitle(AdminSection.PRODUCTS.label) shouldBe "관리자 · " + AdminSection.PRODUCTS.label
+            AdminLabelText.createDepth(AdminText.childDepth(null)) shouldBe "대분류 만들기"
+            AdminLabelText.createsDepth(AdminText.childDepth(2)) shouldBe "소분류을(를) 만듭니다"
+            AdminLabelText.newNameOf("C0001", AdminText.depth(1)) shouldBe "C0001 · 대분류의 새 이름"
+            AdminLabelText.count(1_234L) shouldBe "1,234개"
+            AdminLabelText.leaf shouldBe AdminText.depth(3)
+            AdminLabelText.productsOf("봄 맞이", "상품 3개") shouldBe "\"봄 맞이\"의 상품 3개"
+            listOf(AdminLabelText.moveUp("키보드"), AdminLabelText.moveDown("키보드"), AdminLabelText.remove("키보드")).toSet().size shouldBe 3
         }
 
         test("DRAFT 만 공개할 수 있고 상태마다 문구가 따로 있다") {

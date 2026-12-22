@@ -5,6 +5,7 @@ import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.model.CategoryTree
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.rule.ProductRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.ui.GridColumn
@@ -48,19 +49,19 @@ fun productRows(
 
 fun productColumns(): List<GridColumn> =
     listOf(
-        GridColumn("productId", "상품 ID", width = WIDTH_ID),
-        GridColumn("imageUrl", "그림", width = WIDTH_IMAGE, sortable = false, render = { value, _ ->
+        GridColumn("productId", AdminLabelText.COLUMN_PRODUCT_ID, width = WIDTH_ID),
+        GridColumn("imageUrl", AdminLabelText.COLUMN_IMAGE, width = WIDTH_IMAGE, sortable = false, render = { value, _ ->
             val url = value.toString()
             if (url.isEmpty()) "" else "<img class=\"grid-thumb\" src=\"${escapeHtml(Backend.imageSrc(url))}\" alt=\"\" loading=\"lazy\" />"
         }),
-        GridColumn("name", "이름"),
-        GridColumn("category", "분류"),
-        GridColumn("price", "가격(원)", width = WIDTH_PRICE, numeric = true),
-        GridColumn("status", "상태", width = WIDTH_STATUS, render = { value, _ ->
+        GridColumn("name", AdminLabelText.COLUMN_NAME),
+        GridColumn("category", AdminLabelText.COLUMN_CATEGORY),
+        GridColumn("price", AdminLabelText.PRICE_WON, width = WIDTH_PRICE, numeric = true),
+        GridColumn("status", AdminLabelText.COLUMN_STATUS, width = WIDTH_STATUS, render = { value, _ ->
             val status = ProductStatus.of(value.toString()) ?: ProductStatus.DRAFT
             badgeHtml(AdminText.status(status), status.badge)
         }),
-        GridColumn("action", "할 일", width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
+        GridColumn("action", AdminLabelText.COLUMN_ACTION, width = WIDTH_ACTION, sortable = false, pinned = PINNED_RIGHT, render = { _, row ->
             val status = ProductStatus.of(row.status.toString()) ?: ProductStatus.PUBLISHED
             if (!ProductRules.canPublish(status)) {
                 ""

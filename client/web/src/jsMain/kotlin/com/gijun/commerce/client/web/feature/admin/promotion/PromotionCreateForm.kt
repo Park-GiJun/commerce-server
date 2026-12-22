@@ -10,6 +10,7 @@ import com.gijun.commerce.client.contract.PromotionPlacement
 import com.gijun.commerce.client.core.model.AdminPromotion
 import com.gijun.commerce.client.core.rule.DisplayField
 import com.gijun.commerce.client.core.rule.PromotionForm
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.feature.admin.display.DisplayOrderField
@@ -62,7 +63,7 @@ fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
             }
         }
     }) {
-        FormField(PLACEMENT_ID, "자리") { _ ->
+        FormField(PLACEMENT_ID, AdminLabelText.PLACEMENT) { _ ->
             Div({ classes("ds-select-native") }) {
                 Select({
                     id(PLACEMENT_ID)
@@ -74,12 +75,12 @@ fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
                 }
             }
         }
-        DisplayTextField(DisplayField.TITLE.promotionInputId, "제목", form.title, error(DisplayField.TITLE), DisplayRules.TITLE_MAX_LENGTH) {
+        DisplayTextField(DisplayField.TITLE.promotionInputId, AdminLabelText.TITLE, form.title, error(DisplayField.TITLE), DisplayRules.TITLE_MAX_LENGTH) {
             form = form.copy(title = it)
         }
         DisplayTextField(
             DisplayField.IMAGE_URL.promotionInputId,
-            if (form.placement == PromotionPlacement.BANNER) "이미지 주소" else "이미지 주소 (선택)",
+            if (form.placement == PromotionPlacement.BANNER) AdminLabelText.IMAGE_URL else AdminLabelText.IMAGE_URL_OPTIONAL,
             form.imageUrl,
             error(DisplayField.IMAGE_URL),
             DisplayRules.LINK_URL_MAX_LENGTH,
@@ -88,18 +89,18 @@ fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
         ) { form = form.copy(imageUrl = it) }
         DisplayTextField(
             DisplayField.LINK_URL.promotionInputId,
-            "연결 주소 (선택)",
+            AdminLabelText.LINK_URL_OPTIONAL,
             form.linkUrl,
             error(DisplayField.LINK_URL),
             DisplayRules.LINK_URL_MAX_LENGTH,
             hint = DisplayText.LINK_HINT,
             url = true,
         ) { form = form.copy(linkUrl = it) }
-        DisplayTimeField(DisplayField.STARTS_AT.promotionInputId, "시작 시각", startText, error(DisplayField.STARTS_AT)) {
+        DisplayTimeField(DisplayField.STARTS_AT.promotionInputId, AdminLabelText.STARTS_AT, startText, error(DisplayField.STARTS_AT)) {
             startText = it
             form = form.copy(startsAtMillis = parseLocalInput(it))
         }
-        DisplayTimeField(DisplayField.ENDS_AT.promotionInputId, "끝 시각", endText, error(DisplayField.ENDS_AT)) {
+        DisplayTimeField(DisplayField.ENDS_AT.promotionInputId, AdminLabelText.ENDS_AT, endText, error(DisplayField.ENDS_AT)) {
             endText = it
             form = form.copy(endsAtMillis = parseLocalInput(it))
         }
@@ -107,6 +108,6 @@ fun PromotionCreateForm(onCreated: (AdminPromotion) -> Unit) {
             form = form.copy(displayOrder = it)
         }
         FormError(submit.failure)
-        Button("초안으로 만들기", ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
+        Button(AdminLabelText.DRAFT_SUBMIT, ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
     }
 }

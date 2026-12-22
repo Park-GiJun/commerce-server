@@ -6,6 +6,7 @@ import com.gijun.commerce.client.contract.CommerceRules
 import com.gijun.commerce.client.contract.ImageFileType
 import com.gijun.commerce.client.core.rule.ImageFileProblem
 import com.gijun.commerce.client.core.rule.ImageFileRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.platform.ImageFiles
@@ -30,7 +31,7 @@ fun ProductImageUpload(
     onUploaded: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    FormField(IMAGE_FILE_ID, "대표 이미지 올리기 (선택)", error = error, hint = AdminText.imageFileHint) { describedBy ->
+    FormField(IMAGE_FILE_ID, AdminLabelText.IMAGE_FILE_OPTIONAL, error = error, hint = AdminText.imageFileHint) { describedBy ->
         Input(InputType.File) {
             id(IMAGE_FILE_ID)
             classes("file-input")

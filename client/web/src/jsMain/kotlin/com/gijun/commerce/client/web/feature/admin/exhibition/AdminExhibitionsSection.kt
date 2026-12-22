@@ -14,6 +14,7 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.model.ProductQuery
 import com.gijun.commerce.client.core.nav.AdminDisplayParams
 import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
@@ -61,9 +62,9 @@ private fun DemoAdminExhibitionsSection() {
 
     fun shows(exhibition: AdminExhibition): Boolean = params.status == null || params.status == exhibition.status
 
-    FilterChips("기획전 상태로 좁히기", displayStatusChips(AdminSection.EXHIBITIONS, params.status))
+    FilterChips(AdminLabelText.EXHIBITION_FILTER, displayStatusChips(AdminSection.EXHIBITIONS, params.status))
     AdminLayout(
-        panelTitle = "기획전 만들기",
+        panelTitle = AdminLabelText.EXHIBITION_CREATE_TITLE,
         panelHint = DisplayText.NO_EDIT_HINT,
         panel = {
             PanelLoad(products, AdminText.LOADING_PRODUCTS, AdminText.PRODUCTS_FAILED, productsRetry::again) { loadedProducts ->
@@ -79,7 +80,7 @@ private fun DemoAdminExhibitionsSection() {
                 rows,
                 "id",
                 AdminText.noExhibitions(listed.status?.let { DisplayText.status(it) }),
-                label = "기획전 목록",
+                label = AdminLabelText.EXHIBITION_LIST,
                 currentKey = shown?.exhibitionId,
                 sortable = loaded.nextCursor == null,
             ) { action, exhibitionId ->

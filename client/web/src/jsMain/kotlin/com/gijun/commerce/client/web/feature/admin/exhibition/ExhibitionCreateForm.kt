@@ -10,6 +10,7 @@ import com.gijun.commerce.client.core.model.AdminExhibition
 import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.rule.DisplayField
 import com.gijun.commerce.client.core.rule.ExhibitionForm
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.feature.admin.PanelHint
@@ -72,10 +73,10 @@ fun ExhibitionCreateForm(
             }
         }
     }) {
-        DisplayTextField(DisplayField.TITLE.exhibitionInputId, "제목", form.title, error(DisplayField.TITLE), DisplayRules.TITLE_MAX_LENGTH) {
+        DisplayTextField(DisplayField.TITLE.exhibitionInputId, AdminLabelText.TITLE, form.title, error(DisplayField.TITLE), DisplayRules.TITLE_MAX_LENGTH) {
             form = form.copy(title = it)
         }
-        FormField(DisplayField.DESCRIPTION.exhibitionInputId, "설명 (선택)", error = error(DisplayField.DESCRIPTION)) { describedBy ->
+        FormField(DisplayField.DESCRIPTION.exhibitionInputId, AdminLabelText.DESCRIPTION_OPTIONAL, error = error(DisplayField.DESCRIPTION)) { describedBy ->
             TextArea(form.description) {
                 id(DisplayField.DESCRIPTION.exhibitionInputId)
                 classes("ds-textarea")
@@ -85,18 +86,18 @@ fun ExhibitionCreateForm(
                 onInput { form = form.copy(description = it.value) }
             }
         }
-        DisplayTimeField(DisplayField.STARTS_AT.exhibitionInputId, "시작 시각", startText, error(DisplayField.STARTS_AT)) {
+        DisplayTimeField(DisplayField.STARTS_AT.exhibitionInputId, AdminLabelText.STARTS_AT, startText, error(DisplayField.STARTS_AT)) {
             startText = it
             form = form.copy(startsAtMillis = parseLocalInput(it))
         }
-        DisplayTimeField(DisplayField.ENDS_AT.exhibitionInputId, "끝 시각", endText, error(DisplayField.ENDS_AT)) {
+        DisplayTimeField(DisplayField.ENDS_AT.exhibitionInputId, AdminLabelText.ENDS_AT, endText, error(DisplayField.ENDS_AT)) {
             endText = it
             form = form.copy(endsAtMillis = parseLocalInput(it))
         }
         DisplayOrderField(DisplayField.DISPLAY_ORDER.exhibitionInputId, form.displayOrder, error(DisplayField.DISPLAY_ORDER)) {
             form = form.copy(displayOrder = it)
         }
-        FormField(PICKER_ID, "상품 넣기", error = error(DisplayField.PRODUCTS), hint = DisplayText.exhibitionProductsRule) { describedBy ->
+        FormField(PICKER_ID, AdminLabelText.ADD_PRODUCT, error = error(DisplayField.PRODUCTS), hint = DisplayText.exhibitionProductsRule) { describedBy ->
             Div({ classes("ds-select-native") }) {
                 Select({
                     id(PICKER_ID)
@@ -124,14 +125,14 @@ fun ExhibitionCreateForm(
                     Li({ classes("picked-row") }) {
                         Span({ classes("picked-position") }) { Text((index + 1).toString()) }
                         Span({ classes("picked-name") }) { Text(name) }
-                        IconButton("arrow-up", "$name 앞으로") { form = form.move(productId, -1) }
-                        IconButton("arrow-down", "$name 뒤로") { form = form.move(productId, 1) }
-                        IconButton("x", "$name 빼기") { form = form.remove(productId) }
+                        IconButton("arrow-up", AdminLabelText.moveUp(name)) { form = form.move(productId, -1) }
+                        IconButton("arrow-down", AdminLabelText.moveDown(name)) { form = form.move(productId, 1) }
+                        IconButton("x", AdminLabelText.remove(name)) { form = form.remove(productId) }
                     }
                 }
             }
         }
         FormError(submit.failure)
-        Button("초안으로 만들기", ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
+        Button(AdminLabelText.DRAFT_SUBMIT, ButtonVariant.Primary, icon = "plus", block = true, busy = submit.busy, submit = true)
     }
 }

@@ -12,6 +12,7 @@ import com.gijun.commerce.client.core.model.Product
 import com.gijun.commerce.client.core.rule.ProductField
 import com.gijun.commerce.client.core.rule.ProductForm
 import com.gijun.commerce.client.core.rule.ProductRules
+import com.gijun.commerce.client.core.text.AdminLabelText
 import com.gijun.commerce.client.core.text.AdminText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.feature.admin.PanelHint
@@ -87,7 +88,7 @@ fun ProductCreateForm(
             }
         }
     }) {
-        FormField(ProductField.CATEGORY.inputId, "소분류", error = error(ProductField.CATEGORY)) { describedBy ->
+        FormField(ProductField.CATEGORY.inputId, AdminLabelText.leaf, error = error(ProductField.CATEGORY)) { describedBy ->
             Div({ classes("ds-select-native") }) {
                 Select({
                     id(ProductField.CATEGORY.inputId)
@@ -96,7 +97,7 @@ fun ProductCreateForm(
                     if (describedBy != null) attr("aria-describedby", describedBy)
                     onChange { form = form.copy(categoryId = it.value.orEmpty()) }
                 }) {
-                    Option("", { if (form.categoryId.isEmpty()) selected() }) { Text("소분류를 골라 주세요") }
+                    Option("", { if (form.categoryId.isEmpty()) selected() }) { Text(AdminLabelText.PICK_LEAF) }
                     leaves.forEach { leaf ->
                         Option(leaf.categoryId, { if (leaf.categoryId == form.categoryId) selected() }) {
                             Text(CategoryTree.pathName(tree, leaf.categoryId))
@@ -105,7 +106,7 @@ fun ProductCreateForm(
                 }
             }
         }
-        FormField(ProductField.NAME.inputId, "상품 이름", error = error(ProductField.NAME)) { describedBy ->
+        FormField(ProductField.NAME.inputId, AdminLabelText.PRODUCT_NAME, error = error(ProductField.NAME)) { describedBy ->
             Input(InputType.Text) {
                 id(ProductField.NAME.inputId)
                 classes("ds-input")
@@ -118,7 +119,7 @@ fun ProductCreateForm(
                 onInput { form = form.copy(name = it.value) }
             }
         }
-        FormField(DESCRIPTION_ID, "설명", error = error(ProductField.DESCRIPTION)) { describedBy ->
+        FormField(DESCRIPTION_ID, AdminLabelText.DESCRIPTION, error = error(ProductField.DESCRIPTION)) { describedBy ->
             TextArea(form.description) {
                 id(DESCRIPTION_ID)
                 classes("ds-textarea")
@@ -128,7 +129,7 @@ fun ProductCreateForm(
                 onInput { form = form.copy(description = it.value) }
             }
         }
-        FormField(ProductField.PRICE.inputId, "가격(원)", error = error(ProductField.PRICE)) { describedBy ->
+        FormField(ProductField.PRICE.inputId, AdminLabelText.PRICE_WON, error = error(ProductField.PRICE)) { describedBy ->
             Input(InputType.Text) {
                 id(ProductField.PRICE.inputId)
                 classes("ds-input")
@@ -153,7 +154,7 @@ fun ProductCreateForm(
         if (previewUrl != null) {
             Div({ classes("image-preview") }) {
                 Thumb(previewUrl, "image-preview-thumb")
-                Button("그림 빼기", small = true, icon = "x") {
+                Button(AdminLabelText.IMAGE_REMOVE, small = true, icon = "x") {
                     form = form.copy(imageUrl = "")
                     fileError = null
                 }
@@ -161,9 +162,9 @@ fun ProductCreateForm(
         }
         FormField(
             ProductField.IMAGE_URL.inputId,
-            "대표 이미지 주소 (선택)",
+            AdminLabelText.PRODUCT_IMAGE_URL_OPTIONAL,
             error = error(ProductField.IMAGE_URL),
-            hint = "파일을 올리면 채워집니다. 밖의 주소를 직접 넣어도 되고, 비워 두면 자리 그림이 나옵니다.",
+            hint = AdminLabelText.PRODUCT_IMAGE_URL_HINT,
         ) { describedBy ->
             Input(InputType.Text) {
                 id(ProductField.IMAGE_URL.inputId)
@@ -178,6 +179,6 @@ fun ProductCreateForm(
             }
         }
         FormError(submit.failure)
-        Button("공개 전 상태로 등록", ButtonVariant.Primary, icon = "plus", block = true, enabled = !uploading, busy = submit.busy, submit = true)
+        Button(AdminLabelText.PRODUCT_REGISTER_SUBMIT, ButtonVariant.Primary, icon = "plus", block = true, enabled = !uploading, busy = submit.busy, submit = true)
     }
 }

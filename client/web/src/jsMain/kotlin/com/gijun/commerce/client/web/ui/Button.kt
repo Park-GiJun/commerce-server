@@ -77,9 +77,11 @@ fun IconButton(
     expanded: Boolean? = null,
     controls: String? = null,
     tooltip: String? = null,
+    id: String? = null,
     onClick: () -> Unit,
 ) {
     HtmlButton({
+        if (id != null) id(id)
         classes("ds-button", "ds-button-ghost", "ds-button-icon")
         if (extraClass != null) classes(extraClass)
         type(ButtonType.Button)

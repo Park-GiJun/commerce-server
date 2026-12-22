@@ -68,6 +68,7 @@ fun AdminShipmentsSection() {
                 ) {
                     selectedId = null
                     list.put(it, keep = shows(it))
+                    scope.focusGridActionSoon(ACTION_DELIVER, it.shipmentId)
                 }
             }
         },

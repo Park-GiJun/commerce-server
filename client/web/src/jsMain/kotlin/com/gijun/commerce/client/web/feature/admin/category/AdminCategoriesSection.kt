@@ -51,7 +51,10 @@ fun AdminCategoriesSection() {
                 if (target != null) {
                     CategoryRenameForm(target, onDone = {
                         renaming = null
-                        scope.attempt { reload() }
+                        scope.attempt {
+                            reload()
+                            scope.focusSoon(renameButtonId(target.categoryId))
+                        }
                     })
                 } else {
                     CategoryCreateForm(flat, parentId, { parentId = it }) { scope.attempt { reload() } }

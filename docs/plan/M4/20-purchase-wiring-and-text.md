@@ -43,31 +43,31 @@ M4-15~18 뒤의 후속 셋(탐색 · 셸, 구매 흐름, 관리자) 가운데 �
 ## 하지 않은 것
 
 - **주문서의 주문 버튼을 `Button`으로 되돌리기.** `ui/Button`에 `aria-describedby`를 줄 인자가 없다(`ariaLabel`과 `busy`뿐이다). 버튼 요소를 직접 쓴 채로 두고 `aria-busy` · `aria-disabled`와 스피너만 `Button`과 같게 맞췄다. `Button`이 설명을 잇는 인자를 받게 되면 되돌린다.
-- **장바구니 빼기의 「되돌리기」.** `toast`의 동작 인자는 탐색 · 셸 세션이 이번에 더한다. 그 뒤에 붙인다.
-- **`ui/AmountRow.kt`의 「상품 금액」 · 「배송비」 · 「결제 금액」.** `AmountSummary`가 라벨을 인자로 받지 않고 안에 적어 둔다. `ui`는 탐색 · 셸 세션의 파일이라 그대로 뒀다. 「결제 금액」은 `SalesText.TOTAL_AMOUNT`가 이미 있다.
-- **`client/README.md` · `docs/plan/M4-console.md`.** 탐색 · 셸 세션만 고친다. 반영할 것: 단계 표에 M4-20, "문구"에 `CartText`.
+- **장바구니 빼기의 「되돌리기」.** `toast`의 동작 인자(`ToastAction`)는 M4-19가 더했다. 이 단계의 범위가 아니어서 붙이지 않았다. 다시 담으면 줄의 순서가 바뀔 수 있어 그때 정한다.
+- **금액 세 줄의 라벨.** `ui/AmountRow.kt`의 것이고 M4-19가 `UiText`로 옮겼다.
+- **`client/README.md` · `docs/plan/M4-console.md`.** M4-19의 세션만 고친다. 반영할 것: 단계 표에 M4-20, "문구"에 `CartText`.
 
 ## 남긴 것 · 겹치는 낱말
 
 - 한글이 아니라 남긴 글자: 줄의 "단가 × 수량"(`CartLineRow` · `OrderLineRow`), 결제 내역의 "상태 · 사유"를 잇는 가운뎃점(`PaymentsCard`), 카드 번호 칸의 placeholder `0000 0000 0000 0000`(`PayBox`).
 - 다른 세션의 `text` 파일 · 화면과 겹치는 낱말(합치는 것은 뒤에 한다):
-  - 「로그인」: `AuthText.TITLE` · `AuthText.SUBMIT`, `ShellText`, `feature/display/SignInForRecommendations`.
-  - 「더 보기」: `OrderText.MORE`, `AdminText`, `feature/catalog/ProductsPage`.
+  - 「로그인」: `AuthText.TITLE` · `AuthText.SUBMIT`, `ShellText.LOGIN`.
+  - 「더 보기」: `OrderText.MORE`, `UiText.MORE`, `AdminText.MORE`.
   - 「다시 시도」: `ErrorText.RETRY`, `AdminText.RETRY`.
-  - 「전체」: `OrderText.ALL`, `AdminText`, `SupportText`.
-  - 「이메일」: `AuthText.EMAIL`, `SupportText`.
-  - 「장바구니 보기」: `CartText.VIEW`, `feature/catalog/BuyBox`.
+  - 「전체」: `OrderText.ALL`, `AdminText.ALL`, `SupportText.FAQ_ALL`.
+  - 「이메일」: `AuthText.EMAIL`, `SupportText.CONTACT_EMAIL`.
+  - 「장바구니 보기」: `CartText.VIEW`, `ShopText.VIEW_CART`.
   - 「받는 사람」 · 「연락처」 · 「주소」 · 「송장 번호」: `CheckoutText.label` · `ShipmentText.TRACKING_NO`, `feature/admin/shipment`의 `ShipForm` · `ShipmentGrid`.
-  - 「결제 금액」: `SalesText.TOTAL_AMOUNT`, `ui/AmountRow`.
+  - 「결제 금액」: `SalesText.TOTAL_AMOUNT`(요약 카드의 제목 · 이름), `UiText.TOTAL_AMOUNT`(금액 줄의 라벨).
 - 한 파일 안에서 글자가 같은 것: `AuthText.TITLE`과 `AuthText.SUBMIT`(둘 다 "로그인", 제목과 버튼), `OrderText.CANCEL_TITLE`과 `OrderText.CANCEL_CONFIRM`(M4-17부터).
 
 ## 검증
 
 2026-12-22, `client/`에서 JDK 25로 돌렸다.
 
-- `./gradlew :core:allTests :web:checkStructure :web:jsBrowserDistribution` 통과.
+- `./gradlew :core:allTests :web:checkStructure :web:jsBrowserDistribution` 통과. M4-19가 들어간 master를 합친 뒤 다시 돌려 통과했다.
 - 이 단계가 가진 화면 파일에서 `[가-힣]` 0건.
-- 산출물을 정적 서버(임의 포트)로 띄워 헤드리스 Chrome(CDP, 임의 포트)에서 돌았다. 콘솔 오류 0.
+- 산출물(master를 합치기 전)을 정적 서버(임의 포트)로 띄워 헤드리스 Chrome(CDP, 임의 포트)에서 돌았다. 콘솔 오류 0.
   - 로그인: 제목 · 안내 · 「이메일」 · 「로그인」. 로그인하면 메인으로 간다.
   - 장바구니: 빈 상태의 「상품 보러 가기」. 한 줄 담은 뒤 「담은 상품」 · 금액 세 줄 · 「주문하기」 · 「쇼핑 계속하기」, 버튼 이름 "… 수량" · 「수량 줄이기」 · 「수량 늘리기」 · "… 빼기", 요약의 이름 「결제 금액」.
   - 주문서: 「배송지」 · 세 칸의 라벨 · 「주문 상품」 · 「장바구니로 돌아가기」. 세 칸을 넣고 내면 주문 상세로 간다.

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.gijun.commerce.client.core.model.Cart
+import com.gijun.commerce.client.core.model.CartLine
 import com.gijun.commerce.client.core.rule.CartRules
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
@@ -73,9 +74,10 @@ class CartState(
 
     fun remove(
         productId: String,
-        onRemoved: (empty: Boolean) -> Unit,
+        onRemoved: (removed: CartLine?, empty: Boolean) -> Unit,
     ) {
         if (productId in removing) return
+        val removed = (cart as? Load.Ready)?.value?.lines?.firstOrNull { it.productId == productId }
         removing.add(productId)
         wanted.remove(productId)
         scope.launch {
@@ -85,13 +87,34 @@ class CartState(
                         Backend.api.removeCartLine(productId)
                         saved()?.let { CartRules.without(it, productId) }?.also { keep(it) }
                     }
-                onRemoved(left?.lines?.isEmpty() == true)
+                onRemoved(removed, left?.lines?.isEmpty() == true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 toast(ErrorText.of(e), Tone.Danger)
             } finally {
                 removing.remove(productId)
+            }
+        }
+    }
+
+    fun restore(
+        line: CartLine,
+        onRestored: () -> Unit,
+    ) {
+        scope.launch {
+            try {
+                val restored =
+                    gate.withLock {
+                        val back = saved()?.let { CartRules.quantityOf(it, line.productId) } != null
+                        if (!back) keep(Backend.api.setCartLine(line.productId, line.quantity))
+                        !back
+                    }
+                if (restored) onRestored()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast(ErrorText.of(e), Tone.Danger)
             }
         }
     }

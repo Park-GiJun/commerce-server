@@ -1,7 +1,9 @@
 package com.gijun.commerce.client.web.feature.cart
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.CartText
@@ -13,6 +15,7 @@ import com.gijun.commerce.client.web.ui.Icon
 import com.gijun.commerce.client.web.ui.LoadView
 import com.gijun.commerce.client.web.ui.PageHeader
 import com.gijun.commerce.client.web.ui.StateBlock
+import com.gijun.commerce.client.web.ui.ToastAction
 import com.gijun.commerce.client.web.ui.Tone
 import com.gijun.commerce.client.web.ui.focusSoon
 import com.gijun.commerce.client.web.ui.toast
@@ -31,6 +34,8 @@ private const val EMPTY_ACTION_ID = "cart-empty-action"
 fun CartPage() {
     val state = rememberCartState()
     val scope = rememberCoroutineScope()
+    val undoToasts = remember { mutableListOf<() -> Unit>() }
+    DisposableEffect(Unit) { onDispose { undoToasts.forEach { it() } } }
 
     PageHeader(CartText.TITLE, SalesText.cartLimits)
     LoadView(state.cart, CartText.LOADING, onRetry = state::retry) { current ->
@@ -69,8 +74,17 @@ fun CartPage() {
                                     line = line,
                                     onQuantity = { quantity -> state.setQuantity(line.productId, quantity) },
                                     onRemove = {
-                                        state.remove(line.productId) { empty ->
-                                            toast(SalesText.REMOVED_FROM_CART, Tone.Info)
+                                        state.remove(line.productId) { removed, empty ->
+                                            val undo =
+                                                removed?.let {
+                                                    ToastAction(CartText.UNDO) {
+                                                        state.restore(it) {
+                                                            toast(CartText.RESTORED, Tone.Success)
+                                                            scope.focusSoon(LINES_TITLE_ID)
+                                                        }
+                                                    }
+                                                }
+                                            undoToasts += toast(SalesText.REMOVED_FROM_CART, Tone.Info, undo)
                                             scope.focusSoon(if (empty) EMPTY_ACTION_ID else LINES_TITLE_ID)
                                         }
                                     },

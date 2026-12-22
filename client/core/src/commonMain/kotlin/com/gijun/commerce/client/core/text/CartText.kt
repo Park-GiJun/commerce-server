@@ -8,6 +8,8 @@ object CartText {
     const val KEEP_SHOPPING = "쇼핑 계속하기"
     const val VIEW = "장바구니 보기"
     const val BACK = "장바구니로 돌아가기"
+    const val UNDO = "되돌리기"
+    const val RESTORED = "장바구니에 다시 담았습니다"
 
     fun quantityLabel(productName: String): String = "$productName 수량"
 

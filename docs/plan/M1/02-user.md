@@ -42,7 +42,7 @@
   - 요청 DTO의 `toCommand()`가 `Email.of()` · `RawPassword`를 만든다. 만들 수 없는 값은 400 `INVALID_REQUEST`, 읽을 수 없는 본문은 프레임워크의 400이다
   - 가입은 토큰 없이 온다. `X-User-Id`를 읽지 않고 행위자는 새 회원 자신이다 (F001 §5.1 · §6, ADR-0016)
   - 핸들러: `userId`를 UUID v4로 만든다 → 해시(트랜잭션 **밖**. 연결을 쥔 채 해시하지 않는다) → `UserModel.signUp`(시각은 `Clock`) → `write { }`에서 한 행을 넣는다
-  - 이메일 중복은 미리 읽어 판단하지 않고 UNIQUE 위반을 제약 이름으로 판별한다 (`ConstraintViolations.nameOf(e) == UserTable.UQ_EMAIL` → `EmailDuplicatedException`). 같은 이메일의 가입 둘이 동시에 와도 한쪽만 들어간다
+  - 이메일 중복은 미리 읽어 판단하지 않고 UNIQUE 위반을 제약 이름으로 판별한다. 판별은 핸들러가 아니라 `UserCommandPersistenceAdapter`가 한다 (`ConstraintViolations.nameOf(e) == UserTable.UQ_EMAIL` → `EmailDuplicatedException`, CLAUDE.md "예외: 번역은 경계에서". 본보기는 catalog의 `CategoryCommandPersistenceAdapter`). 핸들러에는 `try` / `catch`가 없다. 같은 이메일의 가입 둘이 동시에 와도 한쪽만 들어간다
   - 응답에 토큰 · 역할 · 감사 값을 싣지 않는다. `Idempotency-Key`는 받지 않는다 (같은 가입을 다시 보내면 409)
 - [ ] 6. 로그인 `POST /api/auth/login` → 200 `accessToken` · `expiresAt` (F001 §6, ADR-0004)
   - `AuthCommandWebAdapter` · `LoginUseCase` → `UserCommandHandler`. 쓰지 않지만 명령이다: 회원 행은 `read { }`(primary)로 읽는다. 가입 직후의 로그인이 replica 지연에 걸리지 않게 `query { }`를 쓰지 않는다 (ADR-0010)

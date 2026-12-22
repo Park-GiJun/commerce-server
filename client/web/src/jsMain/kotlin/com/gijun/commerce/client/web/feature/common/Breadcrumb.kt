@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.ui.AppLink
 import org.jetbrains.compose.web.dom.Li
 import org.jetbrains.compose.web.dom.Nav
@@ -28,7 +29,7 @@ fun categoryCrumbs(
 fun Breadcrumb(crumbs: List<Crumb>) {
     Nav({
         classes("breadcrumb")
-        attr("aria-label", "지금 위치")
+        attr("aria-label", ShopText.BREADCRUMB)
     }) {
         Ol {
             Li { AppLink(Route.MAIN_URL) { Text(DisplayText.MAIN) } }

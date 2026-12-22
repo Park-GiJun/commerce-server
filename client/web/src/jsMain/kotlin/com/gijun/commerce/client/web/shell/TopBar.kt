@@ -41,7 +41,7 @@ fun TopBar(
             id(NAV_ID)
             classes(TOP_NAV)
             if (menuOpen) classes("is-open")
-            attr("aria-label", "주 메뉴")
+            attr("aria-label", ShellText.MAIN_MENU)
             onClick { event -> if (event.target.asDynamic().closest("a") != null) onMenuClose() }
         }) {
             MenuItem.entries.filter { it.isVisibleTo(Session.role) }.forEach { item ->
@@ -68,11 +68,11 @@ fun TopBar(
             }
             IconButton(
                 icon = if (Theme.isDark) "sun" else "moon",
-                label = if (Theme.isDark) "밝은 화면으로 바꾸기" else "어두운 화면으로 바꾸기",
+                label = if (Theme.isDark) ShellText.THEME_TO_LIGHT else ShellText.THEME_TO_DARK,
             ) { Theme.toggle() }
             IconButton(
                 icon = if (menuOpen) "x" else "menu",
-                label = if (menuOpen) "메뉴 닫기" else "메뉴 열기",
+                label = if (menuOpen) ShellText.MENU_CLOSE else ShellText.MENU_OPEN,
                 extraClass = MENU_BUTTON,
                 expanded = menuOpen,
                 controls = NAV_ID,
@@ -86,7 +86,7 @@ private fun CartCount() {
     if (CartBadge.lineCount <= 0) return
     Span({ classes("ds-badge", "ds-badge-brand") }) {
         Text(CartBadge.lineCount.toString())
-        Span({ classes("sr-only") }) { Text("가지 담김") }
+        Span({ classes("sr-only") }) { Text(ShellText.CART_COUNT_SUFFIX) }
     }
 }
 
@@ -101,7 +101,7 @@ private fun Account() {
         classes("shell-user")
         attr("title", email)
     }) { Text(email) }
-    Button("로그아웃", ButtonVariant.Secondary, icon = "log-out", small = true) {
+    Button(ShellText.LOGOUT, ButtonVariant.Secondary, icon = "log-out", small = true) {
         Session.signOut()
         Router.go(Route.MAIN_URL)
     }

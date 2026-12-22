@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Category
 import com.gijun.commerce.client.core.nav.ListParams
 import com.gijun.commerce.client.core.nav.Route
+import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.web.ui.ChipLink
 import com.gijun.commerce.client.web.ui.FilterChips
 import org.jetbrains.compose.web.dom.Div
@@ -18,7 +19,7 @@ fun CategoryChips(
     val keep = params.toSearch()
     Div({ classes("chips") }) {
         FilterChips(
-            "분류 좁히기",
+            ShopText.NARROW_CATEGORY,
             options.map { ChipLink(it.name, Route.categoryUrl(it.categoryId) + keep, it.categoryId == currentId) },
         )
     }

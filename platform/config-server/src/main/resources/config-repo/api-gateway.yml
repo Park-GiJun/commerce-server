@@ -1,20 +1,32 @@
 # 라우트는 F001 §6 · F002 §6 진입점 API 표를 따른다. 서비스 내부 조회(/internal/**)는 gateway 에 열지 않는다.
+# max-swallow-size 는 nginx 의 본문 한도(3M)보다 크게 둔다. 작으면 본문을 읽기 전에 거절한 큰 업로드(예: 만료된 토큰의 401)가 응답 대신 연결 끊김이 된다.
 server:
   port: ${SERVER_PORT:19600}
+  tomcat:
+    max-swallow-size: 4MB
 
-# gateway 는 아직 WebFlux 다 (ADR-0018 "옮기는 순서" 3). 옮길 때 아래 둘을 지운다.
+# 본문은 gateway 가 풀지 않고 그대로 넘긴다. form 필터 둘을 끄고, Content-Length 를 지우지 않고, 문자 인코딩 필터가 Content-Type 에 charset 을 붙이지 않게 한다 (multipart 해석은 gateway 라이브러리가 스스로 끈다).
+# read-timeout 은 서비스의 커넥션 대기 3초 + 조회 문장 10초보다 길고 nginx 의 60초보다 짧다. 넘기면 504 다 (ADR-0019: 서킷 · 재시도는 두지 않는다).
 spring:
-  threads:
-    virtual:
+  servlet:
+    encoding:
       enabled: false
-  reactor:
-    context-propagation: auto
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 20s
   cloud:
     gateway:
       server:
-        webflux:
-          metrics:
-            enabled: true
+        webmvc:
+          form-filter:
+            enabled: false
+          remove-content-length-request-headers-filter:
+            enabled: false
           routes:
             - id: user-service
               uri: lb://user-service

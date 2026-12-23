@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
+      "revision": "c2a0e8e98af1356405b37d91e61d607f58e6f8a2"
     },
     "legend": {
       "entries": {
@@ -81,7 +81,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 77
+          "line": 75
         }
       ]
     },
@@ -93,7 +93,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 74
+          "line": 72
         }
       ]
     },
@@ -105,7 +105,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 64
+          "line": 62
         }
       ]
     }
@@ -238,7 +238,7 @@
         },
         {
           "path": "CLAUDE.md",
-          "line": 64
+          "line": 62
         }
       ]
     },
@@ -252,7 +252,7 @@
       "citations": [
         {
           "path": "CLAUDE.md",
-          "line": 74
+          "line": 72
         }
       ]
     },
@@ -266,8 +266,8 @@
       "citations": [
         {
           "path": "CLAUDE.md",
-          "line": 74,
-          "end_line": 77
+          "line": 72,
+          "end_line": 75
         },
         {
           "path": "libs/shared/src/main/kotlin/com/gijun/commerce/shared/infrastructure/config/CommerceKafkaAutoConfiguration.kt",

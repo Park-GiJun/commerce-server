@@ -30,8 +30,6 @@
 - 메시징: **`spring-kafka`** (Reactor Kafka 미사용) · 관측: **Micrometer Tracing(OTel)**
 - 캐시/상태: 처음엔 쓰지 않는다. 필요가 측정으로 확인되면 Redis(Redisson)를 넣고 ADR에 적는다
 
-> **gateway만 아직 WebFlux다** (ADR-0018 "옮기는 순서" 3). `libs/shared`와 서비스 여덟은 옮겼다. 옮기기 전에 gateway를 고칠 때는 지금 코드의 방식을 따르고, `config-repo/api-gateway.yml`이 공통 설정(가상 스레드)을 끄고 있는 것을 그대로 둔다. 옮기면 이 문단을 지운다.
-
 ## 누가 무엇을 만드는가
 
 **코드는 사용자가 쓴다. Claude는 설계 보조, 문서화, 리뷰, 커밋 히스토리를 맡는다.**

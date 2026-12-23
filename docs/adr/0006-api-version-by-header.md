@@ -5,10 +5,10 @@
 
 ## 맥락
 - 진입점 API(F001 §6)는 콘솔 · 다른 클라이언트가 함께 쓴다. 응답 모양을 바꿔야 할 때 기존 클라이언트를 깨지 않고 새 모양을 함께 낼 방법이 필요하다.
-- Spring Framework 7은 API 버전을 프레임워크가 고른다. 매핑에 `@RequestMapping(version = "1")`처럼 버전을 달고, 요청에서 버전을 꺼내는 방법(헤더 · 쿼리 · 경로 · 미디어 타입 파라미터)은 `ApiVersionStrategy` 하나로 정한다. Boot는 이를 `spring.mvc.apiversion.*`(WebFlux 앱은 `spring.webflux.apiversion.*`)로 설정한다.
+- Spring Framework 7은 API 버전을 프레임워크가 고른다. 매핑에 `@RequestMapping(version = "1")`처럼 버전을 달고, 요청에서 버전을 꺼내는 방법(헤더 · 쿼리 · 경로 · 미디어 타입 파라미터)은 `ApiVersionStrategy` 하나로 정한다. Boot는 이를 `spring.mvc.apiversion.*`로 설정한다.
 - 매핑에 `version`을 달았는데 버전 전략이 없으면 앱이 기동 때 실패한다.
 - gateway 라우트(`config-repo/api-gateway.yml`)는 `/api/orders`처럼 버전 없는 경로를 쓴다.
-- Spring Cloud Gateway 5.0(`GatewayAutoConfiguration$GatewayWebFluxApiVersionConfig`)은 같은 `spring.webflux.apiversion.use.*`가 있으면 gateway 자신에게도 버전 처리를 켠다. 버전을 필수로 하지 않고 모든 버전을 허용하지만, 요청마다 헤더를 꺼내 버전으로 해석한다.
+- Spring Cloud Gateway Server WebMVC(`GatewayServerMvcAutoConfiguration$GatewayMvcApiVersionConfig`)는 같은 `spring.mvc.apiversion.use.*`가 있으면 gateway 자신에게도 버전 처리를 켠다. 버전을 필수로 하지 않고 모든 버전을 허용하지만, 요청마다 헤더를 꺼내 버전으로 해석한다.
 
 ## 결정
 - **API 버전은 요청 헤더 `X-API-Version`으로 받는다.** 값은 정수 하나(`1`, `2` …)다.
@@ -19,7 +19,7 @@
 - **버전 설정은 진입점 API가 있는 서비스에만 둔다.** `config-repo/<svc>-service.yml`의 `spring.mvc.apiversion`에 `use.header: X-API-Version`, `default: 1`, `supported: 1`. 지금은 서비스 여덟 모두에 있다.
   - 공통 `config-repo/application.yml`에 두지 않는 것은 gateway도 그 파일을 읽기 때문이다. 두면 gateway도 위의 버전 처리를 켜서 요청마다 헤더를 해석한다. 버전을 고르는 일이 서비스와 gateway 두 곳에 생기고, 해석하지 못하는 값은 서비스에 닿기 전에 gateway에서 걸릴 수 있다.
   - `config-server`와 `discovery-server`는 서블릿 앱이고 Config Server에서 설정을 받지 않으므로 이 설정과 상관없다.
-- **gateway는 버전을 해석하지 않고 헤더를 그대로 넘긴다.** gateway의 라우트는 `Path`만 보고, 전역 필터(`UserIdentityHeaderFilter`)는 `X-User-*`만 지우거나 덮어쓴다. `X-API-Version`은 손대지 않고 서비스에 전달된다. 라우트를 버전으로 나누는 `Version` 술어는 쓰지 않는다.
+- **gateway는 버전을 해석하지 않고 헤더를 그대로 넘긴다.** gateway의 라우트는 `Path`만 보고, 모든 라우트에 걸리는 헤더 필터(`UserIdentityHeaderFilter`)는 `X-User-*`만 지우거나 덮어쓴다. `X-API-Version`은 손대지 않고 서비스에 전달된다. 라우트를 버전으로 나누는 `Version` 술어는 쓰지 않는다.
 
 ## 대안
 - **경로에 버전을 넣는다 (`/api/v1/orders`)**: 눈에 잘 보이고 브라우저 · 로그에서 바로 구별된다. 대신 버전을 올릴 때마다 gateway 라우트가 버전 수만큼 늘고, 한 자원의 주소가 버전마다 달라진다. 경로 일부만 바뀐 API도 클라이언트가 모든 경로를 바꿔야 한다.

@@ -1,48 +1,33 @@
 package com.gijun.commerce.apigateway.security
 
-import java.security.Principal
-import kotlinx.coroutines.reactor.awaitSingleOrNull
-import kotlinx.coroutines.reactor.mono
-import org.springframework.cloud.gateway.filter.GatewayFilterChain
-import org.springframework.cloud.gateway.filter.GlobalFilter
+import org.springframework.cloud.gateway.server.mvc.filter.HttpHeadersFilter.RequestHttpHeadersFilter
 import org.springframework.core.Ordered
 import org.springframework.http.HttpHeaders
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Component
-import org.springframework.web.server.ServerWebExchange
-import reactor.core.publisher.Mono
+import org.springframework.web.servlet.function.ServerRequest
 
 @Component
 class UserIdentityHeaderFilter :
-    GlobalFilter,
+    RequestHttpHeadersFilter,
     Ordered {
-    override fun filter(
-        exchange: ServerWebExchange,
-        chain: GatewayFilterChain,
-    ): Mono<Void> =
-        mono {
-            val userId = authenticatedUserId(exchange)
-            val request =
-                exchange.request
-                    .mutate()
-                    .headers { headers ->
-                        stripClientIdentity(headers)
-                        if (userId != null) headers.set(USER_ID_HEADER, userId)
-                    }.build()
-            chain.filter(exchange.mutate().request(request).build()).awaitSingleOrNull()
-        }.then()
-
-    override fun getOrder(): Int = Ordered.HIGHEST_PRECEDENCE
-
-    private fun stripClientIdentity(headers: HttpHeaders) {
-        headers
-            .headerNames()
-            .filter { it.startsWith(USER_HEADER_PREFIX, ignoreCase = true) }
-            .forEach(headers::remove)
+    override fun apply(
+        input: HttpHeaders,
+        request: ServerRequest,
+    ): HttpHeaders {
+        val headers = HttpHeaders()
+        input
+            .headerSet()
+            .filterNot { (name, _) -> name.startsWith(USER_HEADER_PREFIX, ignoreCase = true) }
+            .forEach { (name, values) -> headers.addAll(name, values) }
+        authenticatedUserId(request)?.let { headers.set(USER_ID_HEADER, it) }
+        return headers
     }
 
-    private suspend fun authenticatedUserId(exchange: ServerWebExchange): String? =
-        (exchange.getPrincipal<Principal>().awaitSingleOrNull() as? JwtAuthenticationToken)?.token?.subject
+    override fun getOrder(): Int = Ordered.LOWEST_PRECEDENCE
+
+    private fun authenticatedUserId(request: ServerRequest): String? =
+        (request.servletRequest().userPrincipal as? JwtAuthenticationToken)?.token?.subject
 
     private companion object {
         const val USER_HEADER_PREFIX = "X-User-"

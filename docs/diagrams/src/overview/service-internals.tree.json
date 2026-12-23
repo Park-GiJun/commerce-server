@@ -11,7 +11,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
+      "revision": "c2a0e8e98af1356405b37d91e61d607f58e6f8a2"
     },
     "return": {
       "href": "index.html",
@@ -30,8 +30,8 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 184,
-          "end_line": 187
+          "line": 182,
+          "end_line": 185
         }
       ]
     },
@@ -44,7 +44,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 188
+          "line": 186
         }
       ]
     },
@@ -57,7 +57,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 188
+          "line": 186
         }
       ]
     },
@@ -70,7 +70,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 188
+          "line": 186
         }
       ]
     },
@@ -83,7 +83,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 189
+          "line": 187
         }
       ]
     },
@@ -96,11 +96,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 190
+          "line": 188
         },
         {
           "path": "CLAUDE.md",
-          "line": 140
+          "line": 138
         }
       ]
     },
@@ -113,7 +113,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 191
+          "line": 189
         }
       ]
     },
@@ -126,15 +126,15 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 192
+          "line": 190
         },
         {
           "path": "CLAUDE.md",
-          "line": 86
+          "line": 84
         },
         {
           "path": "CLAUDE.md",
-          "line": 207
+          "line": 205
         }
       ]
     },
@@ -147,11 +147,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 193
+          "line": 191
         },
         {
           "path": "CLAUDE.md",
-          "line": 207
+          "line": 205
         }
       ]
     },
@@ -164,11 +164,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 194
+          "line": 192
         },
         {
           "path": "CLAUDE.md",
-          "line": 208
+          "line": 206
         }
       ]
     },
@@ -181,11 +181,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 195
+          "line": 193
         },
         {
           "path": "CLAUDE.md",
-          "line": 203
+          "line": 201
         }
       ]
     },
@@ -198,12 +198,12 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 196
+          "line": 194
         },
         {
           "path": "CLAUDE.md",
-          "line": 203,
-          "end_line": 206
+          "line": 201,
+          "end_line": 204
         }
       ]
     },
@@ -216,11 +216,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 197
+          "line": 195
         },
         {
           "path": "CLAUDE.md",
-          "line": 74
+          "line": 72
         }
       ]
     },
@@ -233,7 +233,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 198
+          "line": 196
         }
       ]
     },
@@ -246,11 +246,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 199
+          "line": 197
         },
         {
           "path": "CLAUDE.md",
-          "line": 86
+          "line": 84
         }
       ]
     }

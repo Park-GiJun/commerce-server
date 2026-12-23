@@ -8,12 +8,11 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 private object RawBackfillTable : Table("product_copy_backfill") {
     val backfillSource = varchar("source", 32)
@@ -24,7 +23,7 @@ class ProductCopyTableTest :
     FunSpec({
         val startedAt = Instant.parse("2026-12-13T00:00:00Z")
 
-        suspend fun TestDatabase.start(nextCursor: String? = null): String? =
+        fun TestDatabase.start(nextCursor: String? = null): String? =
             violationOf {
                 ProductCopyBackfillTable.insert {
                     it[backfillSource] = BackfillSource.CATALOG_PRODUCT

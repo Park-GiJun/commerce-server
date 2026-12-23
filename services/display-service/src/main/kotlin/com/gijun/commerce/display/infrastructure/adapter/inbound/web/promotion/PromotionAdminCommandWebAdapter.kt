@@ -30,14 +30,14 @@ class PromotionAdminCommandWebAdapter(
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    suspend fun createPromotion(
+    fun createPromotion(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @RequestBody request: CreatePromotionRequest,
     ): ApiResponse<AdminPromotionResponse> =
         ApiResponse.ok(AdminPromotionResponse.from(createPromotionUseCase.createPromotion(request.toCommand(actorId(userId)))))
 
     @PostMapping("/{promotionId}/publish")
-    suspend fun publishPromotion(
+    fun publishPromotion(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable promotionId: String,
     ): ApiResponse<AdminPromotionResponse> {
@@ -46,7 +46,7 @@ class PromotionAdminCommandWebAdapter(
     }
 
     @PostMapping("/{promotionId}/end")
-    suspend fun endPromotion(
+    fun endPromotion(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable promotionId: String,
     ): ApiResponse<AdminPromotionResponse> {

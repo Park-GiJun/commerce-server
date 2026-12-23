@@ -31,10 +31,9 @@ import io.kotest.matchers.shouldBe
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("행사 명령 핸들러")
 class PromotionCommandHandlerTest :
@@ -60,10 +59,10 @@ class PromotionCommandHandlerTest :
 
         fun end(number: Int = 1) = EndPromotionCommand(PromotionId(id(number)), actor)
 
-        suspend fun TestDatabase.find(promotionId: String = id(1)): ResultRow =
+        fun TestDatabase.find(promotionId: String = id(1)): ResultRow =
             transactions.read { PromotionTable.selectAll().where { PromotionTable.promotionId eq promotionId }.single() }
 
-        suspend fun TestDatabase.count(): Long = transactions.read { PromotionTable.selectAll().count() }
+        fun TestDatabase.count(): Long = transactions.read { PromotionTable.selectAll().count() }
 
         test("만들면 DRAFT 행이 생기고 만든 · 고친 시각과 사람은 Clock 과 명령의 것이며 노출 중이 아니다") {
             TestDatabase.migrated("display").use { db ->

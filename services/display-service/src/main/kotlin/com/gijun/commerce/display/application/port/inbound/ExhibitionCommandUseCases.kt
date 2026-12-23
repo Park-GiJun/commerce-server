@@ -6,13 +6,13 @@ import com.gijun.commerce.display.application.dto.command.PublishExhibitionComma
 import com.gijun.commerce.display.application.dto.result.AdminExhibitionResult
 
 interface CreateExhibitionUseCase {
-    suspend fun createExhibition(command: CreateExhibitionCommand): AdminExhibitionResult
+    fun createExhibition(command: CreateExhibitionCommand): AdminExhibitionResult
 }
 
 interface PublishExhibitionUseCase {
-    suspend fun publishExhibition(command: PublishExhibitionCommand): AdminExhibitionResult
+    fun publishExhibition(command: PublishExhibitionCommand): AdminExhibitionResult
 }
 
 interface EndExhibitionUseCase {
-    suspend fun endExhibition(command: EndExhibitionCommand): AdminExhibitionResult
+    fun endExhibition(command: EndExhibitionCommand): AdminExhibitionResult
 }

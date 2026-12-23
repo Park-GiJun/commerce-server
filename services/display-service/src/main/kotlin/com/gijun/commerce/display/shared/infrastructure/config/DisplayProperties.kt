@@ -7,7 +7,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 data class DisplayProperties(
     val copyBackfillPageSize: Int,
     val copyBackfillRetryInterval: Duration,
-    val catalogClientTimeout: Duration,
 ) {
     init {
         require(copyBackfillPageSize in 1..MAX_PAGE_SIZE) {
@@ -15,9 +14,6 @@ data class DisplayProperties(
         }
         require(!copyBackfillRetryInterval.isNegative && !copyBackfillRetryInterval.isZero) {
             "commerce.display.copy-backfill-retry-interval 은 0보다 커야 한다: $copyBackfillRetryInterval"
-        }
-        require(!catalogClientTimeout.isNegative && !catalogClientTimeout.isZero) {
-            "commerce.display.catalog-client-timeout 은 0보다 커야 한다: $catalogClientTimeout"
         }
     }
 

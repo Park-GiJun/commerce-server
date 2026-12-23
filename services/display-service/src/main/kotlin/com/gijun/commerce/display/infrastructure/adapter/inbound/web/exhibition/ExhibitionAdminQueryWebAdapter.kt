@@ -22,7 +22,7 @@ class ExhibitionAdminQueryWebAdapter(
     private val getAdminExhibitionUseCase: GetAdminExhibitionUseCase,
 ) {
     @GetMapping
-    suspend fun listAdminExhibitions(
+    fun listAdminExhibitions(
         @RequestParam(required = false) status: String?,
         @RequestParam(required = false) size: String?,
         @RequestParam(required = false) cursor: String?,
@@ -32,7 +32,7 @@ class ExhibitionAdminQueryWebAdapter(
     }
 
     @GetMapping("/{exhibitionId}")
-    suspend fun getAdminExhibition(
+    fun getAdminExhibition(
         @PathVariable exhibitionId: String,
     ): ApiResponse<AdminExhibitionResponse> {
         val query = GetAdminExhibitionQuery(requestValue("exhibitionId") { ExhibitionId(exhibitionId) })

@@ -15,13 +15,12 @@ import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.statements.UpdateStatement
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 private object RawPromotionTable : Table("promotion") {
     val promotionId = varchar("promotion_id", 36)
@@ -32,10 +31,10 @@ private object RawPromotionTable : Table("promotion") {
 @DisplayName("행사 표")
 class PromotionTableTest :
     FunSpec({
-        suspend fun TestDatabase.find(promotionId: String = id(1)): ResultRow =
+        fun TestDatabase.find(promotionId: String = id(1)): ResultRow =
             transactions.read { PromotionTable.selectAll().where { PromotionTable.promotionId eq promotionId }.single() }
 
-        suspend fun TestDatabase.violationOfUpdate(body: PromotionTable.(UpdateStatement) -> Unit): String? =
+        fun TestDatabase.violationOfUpdate(body: PromotionTable.(UpdateStatement) -> Unit): String? =
             violationOf { PromotionTable.update({ PromotionTable.promotionId eq id(1) }) { body(it) } }
 
         test("넣은 DRAFT 배너를 읽으면 값이 그대로이고 공개 · 종료 시각이 없다") {

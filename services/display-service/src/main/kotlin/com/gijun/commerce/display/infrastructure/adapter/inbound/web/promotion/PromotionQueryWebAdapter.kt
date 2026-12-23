@@ -13,6 +13,6 @@ class PromotionQueryWebAdapter(
     private val getVisiblePromotionsUseCase: GetVisiblePromotionsUseCase,
 ) {
     @GetMapping
-    suspend fun getVisiblePromotions(): ApiResponse<VisiblePromotionsResponse> =
+    fun getVisiblePromotions(): ApiResponse<VisiblePromotionsResponse> =
         ApiResponse.ok(VisiblePromotionsResponse.from(getVisiblePromotionsUseCase.getVisiblePromotions()))
 }

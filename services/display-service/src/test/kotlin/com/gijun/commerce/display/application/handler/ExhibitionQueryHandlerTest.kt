@@ -40,9 +40,9 @@ class ExhibitionQueryHandlerTest :
                 Clock.fixed(now, ZoneOffset.UTC),
             )
 
-        suspend fun TestDatabase.copies() = (1..9).forEach { insertProductCopy("P%04d".format(it), price = it * 1_000L) }
+        fun TestDatabase.copies() = (1..9).forEach { insertProductCopy("P%04d".format(it), price = it * 1_000L) }
 
-        suspend fun TestDatabase.exhibition(
+        fun TestDatabase.exhibition(
             number: Int,
             productIds: List<String> = listOf("P000$number"),
             displayOrder: Int = 0,

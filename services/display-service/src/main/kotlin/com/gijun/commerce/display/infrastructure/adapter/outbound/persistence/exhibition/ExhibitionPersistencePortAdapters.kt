@@ -10,7 +10,6 @@ import com.gijun.commerce.display.domain.display.vo.AdminDisplayCursor
 import com.gijun.commerce.display.domain.exhibition.model.ExhibitionModel
 import com.gijun.commerce.display.domain.exhibition.vo.ExhibitionId
 import java.util.UUID
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -21,12 +20,12 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.springframework.stereotype.Component
 
-private suspend fun withProducts(rows: List<ResultRow>): List<ExhibitionModel> {
+private fun withProducts(rows: List<ResultRow>): List<ExhibitionModel> {
     if (rows.isEmpty()) return emptyList()
     val productIds =
         ExhibitionProductTable
@@ -40,7 +39,7 @@ private suspend fun withProducts(rows: List<ResultRow>): List<ExhibitionModel> {
 
 @Component
 class ExhibitionQueryPersistenceAdapter : ExhibitionQueryPersistencePort {
-    override suspend fun findVisible(condition: VisibleExhibitionCondition): List<ExhibitionModel> =
+    override fun findVisible(condition: VisibleExhibitionCondition): List<ExhibitionModel> =
         withProducts(
             ExhibitionTable
                 .selectAll()
@@ -56,7 +55,7 @@ class ExhibitionQueryPersistenceAdapter : ExhibitionQueryPersistencePort {
                 .toList(),
         )
 
-    override suspend fun findById(exhibitionId: ExhibitionId): ExhibitionModel? =
+    override fun findById(exhibitionId: ExhibitionId): ExhibitionModel? =
         withProducts(
             ExhibitionTable
                 .selectAll()
@@ -64,7 +63,7 @@ class ExhibitionQueryPersistenceAdapter : ExhibitionQueryPersistencePort {
                 .toList(),
         ).singleOrNull()
 
-    override suspend fun findAll(condition: AdminDisplayListCondition): List<ExhibitionModel> {
+    override fun findAll(condition: AdminDisplayListCondition): List<ExhibitionModel> {
         val conditions =
             listOfNotNull(
                 condition.status?.let { ExhibitionTable.status eq it },
@@ -87,9 +86,9 @@ class ExhibitionQueryPersistenceAdapter : ExhibitionQueryPersistencePort {
 
 @Component
 class ExhibitionCommandPersistenceAdapter : ExhibitionCommandPersistencePort {
-    override suspend fun nextExhibitionId(): ExhibitionId = ExhibitionId(UUID.randomUUID().toString())
+    override fun nextExhibitionId(): ExhibitionId = ExhibitionId(UUID.randomUUID().toString())
 
-    override suspend fun findByIdForUpdate(exhibitionId: ExhibitionId): ExhibitionModel? =
+    override fun findByIdForUpdate(exhibitionId: ExhibitionId): ExhibitionModel? =
         withProducts(
             ExhibitionTable
                 .selectAll()
@@ -98,7 +97,7 @@ class ExhibitionCommandPersistenceAdapter : ExhibitionCommandPersistencePort {
                 .toList(),
         ).singleOrNull()
 
-    override suspend fun insert(exhibition: ExhibitionModel) {
+    override fun insert(exhibition: ExhibitionModel) {
         ExhibitionTable.insert { assign(it, exhibition) }
         exhibition.products.productIds.forEachIndexed { index, productId ->
             ExhibitionProductTable.insert {
@@ -109,7 +108,7 @@ class ExhibitionCommandPersistenceAdapter : ExhibitionCommandPersistencePort {
         }
     }
 
-    override suspend fun updateStatus(
+    override fun updateStatus(
         exhibition: ExhibitionModel,
         from: DisplayStatus,
     ): Boolean =

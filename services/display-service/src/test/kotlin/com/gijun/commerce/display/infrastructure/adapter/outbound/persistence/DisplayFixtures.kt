@@ -8,7 +8,7 @@ import com.gijun.commerce.display.infrastructure.adapter.outbound.persistence.pr
 import com.gijun.commerce.display.infrastructure.adapter.outbound.persistence.promotion.PromotionTable
 import com.gijun.commerce.shared.testing.TestDatabase
 import java.time.Instant
-import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.jdbc.insert
 
 object DisplayFixtures {
     const val ADMIN = "0b9f4c1e-6f0a-4a57-9d55-1c2f3a4b5c6d"
@@ -21,7 +21,7 @@ object DisplayFixtures {
 
     fun id(number: Int): String = "00000000-0000-4000-8000-%012d".format(number)
 
-    suspend fun TestDatabase.insertPromotion(
+    fun TestDatabase.insertPromotion(
         promotionId: String = id(1),
         placement: PromotionPlacement = PromotionPlacement.BANNER,
         title: String = "방송 시작 세트",
@@ -54,7 +54,7 @@ object DisplayFixtures {
         }
     }
 
-    suspend fun TestDatabase.insertExhibition(
+    fun TestDatabase.insertExhibition(
         exhibitionId: String = id(1),
         title: String = "방송 시작 세트",
         description: String = "마이크부터 조명까지",
@@ -91,7 +91,7 @@ object DisplayFixtures {
         }
     }
 
-    suspend fun TestDatabase.insertProductCopy(
+    fun TestDatabase.insertProductCopy(
         productId: String,
         name: String = "상품 $productId",
         price: Long = 10_000,

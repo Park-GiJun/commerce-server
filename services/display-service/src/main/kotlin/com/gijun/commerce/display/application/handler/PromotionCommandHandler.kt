@@ -22,7 +22,7 @@ class PromotionCommandHandler(
 ) : CreatePromotionUseCase,
     PublishPromotionUseCase,
     EndPromotionUseCase {
-    override suspend fun createPromotion(command: CreatePromotionCommand): AdminPromotionResult {
+    override fun createPromotion(command: CreatePromotionCommand): AdminPromotionResult {
         val now = clock.instant()
         return transactions.write {
             val promotion =
@@ -42,7 +42,7 @@ class PromotionCommandHandler(
         }
     }
 
-    override suspend fun publishPromotion(command: PublishPromotionCommand): AdminPromotionResult {
+    override fun publishPromotion(command: PublishPromotionCommand): AdminPromotionResult {
         val now = clock.instant()
         return transactions.write {
             val promotion =
@@ -53,7 +53,7 @@ class PromotionCommandHandler(
         }
     }
 
-    override suspend fun endPromotion(command: EndPromotionCommand): AdminPromotionResult {
+    override fun endPromotion(command: EndPromotionCommand): AdminPromotionResult {
         val now = clock.instant()
         return transactions.write {
             val promotion =

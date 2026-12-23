@@ -6,21 +6,21 @@ import com.gijun.commerce.display.domain.productcopy.model.ProductCopyModel
 import java.time.Instant
 
 interface ProductCopyQueryPersistencePort {
-    suspend fun findByIds(productIds: Collection<ProductId>): List<ProductCopyModel>
+    fun findByIds(productIds: Collection<ProductId>): List<ProductCopyModel>
 }
 
 interface ProductCopyCommandPersistencePort {
-    suspend fun upsert(copy: ProductCopyModel)
+    fun upsert(copy: ProductCopyModel)
 
-    suspend fun insertIfAbsent(copies: List<ProductCopyModel>): Int
+    fun insertIfAbsent(copies: List<ProductCopyModel>): Int
 }
 
 interface ProductCopyBackfillPersistencePort {
-    suspend fun find(): ProductCopyBackfillModel?
+    fun find(): ProductCopyBackfillModel?
 
-    suspend fun start(startedAt: Instant)
+    fun start(startedAt: Instant)
 
-    suspend fun advance(nextCursor: String)
+    fun advance(nextCursor: String)
 
-    suspend fun complete(completedAt: Instant)
+    fun complete(completedAt: Instant)
 }

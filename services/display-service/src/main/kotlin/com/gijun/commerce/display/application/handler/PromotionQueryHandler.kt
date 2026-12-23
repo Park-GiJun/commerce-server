@@ -22,7 +22,7 @@ class PromotionQueryHandler(
     private val clock: Clock,
 ) : GetVisiblePromotionsUseCase,
     ListAdminPromotionsUseCase {
-    override suspend fun getVisiblePromotions(): VisiblePromotionsResult {
+    override fun getVisiblePromotions(): VisiblePromotionsResult {
         val now = clock.instant()
         return transactions.query {
             val strips =
@@ -33,7 +33,7 @@ class PromotionQueryHandler(
         }
     }
 
-    override suspend fun listAdminPromotions(query: ListAdminPromotionsQuery): AdminPromotionPageResult {
+    override fun listAdminPromotions(query: ListAdminPromotionsQuery): AdminPromotionPageResult {
         val now = clock.instant()
         val rows =
             transactions.query {

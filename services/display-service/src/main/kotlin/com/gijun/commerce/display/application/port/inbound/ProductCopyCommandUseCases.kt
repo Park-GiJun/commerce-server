@@ -5,9 +5,9 @@ import com.gijun.commerce.display.application.dto.command.BackfillProductCopiesC
 import com.gijun.commerce.display.application.dto.result.BackfillProductCopiesResult
 
 interface ApplyProductPublishedUseCase {
-    suspend fun applyProductPublished(command: ApplyProductPublishedCommand)
+    fun applyProductPublished(command: ApplyProductPublishedCommand)
 }
 
 interface BackfillProductCopiesUseCase {
-    suspend fun backfillNextPage(command: BackfillProductCopiesCommand): BackfillProductCopiesResult
+    fun backfillNextPage(command: BackfillProductCopiesCommand): BackfillProductCopiesResult
 }

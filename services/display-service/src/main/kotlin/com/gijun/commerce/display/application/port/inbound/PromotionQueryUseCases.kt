@@ -5,9 +5,9 @@ import com.gijun.commerce.display.application.dto.result.AdminPromotionPageResul
 import com.gijun.commerce.display.application.dto.result.VisiblePromotionsResult
 
 interface GetVisiblePromotionsUseCase {
-    suspend fun getVisiblePromotions(): VisiblePromotionsResult
+    fun getVisiblePromotions(): VisiblePromotionsResult
 }
 
 interface ListAdminPromotionsUseCase {
-    suspend fun listAdminPromotions(query: ListAdminPromotionsQuery): AdminPromotionPageResult
+    fun listAdminPromotions(query: ListAdminPromotionsQuery): AdminPromotionPageResult
 }

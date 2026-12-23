@@ -37,7 +37,7 @@ class ExhibitionAdminCommandWebAdapterTest :
         var failure: DomainException? = null
         val createExhibition =
             object : CreateExhibitionUseCase {
-                override suspend fun createExhibition(command: CreateExhibitionCommand): AdminExhibitionResult {
+                override fun createExhibition(command: CreateExhibitionCommand): AdminExhibitionResult {
                     created += command
                     failure?.let { throw it }
                     val exhibition = draftExhibition()
@@ -47,7 +47,7 @@ class ExhibitionAdminCommandWebAdapterTest :
             }
         val publishExhibition =
             object : PublishExhibitionUseCase {
-                override suspend fun publishExhibition(command: PublishExhibitionCommand): AdminExhibitionResult {
+                override fun publishExhibition(command: PublishExhibitionCommand): AdminExhibitionResult {
                     published += command
                     failure?.let { throw it }
                     return AdminExhibitionResult.of(draftExhibition().publish(DURING, ACTOR), DURING)
@@ -55,7 +55,7 @@ class ExhibitionAdminCommandWebAdapterTest :
             }
         val endExhibition =
             object : EndExhibitionUseCase {
-                override suspend fun endExhibition(command: EndExhibitionCommand): AdminExhibitionResult {
+                override fun endExhibition(command: EndExhibitionCommand): AdminExhibitionResult {
                     ended += command
                     failure?.let { throw it }
                     return AdminExhibitionResult.of(draftExhibition().end(DURING, ACTOR), DURING)

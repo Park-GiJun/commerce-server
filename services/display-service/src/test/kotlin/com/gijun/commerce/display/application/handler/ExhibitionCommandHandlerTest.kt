@@ -37,13 +37,10 @@ import io.kotest.matchers.string.shouldContain
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("기획전 명령 핸들러")
 class ExhibitionCommandHandlerTest :
@@ -73,19 +70,18 @@ class ExhibitionCommandHandlerTest :
 
         fun end(number: Int = 1) = EndExhibitionCommand(ExhibitionId(id(number)), actor)
 
-        suspend fun TestDatabase.find(exhibitionId: String = id(1)): ResultRow =
+        fun TestDatabase.find(exhibitionId: String = id(1)): ResultRow =
             transactions.read { ExhibitionTable.selectAll().where { ExhibitionTable.exhibitionId eq exhibitionId }.single() }
 
-        suspend fun TestDatabase.count(): Long = transactions.read { ExhibitionTable.selectAll().count() }
+        fun TestDatabase.count(): Long = transactions.read { ExhibitionTable.selectAll().count() }
 
-        suspend fun TestDatabase.products(exhibitionId: String): List<Pair<Int, String>> =
+        fun TestDatabase.products(exhibitionId: String): List<Pair<Int, String>> =
             transactions.read {
                 ExhibitionProductTable
                     .selectAll()
                     .where { ExhibitionProductTable.exhibitionId eq exhibitionId }
                     .orderBy(ExhibitionProductTable.position to SortOrder.ASC)
                     .map { it[ExhibitionProductTable.position].toInt() to it[ExhibitionProductTable.productId] }
-                    .toList()
             }
 
         test("사본이 있는 상품으로 만들면 DRAFT 기획전과 상품 자리가 요청의 순서대로 생긴다") {

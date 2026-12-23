@@ -1,13 +1,13 @@
 package com.gijun.commerce.display.infrastructure.adapter.outbound.client
 
+import org.springframework.cloud.openfeign.FeignClient
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
-import org.springframework.web.service.annotation.GetExchange
-import org.springframework.web.service.annotation.HttpExchange
 
-@HttpExchange("/internal/products")
+@FeignClient(name = "catalog-service", path = "/internal/products")
 interface CatalogProductHttpClient {
-    @GetExchange
-    suspend fun listProducts(
+    @GetMapping
+    fun listProducts(
         @RequestParam size: Int,
         @RequestParam(required = false) cursor: String?,
     ): CatalogProductPageEnvelope

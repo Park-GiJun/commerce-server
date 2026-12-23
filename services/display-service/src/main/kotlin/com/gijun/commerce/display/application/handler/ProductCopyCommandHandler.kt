@@ -23,7 +23,7 @@ class ProductCopyCommandHandler(
     private val clock: Clock,
 ) : ApplyProductPublishedUseCase,
     BackfillProductCopiesUseCase {
-    override suspend fun applyProductPublished(command: ApplyProductPublishedCommand) {
+    override fun applyProductPublished(command: ApplyProductPublishedCommand) {
         transactions.write {
             if (processedEvents.markProcessed(PRODUCT_PUBLISHED_CONSUMER, command.eventId)) {
                 copies.upsert(command.copy)
@@ -31,7 +31,7 @@ class ProductCopyCommandHandler(
         }
     }
 
-    override suspend fun backfillNextPage(command: BackfillProductCopiesCommand): BackfillProductCopiesResult {
+    override fun backfillNextPage(command: BackfillProductCopiesCommand): BackfillProductCopiesResult {
         val progress = transactions.read { backfills.find() }
         if (progress?.isCompleted == true) return BackfillProductCopiesResult.ALREADY_COMPLETED
         val page = catalog.fetchPublishedProducts(command.pageSize, progress?.nextCursor)

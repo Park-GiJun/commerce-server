@@ -28,7 +28,7 @@ class PromotionQueryHandlerTest :
         fun TestDatabase.handler(now: Instant = during) =
             PromotionQueryHandler(transactions, PromotionQueryPersistenceAdapter(), Clock.fixed(now, ZoneOffset.UTC))
 
-        suspend fun TestDatabase.banner(
+        fun TestDatabase.banner(
             number: Int,
             displayOrder: Int = 0,
             startsAt: Instant = STARTS_AT,
@@ -44,7 +44,7 @@ class PromotionQueryHandlerTest :
             createdAt = createdAt,
         )
 
-        suspend fun TestDatabase.strip(
+        fun TestDatabase.strip(
             number: Int,
             displayOrder: Int = 0,
             status: DisplayStatus = DisplayStatus.PUBLISHED,

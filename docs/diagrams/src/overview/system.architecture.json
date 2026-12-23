@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
+      "revision": "c2a0e8e98af1356405b37d91e61d607f58e6f8a2"
     },
     "viewBox": [
       1380,
@@ -139,13 +139,13 @@
       "sources": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 102,
-          "end_line": 110
+          "line": 101,
+          "end_line": 109
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 20
+          "line": 31,
+          "end_line": 32
         }
       ],
       "drilldowns": [
@@ -173,8 +173,8 @@
       "sources": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         },
         {
           "path": "docs/adr/0004-jwt-es256-gateway-verification.md",
@@ -214,8 +214,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 22
+          "line": 31,
+          "end_line": 34
         }
       ],
       "drilldowns": [
@@ -247,8 +247,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 23,
-          "end_line": 26
+          "line": 35,
+          "end_line": 38
         }
       ],
       "drilldowns": [
@@ -288,8 +288,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 47,
-          "end_line": 50
+          "line": 59,
+          "end_line": 62
         }
       ],
       "drilldowns": [
@@ -329,8 +329,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 27,
-          "end_line": 30
+          "line": 39,
+          "end_line": 42
         }
       ],
       "drilldowns": [
@@ -366,8 +366,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 35,
-          "end_line": 38
+          "line": 47,
+          "end_line": 50
         }
       ],
       "drilldowns": [
@@ -411,8 +411,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 31,
-          "end_line": 34
+          "line": 43,
+          "end_line": 46
         }
       ],
       "drilldowns": [
@@ -444,8 +444,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 39,
-          "end_line": 42
+          "line": 51,
+          "end_line": 54
         }
       ],
       "drilldowns": [
@@ -481,8 +481,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 43,
-          "end_line": 46
+          "line": 55,
+          "end_line": 58
         }
       ],
       "drilldowns": [
@@ -519,7 +519,7 @@
         },
         {
           "path": "CLAUDE.md",
-          "line": 44
+          "line": 42
         }
       ],
       "drilldowns": [
@@ -607,13 +607,13 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 20
+          "line": 31,
+          "end_line": 32
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 102,
-          "end_line": 110
+          "line": 101,
+          "end_line": 109
         }
       ]
     },
@@ -627,8 +627,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -642,8 +642,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -657,8 +657,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -672,8 +672,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -687,8 +687,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -702,8 +702,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -717,8 +717,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -732,8 +732,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 19,
-          "end_line": 50
+          "line": 31,
+          "end_line": 62
         }
       ]
     },
@@ -753,8 +753,8 @@
         },
         {
           "path": "CLAUDE.md",
-          "line": 44,
-          "end_line": 48
+          "line": 42,
+          "end_line": 46
         }
       ]
     },

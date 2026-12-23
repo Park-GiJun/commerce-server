@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
+      "revision": "c2a0e8e98af1356405b37d91e61d607f58e6f8a2"
     }
   },
   "layout": {
@@ -65,8 +65,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 89,
-          "end_line": 100
+          "line": 88,
+          "end_line": 99
         }
       ]
     },
@@ -121,7 +121,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 233
+          "line": 231
         }
       ]
     }
@@ -151,8 +151,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 95,
-          "end_line": 97
+          "line": 94,
+          "end_line": 96
         }
       ]
     },
@@ -208,7 +208,7 @@
       "citations": [
         {
           "path": "CLAUDE.md",
-          "line": 233
+          "line": 231
         }
       ]
     },

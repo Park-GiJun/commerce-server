@@ -15,7 +15,7 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.springframework.test.web.reactive.server.WebTestClient
+import org.springframework.test.web.servlet.client.RestTestClient
 
 @DisplayName("gateway 의 display 라우트")
 @SpringBootTest(
@@ -33,7 +33,7 @@ class DisplayRouteTest : FunSpec() {
         extension(SpringExtension())
 
         val client by lazy {
-            WebTestClient
+            RestTestClient
                 .bindToServer()
                 .baseUrl("http://localhost:${environment.getProperty("local.server.port")}")
                 .build()
@@ -43,7 +43,7 @@ class DisplayRouteTest : FunSpec() {
             method: String,
             uri: String,
             token: String? = null,
-        ): WebTestClient.ResponseSpec =
+        ): RestTestClient.ResponseSpec =
             client
                 .method(HttpMethod.valueOf(method))
                 .uri(uri)

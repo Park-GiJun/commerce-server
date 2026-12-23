@@ -84,7 +84,6 @@ management:
         http.client.requests: true
         spring.kafka.listener: true
         spring.kafka.template: true
-        spring.cloud.gateway.requests: true
         commerce.outbox.lag: true
   tracing:
     sampling:

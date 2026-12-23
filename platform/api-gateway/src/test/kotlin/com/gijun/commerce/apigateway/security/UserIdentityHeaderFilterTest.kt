@@ -15,7 +15,7 @@ import org.springframework.core.env.Environment
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.springframework.test.web.reactive.server.WebTestClient
+import org.springframework.test.web.servlet.client.RestTestClient
 
 @DisplayName("gateway 인증과 신원 헤더")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -27,7 +27,7 @@ class UserIdentityHeaderFilterTest : FunSpec() {
         extension(SpringExtension())
 
         val client by lazy {
-            WebTestClient
+            RestTestClient
                 .bindToServer()
                 .baseUrl("http://localhost:${environment.getProperty("local.server.port")}")
                 .build()
@@ -127,6 +127,26 @@ class UserIdentityHeaderFilterTest : FunSpec() {
                 .isEqualTo(HttpStatus.UNAUTHORIZED)
         }
 
+        test("만료됐어도 허용 오차 30초 안이면 통과한다") {
+            client
+                .get()
+                .uri("/api/orders")
+                .header("Authorization", "Bearer ${TestTokens.token(expiresAt = Instant.now().minusSeconds(10))}")
+                .exchange()
+                .expectStatus()
+                .isOk
+        }
+
+        test("공개키에 kid 가 없으므로 kid 를 적은 토큰은 401") {
+            client
+                .get()
+                .uri("/api/orders")
+                .header("Authorization", "Bearer ${TestTokens.token(keyId = "k1")}")
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.UNAUTHORIZED)
+        }
+
         test("다른 키로 서명한 토큰이면 401") {
             client
                 .get()
@@ -145,9 +165,9 @@ class UserIdentityHeaderFilterTest : FunSpec() {
         @DynamicPropertySource
         fun properties(registry: DynamicPropertyRegistry) {
             registry.add("commerce.jwt.public-key") { TestTokens.publicKeyPem() }
-            registry.add("spring.cloud.gateway.server.webflux.routes[0].id") { "downstream" }
-            registry.add("spring.cloud.gateway.server.webflux.routes[0].uri") { downstream.uri }
-            registry.add("spring.cloud.gateway.server.webflux.routes[0].predicates[0]") { "Path=/api/**" }
+            registry.add("spring.cloud.gateway.server.webmvc.routes[0].id") { "downstream" }
+            registry.add("spring.cloud.gateway.server.webmvc.routes[0].uri") { downstream.uri }
+            registry.add("spring.cloud.gateway.server.webmvc.routes[0].predicates[0]") { "Path=/api/**" }
         }
     }
 }

@@ -74,7 +74,7 @@
 - **`AckMode.MANUAL`**: 처리가 완전히 끝난 뒤에만 `acknowledge()`. auto-commit 금지.
 - 리스너 `concurrency` ≤ 파티션 수. 리스너 안에서 레코드 처리를 **다른 스레드로 넘기고 끝내지(fire-and-forget) 않는다.**
 - **리스너는 일반 함수이고, 레코드를 받은 스레드에서 끝까지 처리한다.** `runBlocking` 경계를 두지 않는다.
-- 레코드 오류는 `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`. **인프라 장애는 DLT로 보내지 않는다.** 판별은 `KafkaRecordFailures.isInfrastructure` 한 곳이 하고, 예외 타입뿐 아니라 SQLState(`08` · `53` · `57P`)까지 본다 (ADR-0018). 앞 단계 이벤트가 아직 반영되지 않아 기다리는 경우도 DLT로 보내지 않고 재시도한다 (F001 §7 "토픽 사이의 순서").
+- 레코드 오류는 `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`. **인프라 장애는 DLT로 보내지 않는다.** 판별은 `KafkaRecordFailures.isInfrastructure` 한 곳이 하고, 예외 타입뿐 아니라 SQLState(`08` · `40` · `53` · `57P`)까지 본다 (ADR-0018). 앞 단계 이벤트가 아직 반영되지 않아 기다리는 경우도 DLT로 보내지 않고 재시도한다 (F001 §7 "토픽 사이의 순서").
 - Producer는 `KafkaTemplate.send()`의 ack를 기다린 뒤 다음 단계로 간다.
 - DB 변경과 함께 나가야 하는 메시지는 **outbox**에 같은 트랜잭션으로 적고 relay가 보낸다 (ADR-0005).
 

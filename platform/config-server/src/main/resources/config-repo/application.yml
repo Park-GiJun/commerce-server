@@ -2,8 +2,19 @@
 # 값이 없는 env 에 fallback 을 두지 않는다. 없으면 부팅이 실패한다.
 
 spring:
-  reactor:
-    context-propagation: auto
+  threads:
+    virtual:
+      enabled: true
+  # 서비스 간 조회 클라이언트의 공통 설정 (ADR-0019). connect · read timeout 은 부르는 서비스의 yml 에 클라이언트마다 적는다.
+  # disable-thread-pool 이 없으면 TimeLimiter 를 꺼도 호출이 다른 스레드에서 돌아 trace 가 끊기고, 예외가 ExecutionException 에 싸여 ignore-exceptions 가 듣지 않는다.
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true
+        disable-thread-pool: true
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     producer:
@@ -28,16 +39,34 @@ spring:
       observation-enabled: true
 
 # DB 연결 (ADR-0010). 쓰기(write · read)는 primary, 조회 API(query)는 read-url 의 replica 로 간다. read-url 은 서비스별 yml 에 있고 비면 primary 와 같다.
+# DB 앞의 상한은 이 풀이다 (가상 스레드는 동시 요청 수를 막지 않는다, ADR-0018). connection-timeout 안에 커넥션을 받지 못한 요청은 실패한다.
 # 공유 primary 의 max_connections 는 100 이다. 서비스 8개 × pool-size 5 = 40 을 commerce 가 쓴다. replica 도 8 × 5 = 40.
 # replica 는 비동기 스트리밍 복제라 수 ms~ 늦다. 긴 조회가 복제를 막지 않게 query 문장은 read-statement-timeout 에서 끊는다 (초 단위).
 commerce:
   db:
     pool-size: 5
+    connection-timeout: 3s
     read-pool-size: 5
     read-statement-timeout: 10s
   outbox:
     poll-interval: 200ms
     batch-size: 100
+
+# 숫자는 시작값이고 부하 테스트에서 맞춘다 (ADR-0019). 4xx 는 우리 요청이 틀린 것이라 실패로 세지 않는다.
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-duration-threshold: 1s
+        slow-call-rate-threshold: 80
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        ignore-exceptions:
+          - feign.FeignException$FeignClientException
 
 # 지표는 lab-server Alloy 가 lab-otlp 망에서 commerce-<module>:<포트>/actuator/prometheus 를 긁어 간다 (OTLP push 는 끈다, ADR-0009). 태그 application 이 서비스를 가른다.
 # 히스토그램은 대시보드가 p50/p95/p99 를 histogram_quantile 로 계산하는 지표에만 켠다 (시계열 수가 버킷만큼 는다).

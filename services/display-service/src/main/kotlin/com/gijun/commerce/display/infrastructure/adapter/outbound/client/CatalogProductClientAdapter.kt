@@ -8,20 +8,31 @@ import com.gijun.commerce.display.application.dto.result.CatalogProductPageResul
 import com.gijun.commerce.display.application.port.outbound.client.CatalogProductClientPort
 import com.gijun.commerce.display.domain.productcopy.model.ProductCopyModel
 import com.gijun.commerce.shared.infrastructure.kafka.InfrastructureUnavailableException
+import feign.FeignException
 import java.time.Instant
 import java.time.format.DateTimeParseException
+import org.springframework.cloud.client.circuitbreaker.NoFallbackAvailableException
 
 class CatalogProductClientAdapter(
     private val http: CatalogProductHttpClient,
 ) : CatalogProductClientPort {
-    override suspend fun fetchPublishedProducts(
+    override fun fetchPublishedProducts(
         size: Int,
         cursor: String?,
     ): CatalogProductPageResult {
-        val page = http.listProducts(size, cursor).data ?: throw unreadable("data 가 없다")
+        val page = fetching { http.listProducts(size, cursor) }.data ?: throw unreadable("data 가 없다")
         val items = page.items ?: throw unreadable("items 가 없다")
         return CatalogProductPageResult(items.map(::copyOf), page.nextCursor?.also { require(it.isNotEmpty()) { "빈 커서다" } })
     }
+
+    private fun fetching(request: () -> CatalogProductPageEnvelope): CatalogProductPageEnvelope =
+        try {
+            request()
+        } catch (e: NoFallbackAvailableException) {
+            val cause = e.cause ?: throw e
+            if (cause is FeignException.FeignClientException) throw cause
+            throw InfrastructureUnavailableException("catalog 에서 상품을 받지 못했다", cause)
+        }
 
     private fun copyOf(row: CatalogProductResponse): ProductCopyModel =
         try {

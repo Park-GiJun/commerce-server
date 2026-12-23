@@ -9,9 +9,6 @@ import com.gijun.commerce.display.domain.display.vo.AdminDisplayCursor
 import com.gijun.commerce.display.domain.promotion.model.PromotionModel
 import com.gijun.commerce.display.domain.promotion.vo.PromotionId
 import java.util.UUID
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.singleOrNull
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
@@ -20,14 +17,14 @@ import org.jetbrains.exposed.v1.core.greater
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.springframework.stereotype.Component
 
 @Component
 class PromotionQueryPersistenceAdapter : PromotionQueryPersistencePort {
-    override suspend fun findVisible(condition: VisiblePromotionCondition): List<PromotionModel> =
+    override fun findVisible(condition: VisiblePromotionCondition): List<PromotionModel> =
         PromotionTable
             .selectAll()
             .where {
@@ -41,9 +38,8 @@ class PromotionQueryPersistenceAdapter : PromotionQueryPersistencePort {
                 PromotionTable.promotionId to SortOrder.ASC,
             ).limit(condition.limit)
             .map(PromotionTable::toModel)
-            .toList()
 
-    override suspend fun findAll(condition: AdminDisplayListCondition): List<PromotionModel> {
+    override fun findAll(condition: AdminDisplayListCondition): List<PromotionModel> {
         val conditions =
             listOfNotNull(
                 condition.status?.let { PromotionTable.status eq it },
@@ -55,7 +51,6 @@ class PromotionQueryPersistenceAdapter : PromotionQueryPersistencePort {
             .orderBy(PromotionTable.createdAt to SortOrder.DESC, PromotionTable.promotionId to SortOrder.DESC)
             .limit(condition.limit)
             .map(PromotionTable::toModel)
-            .toList()
     }
 
     private fun afterCreated(cursor: AdminDisplayCursor): Op<Boolean> =
@@ -65,9 +60,9 @@ class PromotionQueryPersistenceAdapter : PromotionQueryPersistencePort {
 
 @Component
 class PromotionCommandPersistenceAdapter : PromotionCommandPersistencePort {
-    override suspend fun nextPromotionId(): PromotionId = PromotionId(UUID.randomUUID().toString())
+    override fun nextPromotionId(): PromotionId = PromotionId(UUID.randomUUID().toString())
 
-    override suspend fun findByIdForUpdate(promotionId: PromotionId): PromotionModel? =
+    override fun findByIdForUpdate(promotionId: PromotionId): PromotionModel? =
         PromotionTable
             .selectAll()
             .where { PromotionTable.promotionId eq promotionId.value }
@@ -75,11 +70,11 @@ class PromotionCommandPersistenceAdapter : PromotionCommandPersistencePort {
             .map(PromotionTable::toModel)
             .singleOrNull()
 
-    override suspend fun insert(promotion: PromotionModel) {
+    override fun insert(promotion: PromotionModel) {
         PromotionTable.insert { assign(it, promotion) }
     }
 
-    override suspend fun updateStatus(
+    override fun updateStatus(
         promotion: PromotionModel,
         from: DisplayStatus,
     ): Boolean =

@@ -8,7 +8,7 @@ import com.gijun.commerce.inventory.infrastructure.adapter.outbound.persistence.
 import com.gijun.commerce.inventory.infrastructure.adapter.outbound.persistence.stockitem.StockItemTable
 import com.gijun.commerce.shared.testing.TestDatabase
 import java.time.Instant
-import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.jdbc.insert
 
 object InventoryFixtures {
     const val MUG = "P0001"
@@ -20,7 +20,7 @@ object InventoryFixtures {
     val RESERVED_AT: Instant = Instant.parse("2026-12-14T01:00:00Z")
     val CLOSED_AT: Instant = Instant.parse("2026-12-14T01:10:00Z")
 
-    suspend fun TestDatabase.insertStockItem(
+    fun TestDatabase.insertStockItem(
         productId: String = MUG,
         available: Long = 0,
         reserved: Long = 0,
@@ -33,7 +33,7 @@ object InventoryFixtures {
             }
         }
 
-    suspend fun TestDatabase.insertStockEvent(
+    fun TestDatabase.insertStockEvent(
         eventType: StockEventType,
         availableDelta: Long,
         reservedDelta: Long,
@@ -54,7 +54,7 @@ object InventoryFixtures {
             }
         }
 
-    suspend fun TestDatabase.insertReservation(
+    fun TestDatabase.insertReservation(
         orderId: String = ORDER,
         status: ReservationStatus = ReservationStatus.RESERVED,
         reservedAt: Instant = RESERVED_AT,
@@ -70,7 +70,7 @@ object InventoryFixtures {
             }
         }
 
-    suspend fun TestDatabase.insertReservationLine(
+    fun TestDatabase.insertReservationLine(
         orderId: String = ORDER,
         productId: String = MUG,
         quantity: Long = 2,

@@ -15,7 +15,7 @@ class PromotionAdminQueryWebAdapter(
     private val listAdminPromotionsUseCase: ListAdminPromotionsUseCase,
 ) {
     @GetMapping
-    suspend fun listAdminPromotions(
+    fun listAdminPromotions(
         @RequestParam(required = false) status: String?,
         @RequestParam(required = false) size: String?,
         @RequestParam(required = false) cursor: String?,

@@ -16,15 +16,13 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 private object RawReservationTable : Table("reservation") {
     val orderId = varchar("order_id", 36)
@@ -34,10 +32,10 @@ private object RawReservationTable : Table("reservation") {
 @DisplayName("예약 표")
 class ReservationTableTest :
     FunSpec({
-        suspend fun TestDatabase.find(orderId: String): ResultRow =
+        fun TestDatabase.find(orderId: String): ResultRow =
             transactions.read { ReservationTable.selectAll().where { ReservationTable.orderId eq orderId }.single() }
 
-        suspend fun TestDatabase.close(
+        fun TestDatabase.close(
             status: ReservationStatus,
             closedAt: Instant? = CLOSED_AT,
         ): Int =

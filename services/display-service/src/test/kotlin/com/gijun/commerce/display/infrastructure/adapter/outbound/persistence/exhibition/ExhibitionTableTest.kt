@@ -14,19 +14,16 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("기획전 표")
 class ExhibitionTableTest :
     FunSpec({
-        suspend fun TestDatabase.addProduct(
+        fun TestDatabase.addProduct(
             position: Int,
             productId: String,
             exhibitionId: String = id(1),
@@ -66,7 +63,6 @@ class ExhibitionTableTest :
                         .where { ExhibitionProductTable.exhibitionId eq id(1) }
                         .orderBy(ExhibitionProductTable.position to SortOrder.ASC)
                         .map { it[ExhibitionProductTable.position].toInt() to it[ExhibitionProductTable.productId] }
-                        .toList()
                 } shouldContainExactly listOf(1 to "P0007", 2 to "P0002", 3 to "P0005")
             }
         }

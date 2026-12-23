@@ -1,9 +1,9 @@
 package com.gijun.commerce.shared.infrastructure.persistence.outbox
 
-import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.jdbc.insert
 
 class OutboxAppender {
-    suspend fun append(
+    fun append(
         topic: String,
         key: String,
         payload: String,

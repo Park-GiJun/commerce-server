@@ -3,7 +3,6 @@ package com.gijun.commerce.shared.testing
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
-import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
 import com.lemonappdev.konsist.api.declaration.KoInterfaceDeclaration
 import io.kotest.core.spec.style.FunSpec
 
@@ -32,8 +31,6 @@ abstract class ServiceArchitectureSpec(
 
         fun List<KoFileDeclaration>.interfaces(): List<KoInterfaceDeclaration> = flatMap { it.interfaces(includeNested = true) }
 
-        fun List<KoClassDeclaration>.methods(): List<KoFunctionDeclaration> = flatMap { it.functions() }
-
         fun KoFileDeclaration.importsAny(prefixes: List<String>): Boolean =
             imports.any { import -> prefixes.any { import.name.startsWith(it) } }
 
@@ -49,6 +46,8 @@ abstract class ServiceArchitectureSpec(
                 .interfaces()
                 .map { it.name }
                 .toSet()
+
+        val feignClients = files.interfaces().filter { it.hasAnnotationWithName("FeignClient") }
 
         val webAdapterClasses = webAdapters.classes().filter { it.name.endsWith("WebAdapter") }
         val webAdapterName = Regex("""^[A-Z][A-Za-z]*?(Admin|Internal)?(Command|Query)WebAdapter$""")
@@ -149,11 +148,9 @@ abstract class ServiceArchitectureSpec(
                 .shouldBeEmpty()
         }
 
-        test("포트의 메서드는 전부 suspend 다") {
-            (inboundPorts + outboundPorts)
-                .interfaces()
-                .flatMap { port -> port.functions().filterNot { it.hasSuspendModifier }.map { "${port.name}.${it.name}" } }
-                .shouldBeEmpty()
+        test("운영 코드에 suspend · kotlinx.coroutines · reactor · io.r2dbc 가 없다") {
+            val asynchronous = Regex("""\bsuspend\b|\bkotlinx\.coroutines\b|\breactor\.[a-z]|\bio\.r2dbc\b|\bexposed\.v1\.r2dbc\b""")
+            files.filter { asynchronous.containsMatchIn(it.text) }.map { it.path }.shouldBeEmpty()
         }
 
         test("아웃바운드 포트 이름은 인프라 접미사로 끝난다") {
@@ -178,18 +175,6 @@ abstract class ServiceArchitectureSpec(
                     suffixes[kind]?.let { port.name.endsWith("${it}Port") } == true
                 }.map { it.name }
                 .shouldBeEmpty()
-        }
-
-        test("WebAdapter 의 공개 메서드는 전부 suspend 다") {
-            webAdapters
-                .classes()
-                .filter { it.name.endsWith("WebAdapter") }
-                .flatMap { adapter ->
-                    adapter
-                        .functions()
-                        .filter { it.hasPublicOrDefaultModifier && !it.hasSuspendModifier }
-                        .map { "${adapter.name}.${it.name}" }
-                }.shouldBeEmpty()
         }
 
         test("WebAdapter 이름은 <Agg>[Admin|Internal]{Command|Query}WebAdapter 꼴이다") {
@@ -259,26 +244,38 @@ abstract class ServiceArchitectureSpec(
                 .shouldBeEmpty()
         }
 
-        test("@KafkaListener 는 suspend 가 아니다") {
-            files
-                .classes()
-                .methods()
-                .filter { it.hasAnnotationWithName("KafkaListener") && it.hasSuspendModifier }
+        test("서비스 간 조회 클라이언트는 쓰기 HTTP 를 선언하지 않는다: @FeignClient 의 메서드는 전부 @GetMapping 이다") {
+            val otherMappings = listOf("PostMapping", "PutMapping", "PatchMapping", "DeleteMapping", "RequestMapping")
+            feignClients
+                .flatMap { client ->
+                    val onType = client.annotations.filter { it.name in otherMappings }.map { "${client.name}: @${it.name}" }
+                    val onMethods =
+                        client
+                            .functions()
+                            .filter { method ->
+                                val names = method.annotations.map { it.name }
+                                "GetMapping" !in names || names.any { it in otherMappings }
+                            }.map { "${client.name}.${it.name}" }
+                    onType + onMethods
+                }.shouldBeEmpty()
+        }
+
+        test("@FeignClient 는 url 과 fallback 을 적지 않는다") {
+            val forbidden = Regex("""\b(url|fallback|fallbackFactory)\s*=""")
+            feignClients
+                .filter { client -> client.annotations.any { it.name == "FeignClient" && forbidden.containsMatchIn(it.text) } }
                 .map { it.name }
                 .shouldBeEmpty()
         }
 
-        test("서비스 간 조회 클라이언트는 쓰기 HTTP 를 선언하지 않는다") {
-            val writes =
-                listOf("PostExchange", "PutExchange", "PatchExchange", "DeleteExchange")
-                    .map { "org.springframework.web.service.annotation.$it" }
-            (clientAdapters + outboundPorts)
-                .filter { file -> file.imports.any { it.name in writes } }
+        test("Feign 은 infrastructure.adapter.outbound.client 밖으로 나가지 않는다") {
+            (files - clientAdapters.toSet())
+                .filter { it.importsAny(listOf("org.springframework.cloud.openfeign.", "feign.")) }
                 .map { it.path }
                 .shouldBeEmpty()
         }
 
-        test("금지 기술을 쓰지 않는다: @Transactional · JDBC · 마이그레이션 · Reactor Kafka · OpenFeign · Exposed DAO") {
+        test("금지 기술을 쓰지 않는다: @Transactional · JdbcTemplate · 마이그레이션 · Reactor Kafka · Exposed DAO") {
             val forbidden =
                 listOf(
                     "org.springframework.transaction.annotation.",
@@ -286,7 +283,6 @@ abstract class ServiceArchitectureSpec(
                     "org.flywaydb.",
                     "liquibase.",
                     "reactor.kafka.",
-                    "org.springframework.cloud.openfeign.",
                     "org.jetbrains.exposed.v1.dao.",
                     "org.jetbrains.exposed.v1.core.dao.",
                 )

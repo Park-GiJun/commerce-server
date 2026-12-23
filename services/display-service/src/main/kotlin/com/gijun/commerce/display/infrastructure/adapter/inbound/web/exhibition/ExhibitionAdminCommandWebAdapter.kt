@@ -30,14 +30,14 @@ class ExhibitionAdminCommandWebAdapter(
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    suspend fun createExhibition(
+    fun createExhibition(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @RequestBody request: CreateExhibitionRequest,
     ): ApiResponse<AdminExhibitionResponse> =
         ApiResponse.ok(AdminExhibitionResponse.from(createExhibitionUseCase.createExhibition(request.toCommand(actorId(userId)))))
 
     @PostMapping("/{exhibitionId}/publish")
-    suspend fun publishExhibition(
+    fun publishExhibition(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable exhibitionId: String,
     ): ApiResponse<AdminExhibitionResponse> {
@@ -46,7 +46,7 @@ class ExhibitionAdminCommandWebAdapter(
     }
 
     @PostMapping("/{exhibitionId}/end")
-    suspend fun endExhibition(
+    fun endExhibition(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable exhibitionId: String,
     ): ApiResponse<AdminExhibitionResponse> {

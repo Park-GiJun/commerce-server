@@ -43,11 +43,11 @@ class ExhibitionQueryWebAdapterTest :
         val asked = mutableListOf<GetExhibitionQuery>()
         val getVisibleExhibitions =
             object : GetVisibleExhibitionsUseCase {
-                override suspend fun getVisibleExhibitions(): List<ExhibitionResult> = visible
+                override fun getVisibleExhibitions(): List<ExhibitionResult> = visible
             }
         val getExhibition =
             object : GetExhibitionUseCase {
-                override suspend fun getExhibition(query: GetExhibitionQuery): ExhibitionResult {
+                override fun getExhibition(query: GetExhibitionQuery): ExhibitionResult {
                     asked += query
                     if (!found) throw ExhibitionNotFoundException(query.exhibitionId.value)
                     return result(draftExhibition())
@@ -56,7 +56,7 @@ class ExhibitionQueryWebAdapterTest :
         val listed = mutableListOf<ListAdminExhibitionsQuery>()
         val listAdminExhibitions =
             object : ListAdminExhibitionsUseCase {
-                override suspend fun listAdminExhibitions(query: ListAdminExhibitionsQuery): AdminExhibitionPageResult {
+                override fun listAdminExhibitions(query: ListAdminExhibitionsQuery): AdminExhibitionPageResult {
                     listed += query
                     return AdminExhibitionPageResult.of(listOf(draftExhibition(2), draftExhibition(1)), PageSize(1), DURING)
                 }
@@ -64,7 +64,7 @@ class ExhibitionQueryWebAdapterTest :
         val adminAsked = mutableListOf<GetAdminExhibitionQuery>()
         val getAdminExhibition =
             object : GetAdminExhibitionUseCase {
-                override suspend fun getAdminExhibition(query: GetAdminExhibitionQuery): AdminExhibitionResult {
+                override fun getAdminExhibition(query: GetAdminExhibitionQuery): AdminExhibitionResult {
                     adminAsked += query
                     if (!found) throw ExhibitionNotFoundException(query.exhibitionId.value)
                     val exhibition = draftExhibition()

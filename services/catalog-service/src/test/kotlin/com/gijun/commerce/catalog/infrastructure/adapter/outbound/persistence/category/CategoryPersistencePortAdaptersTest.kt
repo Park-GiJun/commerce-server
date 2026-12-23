@@ -21,8 +21,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("분류 영속성 어댑터")
 class CategoryPersistencePortAdaptersTest :
@@ -31,7 +31,7 @@ class CategoryPersistencePortAdaptersTest :
         val commandAdapter = CategoryCommandPersistenceAdapter()
         val actor = UserId("22222222-2222-4222-8222-222222222222")
 
-        suspend fun TestDatabase.deactivate(categoryId: String) {
+        fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
                 CategoryTable.update({ CategoryTable.categoryId eq categoryId }) {
                     it[status] = CategoryStatus.INACTIVE

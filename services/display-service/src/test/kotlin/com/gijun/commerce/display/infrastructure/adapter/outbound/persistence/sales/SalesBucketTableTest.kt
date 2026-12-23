@@ -7,10 +7,9 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("판매 버킷 · 구매 이력 표")
 class SalesBucketTableTest :
@@ -18,7 +17,7 @@ class SalesBucketTableTest :
         val minute = Instant.parse("2026-12-13T10:17:00Z")
         val hour = Instant.parse("2026-12-13T10:00:00Z")
 
-        suspend fun TestDatabase.bucket(
+        fun TestDatabase.bucket(
             granularity: BucketGranularity,
             bucketStart: Instant,
             quantity: Long = 2,
@@ -33,7 +32,7 @@ class SalesBucketTableTest :
                 }
             }
 
-        suspend fun TestDatabase.purchase(
+        fun TestDatabase.purchase(
             quantity: Long = 1,
             firstPaidAt: Instant = minute,
             lastPaidAt: Instant = minute,

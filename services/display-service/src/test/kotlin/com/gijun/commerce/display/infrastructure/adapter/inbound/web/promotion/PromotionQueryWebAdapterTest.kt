@@ -31,12 +31,12 @@ class PromotionQueryWebAdapterTest :
         var visible = VisiblePromotionsResult(null, emptyList())
         val getVisiblePromotions =
             object : GetVisiblePromotionsUseCase {
-                override suspend fun getVisiblePromotions(): VisiblePromotionsResult = visible
+                override fun getVisiblePromotions(): VisiblePromotionsResult = visible
             }
         val received = mutableListOf<ListAdminPromotionsQuery>()
         val listAdminPromotions =
             object : ListAdminPromotionsUseCase {
-                override suspend fun listAdminPromotions(query: ListAdminPromotionsQuery): AdminPromotionPageResult {
+                override fun listAdminPromotions(query: ListAdminPromotionsQuery): AdminPromotionPageResult {
                     received += query
                     val rows = listOf(draftPromotion(2).publish(DURING, ACTOR), draftPromotion(1))
                     return AdminPromotionPageResult.of(rows, PageSize(1), DURING)

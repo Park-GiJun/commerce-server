@@ -1,9 +1,9 @@
 package com.gijun.commerce.shared.application.port.outbound
 
 interface TransactionPort {
-    suspend fun <T> write(block: suspend () -> T): T
+    fun <T> write(block: () -> T): T
 
-    suspend fun <T> read(block: suspend () -> T): T
+    fun <T> read(block: () -> T): T
 
-    suspend fun <T> query(block: suspend () -> T): T
+    fun <T> query(block: () -> T): T
 }

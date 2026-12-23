@@ -11,7 +11,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
     },
     "return": {
       "href": "index.html",
@@ -30,8 +30,8 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 177,
-          "end_line": 180
+          "line": 184,
+          "end_line": 187
         }
       ]
     },
@@ -44,7 +44,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 181
+          "line": 188
         }
       ]
     },
@@ -57,7 +57,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 181
+          "line": 188
         }
       ]
     },
@@ -70,7 +70,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 181
+          "line": 188
         }
       ]
     },
@@ -83,7 +83,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 182
+          "line": 189
         }
       ]
     },
@@ -92,15 +92,15 @@
       "label": "application",
       "sublabel": "레이어 우선 · 평면",
       "parent": "root",
-      "detail": "Spring 어노테이션은 핸들러의 @Service 하나만. try / catch 를 쓰지 않는다. 전부 suspend fun.",
+      "detail": "Spring 어노테이션은 핸들러의 @Service 하나만. try / catch 를 쓰지 않는다. 전부 일반 fun.",
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 183
+          "line": 190
         },
         {
           "path": "CLAUDE.md",
-          "line": 133
+          "line": 140
         }
       ]
     },
@@ -113,7 +113,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 184
+          "line": 191
         }
       ]
     },
@@ -126,15 +126,15 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 185
+          "line": 192
         },
         {
           "path": "CLAUDE.md",
-          "line": 82
+          "line": 86
         },
         {
           "path": "CLAUDE.md",
-          "line": 200
+          "line": 207
         }
       ]
     },
@@ -147,11 +147,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 186
+          "line": 193
         },
         {
           "path": "CLAUDE.md",
-          "line": 200
+          "line": 207
         }
       ]
     },
@@ -164,11 +164,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 187
+          "line": 194
         },
         {
           "path": "CLAUDE.md",
-          "line": 201
+          "line": 208
         }
       ]
     },
@@ -181,11 +181,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 188
+          "line": 195
         },
         {
           "path": "CLAUDE.md",
-          "line": 196
+          "line": 203
         }
       ]
     },
@@ -198,12 +198,12 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 189
+          "line": 196
         },
         {
           "path": "CLAUDE.md",
-          "line": 196,
-          "end_line": 199
+          "line": 203,
+          "end_line": 206
         }
       ]
     },
@@ -212,15 +212,15 @@
       "label": "inbound/message",
       "sublabel": "Kafka 리스너",
       "parent": "infra",
-      "detail": "일반 함수이고 메서드 안에만 runBlocking(MDCContext()) 경계를 둔다. AckMode.MANUAL.",
+      "detail": "일반 함수이고 레코드를 받은 스레드에서 끝까지 처리한다. AckMode.MANUAL.",
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 190
+          "line": 197
         },
         {
           "path": "CLAUDE.md",
-          "line": 70
+          "line": 74
         }
       ]
     },
@@ -233,7 +233,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 191
+          "line": 198
         }
       ]
     },
@@ -246,11 +246,11 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 192
+          "line": 199
         },
         {
           "path": "CLAUDE.md",
-          "line": 82
+          "line": 86
         }
       ]
     }

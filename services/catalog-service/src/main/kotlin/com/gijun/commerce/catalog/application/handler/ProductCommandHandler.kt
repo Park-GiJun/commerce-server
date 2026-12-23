@@ -25,7 +25,7 @@ class ProductCommandHandler(
     private val clock: Clock,
 ) : CreateProductUseCase,
     PublishProductUseCase {
-    override suspend fun createProduct(command: CreateProductCommand): CreateProductResult =
+    override fun createProduct(command: CreateProductCommand): CreateProductResult =
         transactions.write {
             val category =
                 categories.findByIdForShare(command.categoryId) ?: throw CategoryNotFoundException(command.categoryId.value)
@@ -44,7 +44,7 @@ class ProductCommandHandler(
             CreateProductResult.from(product)
         }
 
-    override suspend fun publishProduct(command: PublishProductCommand): PublishProductResult =
+    override fun publishProduct(command: PublishProductCommand): PublishProductResult =
         transactions.write {
             val product =
                 products.findByIdForUpdate(command.productId) ?: throw ProductNotFoundException(command.productId.value)

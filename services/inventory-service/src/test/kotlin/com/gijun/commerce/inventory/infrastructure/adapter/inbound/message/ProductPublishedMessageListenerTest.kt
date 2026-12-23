@@ -40,7 +40,7 @@ class ProductPublishedMessageListenerTest :
         var currentAck = CountingAcknowledgment()
         val useCase =
             object : CreateStockItemUseCase {
-                override suspend fun createStockItem(command: CreateStockItemCommand) {
+                override fun createStockItem(command: CreateStockItemCommand) {
                     received += command
                     ackCountWhenCalled = currentAck.count
                     failure?.let { throw it }

@@ -31,7 +31,7 @@ class ExhibitionQueryHandler(
     GetExhibitionUseCase,
     ListAdminExhibitionsUseCase,
     GetAdminExhibitionUseCase {
-    override suspend fun getVisibleExhibitions(): List<ExhibitionResult> {
+    override fun getVisibleExhibitions(): List<ExhibitionResult> {
         val now = clock.instant()
         return transactions.query {
             val visible = exhibitions.findVisible(VisibleExhibitionCondition(now, DisplayVisibility.EXHIBITION_LIMIT))
@@ -42,7 +42,7 @@ class ExhibitionQueryHandler(
         }
     }
 
-    override suspend fun getExhibition(query: GetExhibitionQuery): ExhibitionResult {
+    override fun getExhibition(query: GetExhibitionQuery): ExhibitionResult {
         val now = clock.instant()
         return transactions.query {
             val exhibition =
@@ -53,7 +53,7 @@ class ExhibitionQueryHandler(
         }
     }
 
-    override suspend fun listAdminExhibitions(query: ListAdminExhibitionsQuery): AdminExhibitionPageResult {
+    override fun listAdminExhibitions(query: ListAdminExhibitionsQuery): AdminExhibitionPageResult {
         val now = clock.instant()
         val rows =
             transactions.query {
@@ -62,7 +62,7 @@ class ExhibitionQueryHandler(
         return AdminExhibitionPageResult.of(rows, query.size, now)
     }
 
-    override suspend fun getAdminExhibition(query: GetAdminExhibitionQuery): AdminExhibitionResult {
+    override fun getAdminExhibition(query: GetAdminExhibitionQuery): AdminExhibitionResult {
         val now = clock.instant()
         return transactions.query {
             val exhibition = exhibitions.findById(query.exhibitionId) ?: throw ExhibitionNotFoundException(query.exhibitionId.value)

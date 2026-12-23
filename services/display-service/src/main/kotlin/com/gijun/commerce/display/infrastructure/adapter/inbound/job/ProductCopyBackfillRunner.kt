@@ -5,18 +5,6 @@ import com.gijun.commerce.display.application.port.inbound.BackfillProductCopies
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.springframework.context.SmartLifecycle
 
 private val log = KotlinLogging.logger {}
@@ -26,14 +14,13 @@ class ProductCopyBackfillRunner(
     private val pageSize: Int,
     private val retryInterval: Duration,
 ) : SmartLifecycle {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("product-copy-backfill"))
     private val failures = AtomicLong()
 
     @Volatile
     private var completed = false
 
     @Volatile
-    private var job: Job? = null
+    private var worker: Thread? = null
 
     val failureCount: Long get() = failures.get()
 
@@ -41,36 +28,45 @@ class ProductCopyBackfillRunner(
 
     @Synchronized
     override fun start() {
-        if (job?.isActive == true) return
-        job = scope.launch { loop() }
+        if (isRunning) return
+        val started =
+            Thread
+                .ofPlatform()
+                .name("product-copy-backfill")
+                .daemon()
+                .unstarted(::loop)
+        worker = started
+        started.start()
     }
 
     @Synchronized
     override fun stop() {
-        val running = job ?: return
-        runBlocking { running.cancelAndJoin() }
-        job = null
+        val stopping = worker ?: return
+        worker = null
+        stopping.interrupt()
+        stopping.join()
     }
 
-    override fun isRunning(): Boolean = job?.isActive == true
+    override fun isRunning(): Boolean = worker?.isAlive == true
 
-    suspend fun join() {
-        job?.join()
-    }
+    fun join(timeout: Duration): Boolean = worker?.join(timeout) ?: true
 
-    private suspend fun loop() {
+    private fun loop() {
         val command = BackfillProductCopiesCommand(pageSize)
-        while (currentCoroutineContext().isActive && !completed) {
+        while (worker === Thread.currentThread() && !completed) {
             try {
                 val result = backfillProductCopiesUseCase.backfillNextPage(command)
                 completed = result.completed
                 if (result.completed) log.info { "상품 사본 채우기가 끝났다" }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
             } catch (failure: Exception) {
+                if (worker !== Thread.currentThread()) return
                 failures.incrementAndGet()
                 log.warn(failure) { "상품 사본 채우기 실패. ${retryInterval.toSeconds()}초 뒤 같은 커서로 다시 한다" }
-                delay(retryInterval.toMillis())
+                try {
+                    Thread.sleep(retryInterval)
+                } catch (_: InterruptedException) {
+                    return
+                }
             }
         }
     }

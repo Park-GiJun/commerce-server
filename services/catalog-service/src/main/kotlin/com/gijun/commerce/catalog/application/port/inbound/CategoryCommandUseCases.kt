@@ -8,13 +8,13 @@ import com.gijun.commerce.catalog.application.dto.result.DeactivateCategoryResul
 import com.gijun.commerce.catalog.application.dto.result.RenameCategoryResult
 
 interface CreateCategoryUseCase {
-    suspend fun createCategory(command: CreateCategoryCommand): CreateCategoryResult
+    fun createCategory(command: CreateCategoryCommand): CreateCategoryResult
 }
 
 interface RenameCategoryUseCase {
-    suspend fun renameCategory(command: RenameCategoryCommand): RenameCategoryResult
+    fun renameCategory(command: RenameCategoryCommand): RenameCategoryResult
 }
 
 interface DeactivateCategoryUseCase {
-    suspend fun deactivateCategory(command: DeactivateCategoryCommand): DeactivateCategoryResult
+    fun deactivateCategory(command: DeactivateCategoryCommand): DeactivateCategoryResult
 }

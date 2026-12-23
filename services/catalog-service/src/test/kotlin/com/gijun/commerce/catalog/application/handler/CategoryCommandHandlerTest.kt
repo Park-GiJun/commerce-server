@@ -27,11 +27,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Clock
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("분류 명령 핸들러")
 class CategoryCommandHandlerTest :
@@ -53,17 +52,17 @@ class CategoryCommandHandlerTest :
             name: String,
         ) = RenameCategoryCommand(CategoryId(categoryId), CategoryName(name), actor)
 
-        suspend fun TestDatabase.find(categoryId: CategoryId): ResultRow =
+        fun TestDatabase.find(categoryId: CategoryId): ResultRow =
             transactions.read { CategoryTable.selectAll().where { CategoryTable.categoryId eq categoryId.value }.single() }
 
-        suspend fun TestDatabase.count(): Long = transactions.read { CategoryTable.selectAll().count() }
+        fun TestDatabase.count(): Long = transactions.read { CategoryTable.selectAll().count() }
 
-        suspend fun TestDatabase.seedTreeAndSequence() {
+        fun TestDatabase.seedTreeAndSequence() {
             seedTree()
             transactions.write { repeat(3) { CategoryCommandPersistenceAdapter().nextCategoryId() } }
         }
 
-        suspend fun TestDatabase.deactivate(categoryId: String) {
+        fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
                 CategoryTable.update({ CategoryTable.categoryId eq categoryId }) {
                     it[status] = CategoryStatus.INACTIVE

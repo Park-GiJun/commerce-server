@@ -1,7 +1,7 @@
 # ADR-0010. 조회 API는 읽기 replica에서 읽고, 명령과 명령 안의 조회는 primary에서 한다
 
 - 상태: Accepted · 2026-12-06
-- 관련: [F001 §6 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), `CLAUDE.md` "리액티브 스택에서 지키는 것"
+- 관련: [F001 §6 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), `CLAUDE.md` "동기 스택에서 지키는 것"
 
 ## 맥락
 - 홈서버 공유 Postgres에 스트리밍 복제 replica가 생겼다. primary는 `infra-net`의 `postgres-primary`(= `infra-postgres`):5432, replica는 `postgres-replica`:5432이고 PostgreSQL 18, **비동기** hot standby다. 평소 지연은 수십 ms다.
@@ -52,10 +52,10 @@ F001 §6의 `GET`은 아래 블록으로 읽는다. "방금 바꾼 것을 곧바
 - 서비스마다 연결 둘: `commerce.db.url`(primary)과 `commerce.db.read-url`(replica). config-repo는 `read-url`을 `<SVC>_DB_READ`, 없으면 `<SVC>_DB`로 만든다. compose도 `<SVC>_DB_READ`가 비면 `<SVC>_DB`를 넘긴다.
 - `read-url`이 없거나 `url`과 같으면 풀을 따로 만들지 않고 `query { }`도 primary를 읽기 전용 트랜잭션으로 읽는다. 로컬 · 테스트는 이렇게 하나로 돈다.
 - replica 풀은 세션 옵션 `default_transaction_read_only=on`으로 연다. 트랜잭션 표시를 잘못 해도 replica 쪽에서 쓰기가 섞이면 곧바로 실패한다.
-- **replica에는 읽기 · 쓰기 트랜잭션을 한 번도 열지 않는다.** hot standby는 `BEGIN READ WRITE`(`SET TRANSACTION READ WRITE`) 자체를 `cannot set transaction read-write mode during recovery`로 거부한다. 기동 때 메타데이터를 미리 읽는 트랜잭션도 replica에서는 읽기 전용으로 연다. 일반 PostgreSQL에 `default_transaction_read_only=on`을 건 것으로는 이 차이가 드러나지 않으므로, 테스트는 `pg_basebackup -R`로 만든 진짜 standby(`postgres:18`, Testcontainers)에 붙여 본다 (`HotStandbyReplicaTest`, Docker가 없으면 건너뛴다).
-- replica 문장에는 `statement_timeout`을 건다 (`commerce.db.read-statement-timeout`, 10s, 초 단위). Exposed는 문장마다 트랜잭션의 `queryTimeout`으로 `SET STATEMENT_TIMEOUT`을 보내므로 연결 옵션이 아니라 replica `R2dbcDatabase`의 `defaultQueryTimeout`으로 건다. primary는 0(제한 없음) 그대로다.
+- **replica에는 읽기 · 쓰기 트랜잭션을 한 번도 열지 않는다.** hot standby는 `BEGIN READ WRITE`(`SET TRANSACTION READ WRITE`) 자체를 `cannot set transaction read-write mode during recovery`로 거부한다. 기동 때 메타데이터를 미리 읽는 트랜잭션도 위의 세션 옵션 때문에 replica에서는 읽기 전용으로 열린다. 일반 PostgreSQL에 `default_transaction_read_only=on`을 건 것으로는 이 차이가 드러나지 않으므로, 테스트는 `pg_basebackup -R`로 만든 진짜 standby(`postgres:18`, Testcontainers)에 붙여 본다 (`HotStandbyReplicaTest`, Docker가 없으면 건너뛴다).
+- replica 문장에는 `statement_timeout`을 건다 (`commerce.db.read-statement-timeout`, 10s, 초 단위). replica 풀의 접속 옵션으로 건다 (ADR-0018). primary는 0(제한 없음) 그대로다.
 - 풀 크기는 `pool-size` 5 · `read-pool-size` 5 (`config-repo/application.yml`). primary는 8 × 5 = 40으로 줄고, replica에 40이 생긴다.
-- 풀 지표는 primary `name=commerce`, replica `name=commerce-read`다.
+- 풀 지표는 `hikaricp.connections.*`이고 primary는 `pool=commerce`, replica는 `pool=commerce-read`다.
 
 ## 대안
 - **`read { }`를 replica로 바꾸고 primary 읽기용 블록을 새로 만든다**: 이름은 자연스럽지만 기본값이 "늦을 수 있는 읽기"가 된다. 실수하면 오류 없이 오래된 값으로 판단한다. 새 블록 `query { }`를 replica로 두면 실수의 기본값이 primary(느리지만 맞다)다.

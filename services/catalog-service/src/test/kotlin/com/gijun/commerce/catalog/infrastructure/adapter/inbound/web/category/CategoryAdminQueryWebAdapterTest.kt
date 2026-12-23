@@ -4,12 +4,11 @@ import com.gijun.commerce.catalog.application.dto.result.AdminCategoryNodeResult
 import com.gijun.commerce.catalog.application.port.inbound.GetAdminCategoryTreeUseCase
 import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.WebFixtures
 import com.gijun.commerce.contracts.vo.CategoryId
-import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import org.springframework.test.web.reactive.server.WebTestClient
 
 @DisplayName("분류 관리자 조회 웹 어댑터")
 class CategoryAdminQueryWebAdapterTest :
@@ -17,14 +16,10 @@ class CategoryAdminQueryWebAdapterTest :
         var tree = emptyList<AdminCategoryNodeResult>()
         val getAdminCategoryTree =
             object : GetAdminCategoryTreeUseCase {
-                override suspend fun getAdminCategoryTree(): List<AdminCategoryNodeResult> = tree
+                override fun getAdminCategoryTree(): List<AdminCategoryNodeResult> = tree
             }
         val client =
-            WebTestClient
-                .bindToController(CategoryAdminQueryWebAdapter(getAdminCategoryTree))
-                .controllerAdvice(GlobalExceptionHandler())
-                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-                .build()
+            WebFixtures.client(CategoryAdminQueryWebAdapter(getAdminCategoryTree))
 
         fun node(
             id: String,

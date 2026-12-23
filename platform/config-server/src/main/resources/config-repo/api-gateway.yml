@@ -2,7 +2,13 @@
 server:
   port: ${SERVER_PORT:19600}
 
+# gateway 는 아직 WebFlux 다 (ADR-0018 "옮기는 순서" 3). 옮길 때 아래 둘을 지운다.
 spring:
+  threads:
+    virtual:
+      enabled: false
+  reactor:
+    context-propagation: auto
   cloud:
     gateway:
       server:

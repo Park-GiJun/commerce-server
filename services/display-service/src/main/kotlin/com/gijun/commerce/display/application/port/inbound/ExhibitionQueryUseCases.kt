@@ -8,17 +8,17 @@ import com.gijun.commerce.display.application.dto.result.AdminExhibitionResult
 import com.gijun.commerce.display.application.dto.result.ExhibitionResult
 
 interface GetVisibleExhibitionsUseCase {
-    suspend fun getVisibleExhibitions(): List<ExhibitionResult>
+    fun getVisibleExhibitions(): List<ExhibitionResult>
 }
 
 interface GetExhibitionUseCase {
-    suspend fun getExhibition(query: GetExhibitionQuery): ExhibitionResult
+    fun getExhibition(query: GetExhibitionQuery): ExhibitionResult
 }
 
 interface ListAdminExhibitionsUseCase {
-    suspend fun listAdminExhibitions(query: ListAdminExhibitionsQuery): AdminExhibitionPageResult
+    fun listAdminExhibitions(query: ListAdminExhibitionsQuery): AdminExhibitionPageResult
 }
 
 interface GetAdminExhibitionUseCase {
-    suspend fun getAdminExhibition(query: GetAdminExhibitionQuery): AdminExhibitionResult
+    fun getAdminExhibition(query: GetAdminExhibitionQuery): AdminExhibitionResult
 }

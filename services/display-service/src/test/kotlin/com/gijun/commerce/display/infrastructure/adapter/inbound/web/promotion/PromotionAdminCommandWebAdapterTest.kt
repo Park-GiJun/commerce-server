@@ -35,7 +35,7 @@ class PromotionAdminCommandWebAdapterTest :
         var failure: DomainException? = null
         val createPromotion =
             object : CreatePromotionUseCase {
-                override suspend fun createPromotion(command: CreatePromotionCommand): AdminPromotionResult {
+                override fun createPromotion(command: CreatePromotionCommand): AdminPromotionResult {
                     created += command
                     failure?.let { throw it }
                     return AdminPromotionResult.of(draftPromotion(), DURING)
@@ -43,7 +43,7 @@ class PromotionAdminCommandWebAdapterTest :
             }
         val publishPromotion =
             object : PublishPromotionUseCase {
-                override suspend fun publishPromotion(command: PublishPromotionCommand): AdminPromotionResult {
+                override fun publishPromotion(command: PublishPromotionCommand): AdminPromotionResult {
                     published += command
                     failure?.let { throw it }
                     return AdminPromotionResult.of(draftPromotion().publish(DURING, ACTOR), DURING)
@@ -51,7 +51,7 @@ class PromotionAdminCommandWebAdapterTest :
             }
         val endPromotion =
             object : EndPromotionUseCase {
-                override suspend fun endPromotion(command: EndPromotionCommand): AdminPromotionResult {
+                override fun endPromotion(command: EndPromotionCommand): AdminPromotionResult {
                     ended += command
                     failure?.let { throw it }
                     return AdminPromotionResult.of(draftPromotion().end(DURING, ACTOR), DURING)

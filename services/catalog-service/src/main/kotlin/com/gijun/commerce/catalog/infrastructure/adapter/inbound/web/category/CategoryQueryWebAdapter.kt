@@ -13,6 +13,6 @@ class CategoryQueryWebAdapter(
     private val getCategoryTreeUseCase: GetCategoryTreeUseCase,
 ) {
     @GetMapping
-    suspend fun getCategoryTree(): ApiResponse<List<CategoryNodeResponse>> =
+    fun getCategoryTree(): ApiResponse<List<CategoryNodeResponse>> =
         ApiResponse.ok(getCategoryTreeUseCase.getCategoryTree().map(CategoryNodeResponse::from))
 }

@@ -8,8 +8,6 @@ import com.gijun.commerce.display.application.dto.command.ApplyProductPublishedC
 import com.gijun.commerce.display.application.port.inbound.ApplyProductPublishedUseCase
 import com.gijun.commerce.display.domain.productcopy.model.ProductCopyModel
 import com.gijun.commerce.shared.infrastructure.kafka.ContractViolationException
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.slf4j.MDCContext
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.kafka.support.Acknowledgment
@@ -26,7 +24,7 @@ class ProductPublishedMessageListener(
         acknowledgment: Acknowledgment,
     ) {
         val command = commandOf(record)
-        runBlocking(MDCContext()) { applyProductPublishedUseCase.applyProductPublished(command) }
+        applyProductPublishedUseCase.applyProductPublished(command)
         acknowledgment.acknowledge()
     }
 

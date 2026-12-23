@@ -38,7 +38,7 @@ class ProductPublishedMessageListenerTest :
         var failure: Exception? = null
         val useCase =
             object : ApplyProductPublishedUseCase {
-                override suspend fun applyProductPublished(command: ApplyProductPublishedCommand) {
+                override fun applyProductPublished(command: ApplyProductPublishedCommand) {
                     received += command
                     failure?.let { throw it }
                 }

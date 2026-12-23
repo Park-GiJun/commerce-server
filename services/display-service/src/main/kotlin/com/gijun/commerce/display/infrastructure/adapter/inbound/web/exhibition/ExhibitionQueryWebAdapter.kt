@@ -20,11 +20,11 @@ class ExhibitionQueryWebAdapter(
     private val getExhibitionUseCase: GetExhibitionUseCase,
 ) {
     @GetMapping
-    suspend fun getVisibleExhibitions(): ApiResponse<ExhibitionListResponse> =
+    fun getVisibleExhibitions(): ApiResponse<ExhibitionListResponse> =
         ApiResponse.ok(ExhibitionListResponse.from(getVisibleExhibitionsUseCase.getVisibleExhibitions()))
 
     @GetMapping("/{exhibitionId}")
-    suspend fun getExhibition(
+    fun getExhibition(
         @PathVariable exhibitionId: String,
     ): ApiResponse<ExhibitionResponse> {
         val query = GetExhibitionQuery(requestValue("exhibitionId") { ExhibitionId(exhibitionId) })

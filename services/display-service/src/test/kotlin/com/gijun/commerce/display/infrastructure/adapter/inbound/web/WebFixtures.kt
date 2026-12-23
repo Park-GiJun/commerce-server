@@ -2,28 +2,43 @@ package com.gijun.commerce.display.infrastructure.adapter.inbound.web
 
 import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import org.springframework.http.MediaType
-import org.springframework.test.web.reactive.server.WebTestClient
+import org.springframework.test.web.servlet.client.RestTestClient
+import org.springframework.web.accept.ApiVersionResolver
+import org.springframework.web.accept.ApiVersionStrategy
+import org.springframework.web.accept.DefaultApiVersionStrategy
+import org.springframework.web.accept.SemanticApiVersionParser
 
 object WebFixtures {
-    fun client(controller: Any): WebTestClient =
-        WebTestClient
+    fun client(controller: Any): RestTestClient =
+        RestTestClient
             .bindToController(controller)
-            .controllerAdvice(GlobalExceptionHandler())
-            .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-            .build()
+            .configureServer<RestTestClient.StandaloneSetupBuilder> {
+                it.setControllerAdvice(GlobalExceptionHandler()).setApiVersionStrategy(apiVersions())
+            }.build()
 
-    fun WebTestClient.postJson(
+    private fun apiVersions(): ApiVersionStrategy =
+        DefaultApiVersionStrategy(
+            listOf(ApiVersionResolver { it.getHeader("X-API-Version") }),
+            SemanticApiVersionParser(),
+            null,
+            "1",
+            true,
+            null,
+            null,
+        ).apply { addSupportedVersion("1") }
+
+    fun RestTestClient.postJson(
         uri: String,
         body: String?,
         userId: String?,
-    ): WebTestClient.ResponseSpec =
+    ): RestTestClient.ResponseSpec =
         post()
             .uri(uri)
             .apply { userId?.let { header("X-User-Id", it) } }
-            .apply { body?.let { contentType(MediaType.APPLICATION_JSON).bodyValue(it) } }
+            .apply { body?.let { contentType(MediaType.APPLICATION_JSON).body(it) } }
             .exchange()
 
-    fun WebTestClient.ResponseSpec.expectError(
+    fun RestTestClient.ResponseSpec.expectError(
         status: Int,
         code: String,
     ) {

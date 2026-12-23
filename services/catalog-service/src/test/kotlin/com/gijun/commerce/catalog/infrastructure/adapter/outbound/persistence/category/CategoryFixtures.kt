@@ -4,7 +4,7 @@ import com.gijun.commerce.catalog.domain.category.enums.CategoryStatus
 import com.gijun.commerce.shared.testing.TestDatabase
 import java.time.Instant
 import org.jetbrains.exposed.v1.core.statements.InsertStatement
-import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.jdbc.insert
 
 object CategoryFixtures {
     val CREATED_AT: Instant = Instant.parse("2026-12-04T00:00:00Z")
@@ -34,7 +34,7 @@ object CategoryFixtures {
         statement[updatedBy] = CREATED_BY
     }
 
-    suspend fun TestDatabase.seedTree() {
+    fun TestDatabase.seedTree() {
         transactions.write {
             CategoryTable.insert { active(it, TOP, 1, null, "주방") }
             CategoryTable.insert { active(it, MIDDLE, 2, TOP, "식기") }

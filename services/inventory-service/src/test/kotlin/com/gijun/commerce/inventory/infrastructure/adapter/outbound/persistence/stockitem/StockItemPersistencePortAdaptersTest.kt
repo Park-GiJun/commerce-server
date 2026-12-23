@@ -11,26 +11,23 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("재고 persistence 어댑터")
 class StockItemPersistencePortAdaptersTest :
     FunSpec({
         val adapter = StockItemCommandPersistenceAdapter()
 
-        suspend fun TestDatabase.stockItems(): List<StockItemModel> =
+        fun TestDatabase.stockItems(): List<StockItemModel> =
             transactions.read {
                 StockItemTable
                     .selectAll()
                     .orderBy(StockItemTable.productId to SortOrder.ASC)
                     .map(StockItemTable::toModel)
-                    .toList()
             }
 
-        suspend fun TestDatabase.insertIfAbsent(model: StockItemModel): Boolean = transactions.write { adapter.insertIfAbsent(model) }
+        fun TestDatabase.insertIfAbsent(model: StockItemModel): Boolean = transactions.write { adapter.insertIfAbsent(model) }
 
         test("재고 행이 없으면 넣고 true 다") {
             TestDatabase.migrated("inventory").use { db ->

@@ -6,8 +6,7 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("outbox 큐")
 class OutboxQueueTest :
@@ -16,7 +15,7 @@ class OutboxQueueTest :
         val queue = OutboxQueue()
         val at = Instant.parse("2026-11-23T03:00:00.120Z")
 
-        suspend fun TestDatabase.append(vararg keys: String) =
+        fun TestDatabase.append(vararg keys: String) =
             transactions.write { keys.forEach { outbox.append(topic = "sample.thing.happened.v1", key = it, payload = "{\"k\":\"$it\"}") } }
 
         test("빈 표에서는 아무것도 읽지 않는다") {

@@ -4,23 +4,23 @@ import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.contracts.vo.CategoryId
 
 interface CategoryQueryPersistencePort {
-    suspend fun findAll(): List<CategoryModel>
+    fun findAll(): List<CategoryModel>
 
-    suspend fun findAllActive(): List<CategoryModel>
+    fun findAllActive(): List<CategoryModel>
 
-    suspend fun findActiveById(categoryId: CategoryId): CategoryModel?
+    fun findActiveById(categoryId: CategoryId): CategoryModel?
 }
 
 interface CategoryCommandPersistencePort {
-    suspend fun nextCategoryId(): CategoryId
+    fun nextCategoryId(): CategoryId
 
-    suspend fun findByIdForShare(categoryId: CategoryId): CategoryModel?
+    fun findByIdForShare(categoryId: CategoryId): CategoryModel?
 
-    suspend fun findByIdForUpdate(categoryId: CategoryId): CategoryModel?
+    fun findByIdForUpdate(categoryId: CategoryId): CategoryModel?
 
-    suspend fun existsActiveChild(categoryId: CategoryId): Boolean
+    fun existsActiveChild(categoryId: CategoryId): Boolean
 
-    suspend fun insert(category: CategoryModel)
+    fun insert(category: CategoryModel)
 
-    suspend fun update(category: CategoryModel)
+    fun update(category: CategoryModel)
 }

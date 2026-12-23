@@ -24,7 +24,7 @@ class CategoryCommandHandler(
 ) : CreateCategoryUseCase,
     RenameCategoryUseCase,
     DeactivateCategoryUseCase {
-    override suspend fun createCategory(command: CreateCategoryCommand): CreateCategoryResult =
+    override fun createCategory(command: CreateCategoryCommand): CreateCategoryResult =
         transactions.write {
             val parent =
                 command.parentId?.let { categories.findByIdForShare(it) ?: throw CategoryNotFoundException(it.value) }
@@ -40,7 +40,7 @@ class CategoryCommandHandler(
             CreateCategoryResult.from(category)
         }
 
-    override suspend fun renameCategory(command: RenameCategoryCommand): RenameCategoryResult =
+    override fun renameCategory(command: RenameCategoryCommand): RenameCategoryResult =
         transactions.write {
             val category =
                 categories.findByIdForUpdate(command.categoryId) ?: throw CategoryNotFoundException(command.categoryId.value)
@@ -49,7 +49,7 @@ class CategoryCommandHandler(
             RenameCategoryResult.from(renamed)
         }
 
-    override suspend fun deactivateCategory(command: DeactivateCategoryCommand): DeactivateCategoryResult =
+    override fun deactivateCategory(command: DeactivateCategoryCommand): DeactivateCategoryResult =
         transactions.write {
             val category =
                 categories.findByIdForUpdate(command.categoryId) ?: throw CategoryNotFoundException(command.categoryId.value)

@@ -11,17 +11,16 @@ import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
 import com.gijun.commerce.catalog.domain.product.vo.PublishedProductCursor
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.WebFixtures
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
-import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import org.springframework.test.web.reactive.server.WebTestClient
 
 @DisplayName("상품 내부 조회 웹 어댑터")
 class ProductInternalQueryWebAdapterTest :
@@ -42,17 +41,13 @@ class ProductInternalQueryWebAdapterTest :
         var page = InternalProductPageResult(listOf(mug, plate), nextCursor)
         val listInternalProducts =
             object : ListInternalProductsUseCase {
-                override suspend fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult {
+                override fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult {
                     asked += query
                     return page
                 }
             }
         val client =
-            WebTestClient
-                .bindToController(ProductInternalQueryWebAdapter(listInternalProducts))
-                .controllerAdvice(GlobalExceptionHandler())
-                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-                .build()
+            WebFixtures.client(ProductInternalQueryWebAdapter(listInternalProducts))
 
         beforeTest {
             asked.clear()

@@ -10,12 +10,17 @@ import com.gijun.commerce.kernel.exception.UnavailableException
 import com.gijun.commerce.kernel.exception.UnprocessableException
 import com.gijun.commerce.kernel.exception.ValidationException
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.springframework.beans.ConversionNotSupportedException
+import org.springframework.beans.TypeMismatchException
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.ResponseEntity
-import org.springframework.web.ErrorResponseException
+import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.ErrorResponse
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.util.DisconnectedClientHelper
 
 private val log = KotlinLogging.logger {}
 
@@ -47,9 +52,35 @@ class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(ApiResponse.failure(exception.errorCode.code, exception.message))
     }
 
-    @ExceptionHandler(ErrorResponseException::class)
-    fun handleFramework(exception: ErrorResponseException): ResponseEntity<ApiResponse<Nothing>> {
-        val status = exception.statusCode
+    @ExceptionHandler(Exception::class)
+    fun handleOther(exception: Exception): ResponseEntity<ApiResponse<Nothing>>? =
+        when {
+            exception is ErrorResponse -> {
+                frameworkResponse(exception, exception.statusCode, exception.headers)
+            }
+
+            exception is ConversionNotSupportedException -> {
+                unexpectedResponse(exception)
+            }
+
+            exception is TypeMismatchException || exception is HttpMessageNotReadableException -> {
+                frameworkResponse(exception, HttpStatus.BAD_REQUEST, HttpHeaders.EMPTY)
+            }
+
+            DisconnectedClientHelper.isClientDisconnectedException(exception) -> {
+                null
+            }
+
+            else -> {
+                unexpectedResponse(exception)
+            }
+        }
+
+    private fun frameworkResponse(
+        exception: Exception,
+        status: HttpStatusCode,
+        headers: HttpHeaders,
+    ): ResponseEntity<ApiResponse<Nothing>> {
         val body =
             if (status.is5xxServerError) {
                 log.error(exception) { "프레임워크 예외 status=${status.value()}" }
@@ -58,11 +89,10 @@ class GlobalExceptionHandler {
                 log.debug { "프레임워크 예외 status=${status.value()} type=${exception.javaClass.simpleName}" }
                 ApiResponse.failure(frameworkCodeOf(status), frameworkMessageOf(status))
             }
-        return ResponseEntity.status(status).headers(exception.headers).body(body)
+        return ResponseEntity.status(status).headers(headers).body(body)
     }
 
-    @ExceptionHandler(Exception::class)
-    fun handleUnexpected(exception: Exception): ResponseEntity<ApiResponse<Nothing>> {
+    private fun unexpectedResponse(exception: Exception): ResponseEntity<ApiResponse<Nothing>> {
         log.error(exception) { "처리하지 못한 예외" }
         return ResponseEntity
             .status(HttpStatus.INTERNAL_SERVER_ERROR)

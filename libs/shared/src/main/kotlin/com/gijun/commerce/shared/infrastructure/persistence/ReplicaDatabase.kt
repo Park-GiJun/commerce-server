@@ -1,39 +1,53 @@
 package com.gijun.commerce.shared.infrastructure.persistence
 
-import io.r2dbc.pool.ConnectionPool
+import com.zaxxer.hikari.HikariDataSource
 import java.time.Duration
-import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 
 class ReplicaDatabase private constructor(
-    val database: R2dbcDatabase,
-    val pool: ConnectionPool?,
+    val database: Database,
+    val pool: HikariDataSource?,
 ) : AutoCloseable {
     val separate: Boolean get() = pool != null
 
     override fun close() {
         val own = pool ?: return
         TransactionManager.closeAndUnregister(database)
-        own.dispose()
+        own.close()
     }
 
     companion object {
-        fun sameAs(primary: R2dbcDatabase): ReplicaDatabase = ReplicaDatabase(primary, null)
+        const val POOL_NAME = "commerce-read"
+
+        fun sameAs(primary: Database): ReplicaDatabase = ReplicaDatabase(primary, null)
 
         fun connect(
-            primary: R2dbcDatabase,
+            primary: Database,
             url: String,
             username: String,
             password: String,
             poolSize: Int,
+            connectionTimeout: Duration,
             statementTimeout: Duration,
         ): ReplicaDatabase {
-            val pool = ExposedDatabases.pool(url, username, password, poolSize, READ_ONLY_SESSION)
-            val replica = ExposedDatabases.connect(pool, Math.toIntExact(statementTimeout.toSeconds()), readOnly = true)
+            val pool =
+                ExposedDatabases.pool(
+                    name = POOL_NAME,
+                    url = url,
+                    username = username,
+                    password = password,
+                    maxSize = poolSize,
+                    connectionTimeout = connectionTimeout,
+                    sessionOptions =
+                        mapOf(
+                            "default_transaction_read_only" to "on",
+                            "statement_timeout" to statementTimeout.toMillis().toString(),
+                        ),
+                )
+            val replica = ExposedDatabases.connect(pool)
             TransactionManager.defaultDatabase = primary
             return ReplicaDatabase(replica, pool)
         }
-
-        private val READ_ONLY_SESSION = mapOf("default_transaction_read_only" to "on")
     }
 }

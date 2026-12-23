@@ -1,72 +1,59 @@
 package com.gijun.commerce.shared.infrastructure.persistence
 
-import io.r2dbc.pool.ConnectionPool
-import io.r2dbc.pool.ConnectionPoolConfiguration
-import io.r2dbc.spi.ConnectionFactories
-import io.r2dbc.spi.ConnectionFactory
-import io.r2dbc.spi.ConnectionFactoryOptions
-import io.r2dbc.spi.Option
-import kotlinx.coroutines.runBlocking
+import com.zaxxer.hikari.HikariConfig
+import com.zaxxer.hikari.HikariDataSource
+import java.time.Duration
+import javax.sql.DataSource
+import org.jetbrains.exposed.v1.core.DatabaseConfig
 import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
-import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
-import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 object ExposedDatabases {
     fun pool(
+        name: String,
         url: String,
         username: String,
         password: String,
         maxSize: Int,
+        connectionTimeout: Duration,
         sessionOptions: Map<String, String> = emptyMap(),
-    ): ConnectionPool {
-        val builder =
-            ConnectionFactoryOptions
-                .parse(url)
-                .mutate()
-                .option(ConnectionFactoryOptions.USER, username)
-                .option(ConnectionFactoryOptions.PASSWORD, password)
-        if (sessionOptions.isNotEmpty()) builder.option(SESSION_OPTIONS, sessionOptions)
-        val options = builder.build()
-        return ConnectionPool(
-            ConnectionPoolConfiguration
-                .builder(ConnectionFactories.get(options))
-                .initialSize(INITIAL_POOL_SIZE)
-                .maxSize(maxSize)
-                .build(),
-        )
+    ): HikariDataSource {
+        val config = HikariConfig()
+        config.poolName = name
+        config.driverClassName = DRIVER
+        config.jdbcUrl = url
+        config.username = username
+        config.password = password
+        config.maximumPoolSize = maxSize
+        config.minimumIdle = MINIMUM_IDLE
+        config.connectionTimeout = connectionTimeout.toMillis()
+        if (sessionOptions.isNotEmpty()) {
+            config.addDataSourceProperty(SESSION_OPTIONS, sessionOptions.entries.joinToString(" ") { (key, value) -> "-c $key=$value" })
+        }
+        return HikariDataSource(config)
     }
 
-    fun connect(
-        connectionFactory: ConnectionFactory,
-        queryTimeoutSeconds: Int = NO_QUERY_TIMEOUT,
-        readOnly: Boolean = false,
-    ): R2dbcDatabase =
-        R2dbcDatabase
+    fun connect(dataSource: DataSource): Database =
+        Database
             .connect(
-                connectionFactory = connectionFactory,
+                datasource = dataSource,
                 databaseConfig =
-                    R2dbcDatabaseConfig {
+                    DatabaseConfig {
                         explicitDialect = PostgreSQLDialect()
                         defaultMaxAttempts = SINGLE_ATTEMPT
-                        defaultQueryTimeout = queryTimeoutSeconds
                     },
-            ).also { loadMetadata(it, readOnly) }
+            ).also(::loadMetadata)
 
-    private fun loadMetadata(
-        database: R2dbcDatabase,
-        readOnly: Boolean,
-    ) {
-        runBlocking {
-            suspendTransaction(db = database, readOnly = readOnly) {
-                database.identifierManager
-                database.version
-            }
+    private fun loadMetadata(database: Database) {
+        transaction(db = database) {
+            database.identifierManager
+            database.version
         }
     }
 
-    private val SESSION_OPTIONS: Option<Map<String, String>> = Option.valueOf("options")
-    private const val INITIAL_POOL_SIZE = 1
+    private const val DRIVER = "org.postgresql.Driver"
+    private const val SESSION_OPTIONS = "options"
+    private const val MINIMUM_IDLE = 1
     private const val SINGLE_ATTEMPT = 1
-    private const val NO_QUERY_TIMEOUT = 0
 }

@@ -24,11 +24,11 @@ import org.springframework.boot.test.context.FilteredClassLoader
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 
 private object NoTransactions : TransactionPort {
-    override suspend fun <T> write(block: suspend () -> T): T = block()
+    override fun <T> write(block: () -> T): T = block()
 
-    override suspend fun <T> read(block: suspend () -> T): T = block()
+    override fun <T> read(block: () -> T): T = block()
 
-    override suspend fun <T> query(block: suspend () -> T): T = block()
+    override fun <T> query(block: () -> T): T = block()
 }
 
 @DisplayName("outbox 자동 설정")

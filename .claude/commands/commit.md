@@ -98,7 +98,7 @@ feat[catalog] : 분류 이름 변경 · 비활성화 API (M1-03 단계 6)
 - web: PATCH /api/admin/categories/{categoryId}, POST /api/admin/categories/{categoryId}/deactivate
 - application: RenameCategoryUseCase · DeactivateCategoryUseCase, 행을 FOR UPDATE 로 잠그고 판단한다
 - domain: CategoryModel.rename · deactivate, CATEGORY_HAS_ACTIVE_CHILDREN
-- test: 핸들러 · 영속성은 embedded-postgres, 웹 어댑터는 WebTestClient
+- test: 핸들러 · 영속성은 embedded-postgres, 웹 어댑터는 RestTestClient
 ```
 
 ```

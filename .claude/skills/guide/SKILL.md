@@ -45,10 +45,10 @@ allowed-tools: Read, Grep, Glob
 |---|---|---|
 | domain | `domain/<agg>/{model, vo, enums, service, exception}` | `<Name>Model`, 서비스 안 VO는 `@JvmInline value class`, 계산은 순수 함수 |
 | 에러코드 | `shared/domain/exception/<Svc>ErrorCode.kt` | 예외는 kernel `DomainException` 카테고리 상속 |
-| application | `application/dto/{command,query,result}`, `handler/<Agg>CommandHandler` · `<Agg>QueryHandler`, `port/inbound/<Agg>CommandUseCases` · `<Agg>QueryUseCases` | 1 UseCase = 1 메서드, 전부 `suspend` |
+| application | `application/dto/{command,query,result}`, `handler/<Agg>CommandHandler` · `<Agg>QueryHandler`, `port/inbound/<Agg>CommandUseCases` · `<Agg>QueryUseCases` | 1 UseCase = 1 메서드, 전부 일반 `fun` |
 | outbound 포트 | `application/port/outbound/{persistence,message,cache,client,storage,security}/` | 접미사 `Persistence` · `Message` · `Cache` · `Client` · `Storage` · `Security` |
 | web | `infrastructure/adapter/inbound/web/<agg>/<Agg>[Admin\|Internal]{Command\|Query}WebAdapter` + `dto/` | admin은 `/api/admin`, internal은 `/internal`(조회만), DTO `from()` · `toCommand()` |
-| message | `infrastructure/adapter/inbound/message/` | 일반 함수 + `runBlocking(MDCContext())`, `AckMode.MANUAL` |
+| message | `infrastructure/adapter/inbound/message/` | 일반 함수, 받은 스레드에서 끝까지 처리, `AckMode.MANUAL` |
 | persistence | `infrastructure/adapter/outbound/persistence/<agg>/<Agg>Table` · `<Agg>PersistencePortAdapters` | `object : Table("…")`, `toModel` · `assign` 같은 곳 |
 | 마이그레이션 | `infra/db/<svc>/V<n>__<name>.sql` | 기존 V 파일은 고치지 않고 새 번호 |
 | 계약 | `libs/contracts`: `CommerceTopics`, `<Event>V<N>`, `EventIds`, 공유 VO | 두 서비스 사이의 약속만 |
@@ -62,7 +62,7 @@ allowed-tools: Read, Grep, Glob
 - 호출하는 포트와 순서
 - 다른 서비스 상태를 바꾸면 **outbox**에 같은 트랜잭션으로 적는 이벤트: 토픽 `commerce.<context>.<subject>.<event>.v<N>`, 파티션 키, `eventId` 규칙(F001 §7)
 - 소비자라면 멱등: `processed_event` 기록이 도메인 변경과 같은 트랜잭션인지, 중복이 PK · UNIQUE로 흡수되는지
-- 서비스 간 조회가 필요하면 `@HttpExchange` + `lb://` 조회 클라이언트(`/internal/**`). 쓰기 HTTP는 없다
+- 서비스 간 조회가 필요하면 `@FeignClient(name = "<svc>-service")` 조회 클라이언트(`/internal/**`, `@GetMapping`만, timeout 명시, fallback 없음, ADR-0019). 쓰기 HTTP는 없다
 
 필요하면 작은 시퀀스(텍스트 화살표)로 그린다.
 

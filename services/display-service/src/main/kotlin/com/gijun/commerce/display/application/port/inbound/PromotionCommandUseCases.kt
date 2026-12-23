@@ -6,13 +6,13 @@ import com.gijun.commerce.display.application.dto.command.PublishPromotionComman
 import com.gijun.commerce.display.application.dto.result.AdminPromotionResult
 
 interface CreatePromotionUseCase {
-    suspend fun createPromotion(command: CreatePromotionCommand): AdminPromotionResult
+    fun createPromotion(command: CreatePromotionCommand): AdminPromotionResult
 }
 
 interface PublishPromotionUseCase {
-    suspend fun publishPromotion(command: PublishPromotionCommand): AdminPromotionResult
+    fun publishPromotion(command: PublishPromotionCommand): AdminPromotionResult
 }
 
 interface EndPromotionUseCase {
-    suspend fun endPromotion(command: EndPromotionCommand): AdminPromotionResult
+    fun endPromotion(command: EndPromotionCommand): AdminPromotionResult
 }

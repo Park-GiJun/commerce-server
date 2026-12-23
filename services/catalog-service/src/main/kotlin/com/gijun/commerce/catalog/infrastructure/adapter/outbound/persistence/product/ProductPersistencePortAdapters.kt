@@ -16,10 +16,6 @@ import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
 import com.gijun.commerce.catalog.infrastructure.adapter.outbound.persistence.category.CategoryTable
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ProductId
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.singleOrNull
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ColumnSet
 import org.jetbrains.exposed.v1.core.ComparisonOp
 import org.jetbrains.exposed.v1.core.Expression
@@ -36,10 +32,10 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.nextLongVal
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.stringParam
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.springframework.stereotype.Component
 
 private class ILikeOp(
@@ -49,14 +45,14 @@ private class ILikeOp(
 
 @Component
 class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
-    override suspend fun findPublishedById(productId: ProductId): ProductModel? =
+    override fun findPublishedById(productId: ProductId): ProductModel? =
         ProductTable
             .selectAll()
             .where { (ProductTable.productId eq productId.value) and published() }
             .map(ProductTable::toModel)
             .singleOrNull()
 
-    override suspend fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel> {
+    override fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel> {
         val conditions =
             listOfNotNull(
                 published(),
@@ -70,10 +66,9 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
             .orderBy(*orderOf(condition.sort))
             .limit(condition.limit)
             .map(ProductTable::toModel)
-            .toList()
     }
 
-    override suspend fun findAll(condition: AdminProductListCondition): List<ProductModel> {
+    override fun findAll(condition: AdminProductListCondition): List<ProductModel> {
         val conditions =
             listOfNotNull(
                 condition.status?.let { ProductTable.status eq it },
@@ -85,10 +80,9 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
             .orderBy(ProductTable.createdAt to SortOrder.DESC, ProductTable.productId to SortOrder.DESC)
             .limit(condition.limit)
             .map(ProductTable::toModel)
-            .toList()
     }
 
-    override suspend fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel> {
+    override fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel> {
         val conditions = listOfNotNull(published(), condition.cursor?.let(::afterPublished))
         return ProductTable
             .selectAll()
@@ -96,7 +90,6 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
             .orderBy(ProductTable.publishedAt to SortOrder.ASC, ProductTable.productId to SortOrder.ASC)
             .limit(condition.limit)
             .map(ProductTable::toModel)
-            .toList()
     }
 
     private fun afterPublished(cursor: PublishedProductCursor): Op<Boolean> =
@@ -165,13 +158,13 @@ class ProductQueryPersistenceAdapter : ProductQueryPersistencePort {
 
 @Component
 class ProductCommandPersistenceAdapter : ProductCommandPersistencePort {
-    override suspend fun nextProductId(): ProductId {
+    override fun nextProductId(): ProductId {
         val next = productIdSequence.nextLongVal()
         val number = Table.Dual.select(next).single()[next]
         return ProductId("P" + number.toString().padStart(MIN_ID_DIGITS, '0'))
     }
 
-    override suspend fun findByIdForUpdate(productId: ProductId): ProductModel? =
+    override fun findByIdForUpdate(productId: ProductId): ProductModel? =
         ProductTable
             .selectAll()
             .where { ProductTable.productId eq productId.value }
@@ -179,11 +172,11 @@ class ProductCommandPersistenceAdapter : ProductCommandPersistencePort {
             .map(ProductTable::toModel)
             .singleOrNull()
 
-    override suspend fun insert(product: ProductModel) {
+    override fun insert(product: ProductModel) {
         ProductTable.insert { assign(it, product) }
     }
 
-    override suspend fun markPublished(product: ProductModel): Boolean =
+    override fun markPublished(product: ProductModel): Boolean =
         ProductTable.update({ (ProductTable.productId eq product.productId.value) and (ProductTable.status eq ProductStatus.DRAFT) }) {
             it[status] = product.status
             it[updatedAt] = product.updatedAt

@@ -10,17 +10,17 @@ import com.gijun.commerce.catalog.application.dto.result.ProductPageResult
 import com.gijun.commerce.catalog.application.dto.result.ProductResult
 
 interface SearchProductsUseCase {
-    suspend fun searchProducts(query: SearchProductsQuery): ProductPageResult
+    fun searchProducts(query: SearchProductsQuery): ProductPageResult
 }
 
 interface GetProductUseCase {
-    suspend fun getProduct(query: GetProductQuery): ProductResult
+    fun getProduct(query: GetProductQuery): ProductResult
 }
 
 interface ListAdminProductsUseCase {
-    suspend fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult
+    fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult
 }
 
 interface ListInternalProductsUseCase {
-    suspend fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult
+    fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult
 }

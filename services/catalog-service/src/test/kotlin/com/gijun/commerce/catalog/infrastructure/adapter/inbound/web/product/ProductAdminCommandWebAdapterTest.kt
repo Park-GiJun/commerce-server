@@ -12,19 +12,19 @@ import com.gijun.commerce.catalog.domain.category.exception.CategoryNotLeafExcep
 import com.gijun.commerce.catalog.domain.product.enums.ProductStatus
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.WebFixtures
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
 import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.kernel.exception.DomainException
-import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import org.springframework.http.MediaType
-import org.springframework.test.web.reactive.server.WebTestClient
+import org.springframework.test.web.servlet.client.RestTestClient
 
 @DisplayName("상품 관리자 명령 웹 어댑터")
 class ProductAdminCommandWebAdapterTest :
@@ -34,7 +34,7 @@ class ProductAdminCommandWebAdapterTest :
         var failure: DomainException? = null
         val createProduct =
             object : CreateProductUseCase {
-                override suspend fun createProduct(command: CreateProductCommand): CreateProductResult {
+                override fun createProduct(command: CreateProductCommand): CreateProductResult {
                     received += command
                     failure?.let { throw it }
                     return CreateProductResult(ProductId("P0007"), ProductStatus.DRAFT)
@@ -42,25 +42,21 @@ class ProductAdminCommandWebAdapterTest :
             }
         val publishProduct =
             object : PublishProductUseCase {
-                override suspend fun publishProduct(command: PublishProductCommand): PublishProductResult = error("등록 테스트는 공개를 부르지 않는다")
+                override fun publishProduct(command: PublishProductCommand): PublishProductResult = error("등록 테스트는 공개를 부르지 않는다")
             }
         val client =
-            WebTestClient
-                .bindToController(ProductAdminCommandWebAdapter(createProduct, publishProduct))
-                .controllerAdvice(GlobalExceptionHandler())
-                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-                .build()
+            WebFixtures.client(ProductAdminCommandWebAdapter(createProduct, publishProduct))
 
         fun post(
             body: String,
             userId: String? = actor.value,
-        ): WebTestClient.ResponseSpec =
+        ): RestTestClient.ResponseSpec =
             client
                 .post()
                 .uri("/api/admin/products")
                 .apply { userId?.let { header("X-User-Id", it) } }
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(body)
+                .body(body)
                 .exchange()
 
         beforeTest {

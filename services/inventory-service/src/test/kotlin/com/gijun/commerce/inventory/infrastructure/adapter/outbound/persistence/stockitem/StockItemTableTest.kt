@@ -10,21 +10,20 @@ import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.minus
 import org.jetbrains.exposed.v1.core.plus
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("재고 표")
 class StockItemTableTest :
     FunSpec({
-        suspend fun TestDatabase.find(productId: String): ResultRow =
+        fun TestDatabase.find(productId: String): ResultRow =
             transactions.read { StockItemTable.selectAll().where { StockItemTable.productId eq productId }.single() }
 
         test("넣은 재고를 읽으면 가용 · 예약 수량이 그대로다") {
@@ -108,7 +107,7 @@ class StockItemTableTest :
             TestDatabase.migrated("inventory").use { db ->
                 db.insertStockItem(available = 5) shouldBe null
 
-                suspend fun reserve(quantity: Long): Int =
+                fun reserve(quantity: Long): Int =
                     db.transactions.write {
                         StockItemTable.update({
                             (StockItemTable.productId eq MUG) and (StockItemTable.availableQuantity greaterEq quantity)

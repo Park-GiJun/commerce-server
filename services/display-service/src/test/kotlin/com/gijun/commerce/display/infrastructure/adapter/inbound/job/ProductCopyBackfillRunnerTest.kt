@@ -6,24 +6,25 @@ import com.gijun.commerce.display.application.port.inbound.BackfillProductCopies
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import java.io.IOException
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private class ScriptedBackfill(
     private val steps: List<() -> BackfillProductCopiesResult>,
 ) : BackfillProductCopiesUseCase {
     val commands = CopyOnWriteArrayList<BackfillProductCopiesCommand>()
-    val exhausted = CompletableDeferred<Unit>()
+    val exhausted = CountDownLatch(1)
 
-    override suspend fun backfillNextPage(command: BackfillProductCopiesCommand): BackfillProductCopiesResult {
+    override fun backfillNextPage(command: BackfillProductCopiesCommand): BackfillProductCopiesResult {
         commands += command
         val step = steps.getOrNull(commands.size - 1)
         if (step == null) {
-            exhausted.complete(Unit)
+            exhausted.countDown()
             throw IOException("더 줄 것이 없다")
         }
         return step()
@@ -47,7 +48,7 @@ class ProductCopyBackfillRunnerTest :
             val runner = runner(useCase)
 
             runner.start()
-            withTimeout(5_000) { runner.join() }
+            runner.join(Duration.ofSeconds(5)) shouldBe true
 
             useCase.commands.toList() shouldContainExactly List(3) { BackfillProductCopiesCommand(50) }
             runner.isCompleted shouldBe true
@@ -60,7 +61,7 @@ class ProductCopyBackfillRunnerTest :
             val runner = runner(useCase)
 
             runner.start()
-            withTimeout(5_000) { runner.join() }
+            runner.join(Duration.ofSeconds(5)) shouldBe true
 
             useCase.commands.size shouldBe 1
             runner.isCompleted shouldBe true
@@ -71,7 +72,7 @@ class ProductCopyBackfillRunnerTest :
             val runner = runner(useCase)
 
             runner.start()
-            withTimeout(5_000) { runner.join() }
+            runner.join(Duration.ofSeconds(5)) shouldBe true
 
             useCase.commands.size shouldBe 6
             runner.failureCount shouldBe 3
@@ -83,11 +84,31 @@ class ProductCopyBackfillRunnerTest :
             val runner = runner(useCase, retryInterval = Duration.ofSeconds(30))
 
             runner.start()
-            withTimeout(5_000) { useCase.exhausted.await() }
+            useCase.exhausted.await(5, TimeUnit.SECONDS) shouldBe true
+            val startedAt = System.nanoTime()
+            runner.stop()
+
+            Duration.ofNanos(System.nanoTime() - startedAt) shouldBeLessThan Duration.ofSeconds(3)
+            runner.isRunning shouldBe false
+            runner.isCompleted shouldBe false
+            useCase.commands.size shouldBe 2
+        }
+
+        test("페이지를 읽는 중에 멈추면 인터럽트로 끊기고 실패로 세지 않는다") {
+            val entered = CountDownLatch(1)
+            val blocked = {
+                entered.countDown()
+                Thread.sleep(30_000)
+                BackfillProductCopiesResult(inserted = 0, completed = true)
+            }
+            val runner = runner(ScriptedBackfill(listOf(blocked)))
+
+            runner.start()
+            entered.await(5, TimeUnit.SECONDS) shouldBe true
             runner.stop()
 
             runner.isRunning shouldBe false
             runner.isCompleted shouldBe false
-            useCase.commands.size shouldBe 2
+            runner.failureCount shouldBe 0
         }
     })

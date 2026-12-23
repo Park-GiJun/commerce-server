@@ -29,14 +29,10 @@ import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.singleOrNull
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 private class FakeCatalog(
     private val pages: Map<String?, CatalogProductPageResult>,
@@ -44,7 +40,7 @@ private class FakeCatalog(
     val asked = mutableListOf<Pair<Int, String?>>()
     var failure: Exception? = null
 
-    override suspend fun fetchPublishedProducts(
+    override fun fetchPublishedProducts(
         size: Int,
         cursor: String?,
     ): CatalogProductPageResult {
@@ -91,24 +87,23 @@ class ProductCopyCommandHandlerTest :
             Clock.fixed(at, ZoneOffset.UTC),
         )
 
-        suspend fun TestDatabase.find(productId: String): ResultRow =
+        fun TestDatabase.find(productId: String): ResultRow =
             transactions.read { ProductCopyTable.selectAll().where { ProductCopyTable.productId eq productId }.single() }
 
-        suspend fun TestDatabase.copyIds(): List<String> =
+        fun TestDatabase.copyIds(): List<String> =
             transactions.read {
                 ProductCopyTable
                     .selectAll()
                     .orderBy(ProductCopyTable.productId to SortOrder.ASC)
                     .map { it[ProductCopyTable.productId] }
-                    .toList()
             }
 
-        suspend fun TestDatabase.processed(): List<Pair<String, String>> =
+        fun TestDatabase.processed(): List<Pair<String, String>> =
             transactions.read {
-                ProcessedEventTable.selectAll().map { it[ProcessedEventTable.consumer] to it[ProcessedEventTable.eventId] }.toList()
+                ProcessedEventTable.selectAll().map { it[ProcessedEventTable.consumer] to it[ProcessedEventTable.eventId] }
             }
 
-        suspend fun TestDatabase.progress(): ResultRow? = transactions.read { ProductCopyBackfillTable.selectAll().singleOrNull() }
+        fun TestDatabase.progress(): ResultRow? = transactions.read { ProductCopyBackfillTable.selectAll().singleOrNull() }
 
         val command = BackfillProductCopiesCommand(pageSize = 2)
 

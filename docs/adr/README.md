@@ -2,7 +2,7 @@
 
 | # | 제목 | 주제 | 상태 |
 |---|---|---|---|
-| [0001](0001-inherit-trading-server-skeleton.md) | 스택 · 컨벤션 · 골격은 trading-server를 승계한다 | 골격 · 스택 | Accepted |
+| [0001](0001-inherit-trading-server-skeleton.md) | 스택 · 컨벤션 · 골격은 trading-server를 승계한다 | 골격 · 스택 | Accepted (WebFlux · R2DBC와 OpenFeign 금지는 0018 · 0019가 대신한다) |
 | [0002](0002-discovery-and-config-server.md) | 서비스를 일곱으로 나누고 Eureka · Config Server를 둔다 | 경계 · 플랫폼 | Accepted |
 | [0003](0003-order-saga-and-data-ownership.md) | 재고는 inventory, 주문 상태는 order, 결제 결과는 payment가 갖고 주문은 사가로 흐른다 | 경계 · 사가 | Accepted |
 | [0004](0004-jwt-es256-gateway-verification.md) | 접근 토큰은 user-service가 ES256으로 서명하고 gateway가 공개키로 검증한다 | 인증 | Accepted |
@@ -19,6 +19,8 @@
 | [0015](0015-shared-api-contract-source.md) | 공개 API 계약은 `libs/api`의 순수 Kotlin 소스 한 벌이고, 서버 빌드와 클라이언트 빌드가 같은 소스를 각자 컴파일한다 | 계약 · 빌드 | Accepted |
 | [0016](0016-audit-columns-on-human-edited-tables.md) | 감사 컬럼(`created_by` · `updated_at` · `updated_by`)은 사람이 바꾸는 표에만 두고, 값은 앱이 `Clock`과 `X-User-Id`로 채운다 | DB · 감사 | Accepted |
 | [0017](0017-build-on-homeserver-without-registry.md) | 이미지는 홈서버에서 docker compose build로 하나씩 만들어 바로 띄우고, 레지스트리를 쓰지 않는다 | 배포 · 빌드 | Accepted |
+| [0018](0018-synchronous-stack-mvc-jdbc-virtual-threads.md) | 서버는 Spring MVC · JDBC · 가상 스레드의 동기 코드로 쓰고, WebFlux · 코루틴 · R2DBC를 걷어 낸다 | 스택 | Accepted |
+| [0019](0019-openfeign-resilience4j-for-internal-queries.md) | 서비스 간 조회는 OpenFeign으로 부르고 Resilience4j 서킷 브레이커로 감싼다 | 서비스 간 조회 · 장애 대응 | Accepted |
 
 템플릿: 맥락 → 결정 → 대안 → 결과(트레이드오프)
 

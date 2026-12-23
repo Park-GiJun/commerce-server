@@ -45,9 +45,9 @@ allowed-tools: Read, Bash, Glob, Grep
 - 핸들러: 트랜잭션은 핸들러가 `TransactionPort`로 연다. 명령은 `write { }`, 명령 안의 조회 · 쓰고 바로 읽기는 `read { }`, QueryHandler의 조회 API만 `query { }`(ADR-0010의 엔드포인트 표). 한 핸들러가 command UseCase와 query UseCase를 함께 구현하지 않는다. Spring 어노테이션은 `@Service` 하나다.
 - 감사 컬럼이 있는 표(`category` · `product` · `app_user` · `cart_line` · `promotion` · `exhibition`)를 만들거나 고치는 명령: WebAdapter가 `X-User-Id`를 커맨드의 `actorId`(`UserId`)로 넘기고, 핸들러가 `Clock` 시각과 함께 적는다. 고치는 명령은 `updated_*`를 함께 바꾼다 (ADR-0016).
 - WebAdapter: `Admin`은 `/api/admin`, `Internal`은 `/internal`로 시작하고 조회만 있다(`*InternalCommandWebAdapter`는 없다). `*CommandWebAdapter`는 command UseCase만, `*QueryWebAdapter`는 query UseCase만 의존한다.
-- 리스너: 일반 함수 + `runBlocking(MDCContext()) { … }`, 처리가 끝난 뒤 `acknowledge()`. 멱등 기록(`processed_event`, `consumer`는 `<서비스 이름>.<subject>-<event>`)은 도메인 변경과 같은 트랜잭션이다.
-- 다른 서비스로 나가는 변경: outbox에 같은 트랜잭션으로 적는다 (ADR-0005). 서비스 간 조회 클라이언트는 `@HttpExchange`(`suspend`) + `lb://<svc>-service` + timeout이다.
-- 포트 · 핸들러 · WebAdapter는 전부 `suspend fun`, 소스에는 주석을 쓰지 않는다.
+- 리스너: 일반 함수이고 레코드를 받은 스레드에서 끝까지 처리한다. `runBlocking` 경계를 두지 않고 다른 스레드로 넘기지 않는다. 처리가 끝난 뒤 `acknowledge()`. 멱등 기록(`processed_event`, `consumer`는 `<서비스 이름>.<subject>-<event>`)은 도메인 변경과 같은 트랜잭션이다.
+- 다른 서비스로 나가는 변경: outbox에 같은 트랜잭션으로 적는다 (ADR-0005). 서비스 간 조회 클라이언트는 `@FeignClient(name = "<svc>-service")` + `@GetMapping`이고 `outbound/client` 안에 둔다. `url` · fallback을 적지 않고, connect · read timeout은 부르는 서비스의 yml(`spring.cloud.openfeign.client.config.<svc>-service`)에 적는다 (ADR-0019). `TransactionPort` 블록 안에서 부르지 않는다.
+- 포트 · 핸들러 · WebAdapter는 전부 일반 `fun`(`suspend` · 코루틴 · Reactor 없음, ADR-0018), 소스에는 주석을 쓰지 않는다.
 
 콘솔(M4, `client/`)의 단계가 걸리면 `client/README.md`의 계층(contract · core · demo · web) 순서로 같은 형식으로 짚는다.
 

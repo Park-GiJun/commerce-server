@@ -7,10 +7,6 @@ import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicat
 import com.gijun.commerce.catalog.domain.category.model.CategoryModel
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.shared.infrastructure.persistence.ConstraintViolations
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.singleOrNull
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.Sequence
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
@@ -18,31 +14,29 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.nextLongVal
 import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
-import org.jetbrains.exposed.v1.r2dbc.ExposedR2dbcException
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 import org.springframework.stereotype.Component
 
 @Component
 class CategoryQueryPersistenceAdapter : CategoryQueryPersistencePort {
-    override suspend fun findAll(): List<CategoryModel> =
+    override fun findAll(): List<CategoryModel> =
         CategoryTable
             .selectAll()
             .orderBy(CategoryTable.createdAt to SortOrder.ASC, CategoryTable.categoryId to SortOrder.ASC)
             .map(CategoryTable::toModel)
-            .toList()
 
-    override suspend fun findAllActive(): List<CategoryModel> =
+    override fun findAllActive(): List<CategoryModel> =
         CategoryTable
             .selectAll()
             .where { CategoryTable.status eq CategoryStatus.ACTIVE }
             .orderBy(CategoryTable.createdAt to SortOrder.ASC, CategoryTable.categoryId to SortOrder.ASC)
             .map(CategoryTable::toModel)
-            .toList()
 
-    override suspend fun findActiveById(categoryId: CategoryId): CategoryModel? =
+    override fun findActiveById(categoryId: CategoryId): CategoryModel? =
         CategoryTable
             .selectAll()
             .where { (CategoryTable.categoryId eq categoryId.value) and (CategoryTable.status eq CategoryStatus.ACTIVE) }
@@ -52,13 +46,13 @@ class CategoryQueryPersistenceAdapter : CategoryQueryPersistencePort {
 
 @Component
 class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
-    override suspend fun nextCategoryId(): CategoryId {
+    override fun nextCategoryId(): CategoryId {
         val next = categoryIdSequence.nextLongVal()
         val number = Table.Dual.select(next).single()[next]
         return CategoryId("C" + number.toString().padStart(MIN_ID_DIGITS, '0'))
     }
 
-    override suspend fun findByIdForShare(categoryId: CategoryId): CategoryModel? =
+    override fun findByIdForShare(categoryId: CategoryId): CategoryModel? =
         CategoryTable
             .selectAll()
             .where { CategoryTable.categoryId eq categoryId.value }
@@ -66,7 +60,7 @@ class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
             .map(CategoryTable::toModel)
             .singleOrNull()
 
-    override suspend fun findByIdForUpdate(categoryId: CategoryId): CategoryModel? =
+    override fun findByIdForUpdate(categoryId: CategoryId): CategoryModel? =
         CategoryTable
             .selectAll()
             .where { CategoryTable.categoryId eq categoryId.value }
@@ -74,7 +68,7 @@ class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
             .map(CategoryTable::toModel)
             .singleOrNull()
 
-    override suspend fun existsActiveChild(categoryId: CategoryId): Boolean =
+    override fun existsActiveChild(categoryId: CategoryId): Boolean =
         CategoryTable
             .select(CategoryTable.categoryId)
             .where { (CategoryTable.parentId eq categoryId.value) and (CategoryTable.status eq CategoryStatus.ACTIVE) }
@@ -82,11 +76,11 @@ class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
             .toList()
             .isNotEmpty()
 
-    override suspend fun insert(category: CategoryModel) {
+    override fun insert(category: CategoryModel) {
         rejectingDuplicatedName(category) { CategoryTable.insert { assign(it, category) } }
     }
 
-    override suspend fun update(category: CategoryModel) {
+    override fun update(category: CategoryModel) {
         rejectingDuplicatedName(category) {
             CategoryTable.update({ CategoryTable.categoryId eq category.categoryId.value }) {
                 it[name] = category.name.value
@@ -98,13 +92,13 @@ class CategoryCommandPersistenceAdapter : CategoryCommandPersistencePort {
         }
     }
 
-    private suspend fun rejectingDuplicatedName(
+    private fun rejectingDuplicatedName(
         category: CategoryModel,
-        block: suspend () -> Unit,
+        block: () -> Unit,
     ) {
         try {
             block()
-        } catch (e: ExposedR2dbcException) {
+        } catch (e: ExposedSQLException) {
             if (ConstraintViolations.nameOf(e) in nameConstraints) throw CategoryNameDuplicatedException(category.name.value, e)
             throw e
         }

@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
     }
   },
   "layout": {
@@ -60,13 +60,13 @@
       "sources": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 42,
-          "end_line": 43
+          "line": 71,
+          "end_line": 72
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 60,
-          "end_line": 71
+          "line": 89,
+          "end_line": 100
         }
       ]
     },
@@ -121,7 +121,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 225
+          "line": 233
         }
       ]
     }
@@ -151,8 +151,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 66,
-          "end_line": 68
+          "line": 95,
+          "end_line": 97
         }
       ]
     },
@@ -192,7 +192,7 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 42
+          "line": 71
         },
         {
           "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
@@ -208,7 +208,7 @@
       "citations": [
         {
           "path": "CLAUDE.md",
-          "line": 225
+          "line": 233
         }
       ]
     },
@@ -234,8 +234,8 @@
       "citations": [
         {
           "path": "client/web/nginx.conf",
-          "line": 23,
-          "end_line": 34
+          "line": 24,
+          "end_line": 35
         }
       ]
     }

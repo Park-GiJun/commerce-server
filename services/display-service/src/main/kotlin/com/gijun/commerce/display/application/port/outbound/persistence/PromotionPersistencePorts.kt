@@ -7,19 +7,19 @@ import com.gijun.commerce.display.domain.promotion.model.PromotionModel
 import com.gijun.commerce.display.domain.promotion.vo.PromotionId
 
 interface PromotionQueryPersistencePort {
-    suspend fun findVisible(condition: VisiblePromotionCondition): List<PromotionModel>
+    fun findVisible(condition: VisiblePromotionCondition): List<PromotionModel>
 
-    suspend fun findAll(condition: AdminDisplayListCondition): List<PromotionModel>
+    fun findAll(condition: AdminDisplayListCondition): List<PromotionModel>
 }
 
 interface PromotionCommandPersistencePort {
-    suspend fun nextPromotionId(): PromotionId
+    fun nextPromotionId(): PromotionId
 
-    suspend fun findByIdForUpdate(promotionId: PromotionId): PromotionModel?
+    fun findByIdForUpdate(promotionId: PromotionId): PromotionModel?
 
-    suspend fun insert(promotion: PromotionModel)
+    fun insert(promotion: PromotionModel)
 
-    suspend fun updateStatus(
+    fun updateStatus(
         promotion: PromotionModel,
         from: DisplayStatus,
     ): Boolean

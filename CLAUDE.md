@@ -20,14 +20,17 @@
 | `docs/plan/` | 마일스톤(목표 · DoD · 단계)과 단계 파일. **진행 상황은 여기에만 적는다** |
 | `docs/diagrams/` | 설계 그림의 원본(JSON)과 만드는 스크립트. 결과물은 콘솔의 `/design/`이다. 정본은 F001 · F002 · ADR이고 그림은 그것을 그린 것이다. 더하는 법은 `docs/diagrams/README.md` |
 
-**골격 · 컨벤션은 저장소 `trading-server`(로컬 `C:\Users\ParkGijun\IdeaProjects\trading-server`)를 승계했다** (ADR-0001, 같은 스택, 같은 헥사고날 구조의 MSA).
-이 파일에 없는 코드 규칙은 trading-server의 CLAUDE.md와 코드를 따르되, **도메인 지식(주식 거래)은 가져오지 않는다.** 되돌리기 어려운 결정은 이 저장소 `docs/adr/`에 다시 적는다.
+**골격 · 컨벤션은 저장소 `trading-server`(로컬 `C:\Users\ParkGijun\IdeaProjects\trading-server`)를 승계했다** (ADR-0001, 같은 헥사고날 구조의 MSA). 실행 모델과 서비스 간 조회 클라이언트는 갈라졌다 (ADR-0018 · ADR-0019).
+이 파일에 없는 코드 규칙은 trading-server의 CLAUDE.md와 코드를 따르되, **도메인 지식(주식 거래)과 WebFlux · 코루틴 · R2DBC 방식은 가져오지 않는다.** 되돌리기 어려운 결정은 이 저장소 `docs/adr/`에 다시 적는다.
 
 - Kotlin 2.4 / JDK 25 / Spring Boot 4.2 / Spring Cloud 2026.0 (Gateway · Eureka · Config Server, ADR-0002). 버전은 trading-server와 따로 올린다 (ADR-0001)
-- 웹 계층: **Spring WebFlux**. 코드는 Reactor 체인 대신 **코루틴(`suspend`)** 으로 쓴다
-- 영속성: **Exposed DSL(R2DBC)** + PostgreSQL (DB-per-service)
+- 웹 계층: **Spring MVC**(Tomcat) + **가상 스레드**. 코드는 `suspend` · Reactor 없이 **동기 코드**로 쓴다 (ADR-0018)
+- 영속성: **Exposed DSL(JDBC)** + HikariCP + PostgreSQL (DB-per-service)
+- 서비스 간 조회: **OpenFeign** + **Resilience4j** 서킷 브레이커 (ADR-0019)
 - 메시징: **`spring-kafka`** (Reactor Kafka 미사용) · 관측: **Micrometer Tracing(OTel)**
 - 캐시/상태: 처음엔 쓰지 않는다. 필요가 측정으로 확인되면 Redis(Redisson)를 넣고 ADR에 적는다
+
+> **gateway만 아직 WebFlux다** (ADR-0018 "옮기는 순서" 3). `libs/shared`와 서비스 여덟은 옮겼다. 옮기기 전에 gateway를 고칠 때는 지금 코드의 방식을 따르고, `config-repo/api-gateway.yml`이 공통 설정(가상 스레드)을 끄고 있는 것을 그대로 둔다. 옮기면 이 문단을 지운다.
 
 ## 누가 무엇을 만드는가
 
@@ -43,7 +46,7 @@
 > **다른 서비스의 상태를 바꾸는 일은 예외 없이 Kafka 메시지로 한다. 동기 HTTP는 조회에만 쓴다.**
 >
 > - 다른 서비스에 HTTP POST/PUT/PATCH/DELETE를 보내는 코드는 **리뷰에서 반려된다.**
-> - 서비스 간 조회 클라이언트는 `@HttpExchange`(`suspend`) + Eureka 이름(`lb://<svc>-service`) + timeout 명시 로드밸런스 `WebClient`. 주소를 설정에 적지 않는다. **OpenFeign은 쓰지 않는다.** 조회 경로는 `/internal/**`이고 gateway에 열지 않는다. 서비스 간 조회는 둘이다: `order → cart`(주문 접수, F001 §4)와 `display → catalog`(상품 사본 채우기, F002 §5.5).
+> - 서비스 간 조회 클라이언트는 `@FeignClient`(이름은 Eureka의 `<svc>-service`)다. `url`을 적지 않고, `@GetMapping`만 선언하고, connect · read timeout을 클라이언트마다 명시한다. Resilience4j 서킷 브레이커로 감싸되 **fallback · Retry · TimeLimiter는 두지 않는다** (ADR-0019). 조회 경로는 `/internal/**`이고 gateway에 열지 않는다. 서비스 간 조회는 둘이다: `order → cart`(주문 접수, F001 §4)와 `display → catalog`(상품 사본 채우기, F002 §5.5).
 > - **사용자 인증은 gateway 한 곳**에서 한다. JWT를 검증하고 `X-User-Id`를 넣는다. 서비스는 헤더의 신원만 믿고, 클라이언트가 보낸 `X-User-*`는 gateway가 지운다. 관리자 경로 `/api/admin/**`도 gateway가 막는다 (ADR-0004).
 
 ## 가장 중요한 규칙 2: 정합성 불변식
@@ -69,25 +72,27 @@
 - **직렬화 · acks · idempotence 설정은 Config Server의 공통 yml(`config-repo/application.yml`) 한 곳에만 둔다.** 서비스별 yml에는 group-id만 둔다.
 - 파티션 키는 순서가 필요한 단위로 잡는다. 주문 흐름은 `orderId`, 상품은 `productId`. 토픽마다 F001 §7 표에 적는다.
 - **`AckMode.MANUAL`**: 처리가 완전히 끝난 뒤에만 `acknowledge()`. auto-commit 금지.
-- 리스너 `concurrency` ≤ 파티션 수. 리스너 안에서 레코드 처리를 **별도 코루틴으로 fire-and-forget 하지 않는다.**
-- **`@KafkaListener`를 `suspend fun`으로 쓰지 않는다.** 리스너는 일반 함수이고 메서드 안에만 `runBlocking(MDCContext()) { … }` 경계를 둔다.
-- 레코드 오류는 `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`. **인프라 장애는 DLT로 보내지 않는다.** 앞 단계 이벤트가 아직 반영되지 않아 기다리는 경우도 DLT로 보내지 않고 재시도한다 (F001 §7 "토픽 사이의 순서").
+- 리스너 `concurrency` ≤ 파티션 수. 리스너 안에서 레코드 처리를 **다른 스레드로 넘기고 끝내지(fire-and-forget) 않는다.**
+- **리스너는 일반 함수이고, 레코드를 받은 스레드에서 끝까지 처리한다.** `runBlocking` 경계를 두지 않는다.
+- 레코드 오류는 `DefaultErrorHandler`(지수 백오프) → `{topic}.DLT`. **인프라 장애는 DLT로 보내지 않는다.** 판별은 `KafkaRecordFailures.isInfrastructure` 한 곳이 하고, 예외 타입뿐 아니라 SQLState(`08` · `40` · `53` · `57P`)까지 본다 (ADR-0018). 앞 단계 이벤트가 아직 반영되지 않아 기다리는 경우도 DLT로 보내지 않고 재시도한다 (F001 §7 "토픽 사이의 순서").
 - Producer는 `KafkaTemplate.send()`의 ack를 기다린 뒤 다음 단계로 간다.
 - DB 변경과 함께 나가야 하는 메시지는 **outbox**에 같은 트랜잭션으로 적고 relay가 보낸다 (ADR-0005).
 
-## 리액티브 스택에서 지키는 것
+## 동기 스택에서 지키는 것
 
-DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 엔티티 클래스, `@Transactional`은 쓰지 않는다.
+DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 엔티티 클래스, `@Transactional`, `JdbcTemplate`은 쓰지 않는다.
 
 - **표 정의는 `object <Agg>Table : Table("표이름")`** 로 쓰고 `infrastructure/adapter/outbound/persistence/<aggregate>/`에 둔다. `IdTable` · `Entity`(DAO)는 쓰지 않는다. `toModel(row)`과 `assign(statement, model)`을 같은 곳에 둔다.
 - **트랜잭션은 application 핸들러가 `TransactionPort`로 연다.** 어댑터는 트랜잭션을 열지 않는다 (ADR-0010).
   - `write { }`: 명령. primary.
   - `read { }`: primary를 읽기 전용으로. 명령 처리 안의 조회(검증 · 잠금 · 차감 전 읽기), 쓰고 바로 읽기(생성 직후 응답 · 사가 단계 · outbox relay)는 여기다.
   - `query { }`: **QueryHandler의 조회 API만** 쓴다. 읽기 replica로 가고 수 ms~ 늦을 수 있다. CommandHandler · Kafka 리스너 · relay는 `query { }`를 부르지 않는다.
+- **트랜잭션은 스레드에 묶인다.** `TransactionPort` 블록 안에서 다른 스레드로 일을 넘기지 않고, HTTP를 부르지 않는다. 막힌 HTTP가 커넥션을 붙잡으면 풀이 마른다.
 - Exposed 트랜잭션 재시도는 **1회로 고정**한다.
+- **DB 앞의 상한은 Hikari 풀이다** (primary 5 + replica 5). 가상 스레드는 동시 요청 수를 막지 않는다. `connection-timeout`을 명시한다.
 - 기동 시 DB 메타데이터를 미리 읽는다. DB가 없으면 부팅이 실패하는 것이 정상이다.
-- 코루틴 버전은 Boot BOM이 관리하는 값을 그대로 쓴다. Exposed가 요구하는 버전(1.11)과 같아 덮어쓰지 않는다. Boot나 Exposed를 올릴 때 둘이 어긋나는지 확인한다.
-- **서비스는 스키마를 올리지 않는다.** 마이그레이션은 `infra/db/<service>/V*.sql`이고 앱 바깥의 Flyway 컨테이너가 `infra/db/migrate.sh`로 `commerce_app` 롤로 적용한다 (ADR-0007). 로컬은 `./dev up`. JDBC 드라이버 · 마이그레이션 라이브러리를 서비스에 넣지 않는다 (`r2dbc-postgresql`만).
+- 서버 모듈에 `kotlinx-coroutines-*` · `reactor-*` · R2DBC를 직접 의존으로 넣지 않는다. 콘솔(`client/`)의 코루틴은 브라우저 코드라 이 규칙의 대상이 아니다.
+- **서비스는 스키마를 올리지 않는다.** 마이그레이션은 `infra/db/<service>/V*.sql`이고 앱 바깥의 Flyway 컨테이너가 `infra/db/migrate.sh`로 `commerce_app` 롤로 적용한다 (ADR-0007). 로컬은 `./dev up`. 서비스의 JDBC 드라이버는 업무 쿼리에만 쓰고, 마이그레이션 라이브러리(Flyway · Liquibase)는 서비스에 넣지 않는다.
 - 표 정의 · 쿼리는 **진짜 PostgreSQL로 테스트한다** (embedded-postgres). 표를 만들면 왕복 테스트 `<Agg>TableTest`를 쓴다.
 - 제약 위반은 메시지를 파싱하지 않고 `ConstraintViolations.nameOf(e)`로 제약 이름을 꺼내 판별한다.
 - enum은 `VARCHAR` + `enumerationByName`. PostgreSQL enum 타입은 쓰지 않는다.
@@ -111,7 +116,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 |---|---|---|
 | `libs/kernel` | **순수 Kotlin**: sealed `DomainException` 카테고리와 `ErrorCode`. domain 패키지가 의존해도 되는 유일한 공유 모듈(contracts 제외) | 어떤 라이브러리 의존도 (Spring · Exposed · Kafka · Jackson 금지) |
 | `libs/shared` | 기술 공통: `TransactionPort`, Exposed 헬퍼, `ConstraintViolations`, `GlobalExceptionHandler`, outbox relay, 멱등 소비, 공통 Kafka 기반, testFixtures `TestDatabase` · `ServiceArchitectureSpec` | 도메인 지식 일체. domain 패키지는 shared에 의존하지 않는다 |
-| `libs/contracts` | 서비스 간 **약속**: `CommerceTopics`, envelope, 페이로드, `EventIds`, 여러 서비스가 같은 뜻으로 쓰는 값(`UserId`, `ProductId`, `OrderId`, `Money`, `Quantity` …), JSON 매퍼 설정 | Spring · R2DBC · Kafka 의존성, 한 서비스 안에서만 쓰는 값 |
+| `libs/contracts` | 서비스 간 **약속**: `CommerceTopics`, envelope, 페이로드, `EventIds`, 여러 서비스가 같은 뜻으로 쓰는 값(`UserId`, `ProductId`, `OrderId`, `Money`, `Quantity` …), JSON 매퍼 설정 | Spring · JDBC · Kafka 의존성, 한 서비스 안에서만 쓰는 값 |
 
 무언가를 넣고 싶어지면 **"두 서비스 사이의 약속인가, 한 서비스의 사정인가"** 를 먼저 따진다. `libs/shared`에는 **세 번째로 필요할 때** 올린다. 두 번째까지는 그 서비스 안에 복사해 둔다.
 
@@ -129,6 +134,7 @@ DB 접근은 **Exposed DSL 하나**로 한다. 리포지토리 인터페이스, 
 | 요청 값의 `require` 실패 (값 타입 · 커맨드 · 조회 입력) | 인바운드 WebAdapter(DTO의 `toCommand()` / `toQuery()`)의 `requestValue { }` | `InvalidRequestException`(400 `INVALID_REQUEST`) |
 | 레코드를 읽지 못함 · 계약과 다른 값 | Kafka 리스너 | `ContractViolationException` → DLT |
 | DB 제약 위반 (UNIQUE · CHECK) | 아웃바운드 persistence 어댑터. `ConstraintViolations.nameOf(e)`로 제약 이름을 본다 | 그 서비스의 `DomainException`, 또는 포트의 반환값(`Boolean` · `null`) |
+| 서비스 간 조회 실패 (서킷 열림 · 연결 실패 · timeout · 5xx) | 아웃바운드 client 어댑터. `NoFallbackAvailableException`이면 `cause`를 본다 | `Unavailable` 503. 4xx는 우리 요청이 틀린 것이라 번역하지 않는다 (ADR-0019) |
 | 그 밖 전부 | 번역하지 않는다 | 웹은 500, 리스너는 재시도 뒤 DLT |
 
 - **application은 `try` / `catch`를 쓰지 않는다** (`<Svc>ArchitectureTest`가 본다). 핸들러는 포트가 돌려준 값(`null` · `false`)을 보고 `DomainException`을 던지기만 한다. 제약 위반의 판별을 핸들러에 두지 않는다.
@@ -202,7 +208,8 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - 아웃바운드 포트의 인프라 접미사는 고정: DB `Persistence`, Kafka `Message`, Redis `Cache`, HTTP `Client`, 오브젝트 저장소 `Storage`(ADR-0013), 해시 · 서명 `Security`(ADR-0004).
 - `dto/condition`은 아웃바운드 persistence 포트가 받는 조회 조건(`<Agg>Conditions.kt`)이다. 인바운드 UseCase의 입력인 `dto/query`와 섞지 않는다.
 - 응답 DTO는 도메인 모델을 그대로 직렬화하지 않는다. 매핑은 DTO companion의 `from()`, 요청 쪽은 `toCommand()` / `toQuery()`.
-- **포트, 핸들러, WebAdapter는 전부 `suspend fun`** 이다. Kafka 리스너만 예외로 일반 함수 + `runBlocking` 경계.
+- **포트, 핸들러, WebAdapter는 전부 일반 `fun`** 이다. 운영 코드에 `suspend` · `kotlinx.coroutines` · `reactor` · `io.r2dbc`를 쓰지 않는다. `<Svc>ArchitectureTest`로 강제한다.
+- **Feign은 `infrastructure/adapter/outbound/client` 밖으로 나가지 않는다.** application은 `<이름>ClientPort`만 안다. 받는 쪽 WebAdapter와 인터페이스를 공유하지 않는다 (ADR-0019).
 - application에서 Spring 어노테이션은 **핸들러의 `@Service` 하나만** 허용한다.
 - 도메인 모델은 **`<Name>Model`** 접미사. 계약 페이로드는 `<Event>V<N>`.
 - 포매팅은 ktlint(`ktlint_official`). `./gradlew spotlessApply`.
@@ -227,7 +234,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 - 호스트 IP · 계정명 · 시크릿 · API 키를 저장소에 커밋하지 않는다 (`.env.dev`는 미추적). 시크릿과 접속 정보(주소 · 계정 · 키)에는 fallback 기본값을 두지 않는다. 값이 없으면 부팅 실패가 정상이다. 저장소가 정한 값(포트 · 컨슈머 그룹)의 기본값과 `read-url`의 primary 대체(ADR-0010)는 예외다.
 - **DB URL 환경변수는 서비스별로 따로 둔다** (`USER_DB`, `CATALOG_DB`, `INVENTORY_DB`, `CART_DB`, `ORDER_DB`, `PAYMENT_DB`, `SHIPPING_DB`, `DISPLAY_DB`).
 - **기동 순서**: `config-server` · `discovery-server` → gateway · 서비스.
-- `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다. WebFlux · 코루틴 규칙은 gateway와 `services/`에 적용한다.
+- 서버 앱은 전부 서블릿(Spring MVC) 앱이다. gateway는 `gateway-server-webmvc`다 (ADR-0018).
 - 시크릿은 `config-repo/`에 두지 않는다. 값은 `${ENV}` 자리표시자로 적는다.
 - **배포는 홈서버 compose 프로젝트 `commerce`다** (ADR-0009, `deploy/README.md`). Jenkins 잡 `commerce-server`와 수동 배포가 모두 `deploy/deploy.sh`를 쓴다. **jar와 이미지는 홈서버에서 `docker compose build`로 하나씩 빌드하고 `up -d`로 띄운다** (ADR-0017). 레지스트리에 push하지 않고 원격 빌더를 쓰지 않는다. 이미지 이름은 `commerce-<module>`이고 루트 `VERSION` · 커밋은 라벨로 남긴다. 되돌리기는 예전 커밋의 내용을 다시 빌드한다. Dockerfile은 BuildKit 전용이다. 공개 주소는 `sub.gijun.net` → 콘솔 컨테이너(`commerce-console`, `127.0.0.1:19601`)이고, 콘솔의 nginx가 `/api/**`를 gateway로, `/images/**`를 이미지 저장소로 넘긴다.
 - **루트 `VERSION`이 정본이다.** `.githooks/pre-commit`이 커밋마다 끝자리를 1 올린다. 직접 고치지 않는다. 큰 자리는 `VERSION_BUMP=minor|major git commit ...`. 새로 클론하면 `git config core.hooksPath .githooks`.
@@ -237,7 +244,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 1. 다른 서비스에 쓰기 HTTP 호출이 있는가 → 반려
 2. 정합성 불변식을 위반하는가 (한 값을 두 서비스가 고치는가, 상태를 전이 없이 바꾸는가, 재고를 조건 없이 바꾸는가)
 3. Kafka 소비자가 멱등인가, 멱등 기록이 도메인 변경과 같은 트랜잭션인가
-4. `@Transactional`, JDBC, 마이그레이션 라이브러리, Reactor Kafka, OpenFeign이 들어왔는가
+4. `@Transactional`, `JdbcTemplate`, 마이그레이션 라이브러리, Reactor Kafka가 들어왔는가, 동기 코드에 `suspend` · 코루틴 · WebFlux · R2DBC가 섞였는가
 5. domain 패키지가 Spring/Exposed/Kafka/Jackson · `libs/shared` · 같은 앱의 `application`/`infrastructure`/`shared`(`shared/domain/exception` 제외)를 import하는가, 금액 · 수량에 부동소수점을 쓰는가, `Instant.now()`를 직접 부르는가
 6. `contracts`에 한 서비스 사정이 들어갔는가, `shared`에 도메인 지식이 들어갔는가
 7. 이벤트 계약에서 필드 삭제 · 의미 변경이 있는가 (→ 새 버전 토픽)
@@ -246,6 +253,7 @@ services/<svc>/   com.gijun.commerce.<svc>/
 10. `query { }`(replica)를 명령 처리 · 리스너 · "쓰고 바로 읽기"에서 부르는가, 조회 API가 `query { }` 대신 `write { }`로 primary를 잡는가
 11. WebAdapter 이름의 노출 대상(`Admin` · `Internal`)과 command/query가 경로 · 의존하는 UseCase와 맞는가
 12. application에 `try` / `catch`가 있는가, 제약 위반을 persistence 어댑터 밖에서 판별하는가, 요청 값을 `requestValue` 없이 값 타입 · 커맨드로 만드는가
+13. `@FeignClient`가 `outbound/client` 밖에 있거나 `@GetMapping` 말고 다른 매핑을 선언하는가, timeout이 빠졌는가, fallback · Retry를 두는가, `TransactionPort` 블록 안에서 HTTP를 부르는가
 
 ## 문서 규칙
 

@@ -14,9 +14,9 @@ class CategoryQueryHandler(
     private val categories: CategoryQueryPersistencePort,
 ) : GetCategoryTreeUseCase,
     GetAdminCategoryTreeUseCase {
-    override suspend fun getCategoryTree(): List<CategoryNodeResult> =
+    override fun getCategoryTree(): List<CategoryNodeResult> =
         CategoryNodeResult.forestOf(transactions.query { categories.findAllActive() })
 
-    override suspend fun getAdminCategoryTree(): List<AdminCategoryNodeResult> =
+    override fun getAdminCategoryTree(): List<AdminCategoryNodeResult> =
         AdminCategoryNodeResult.forestOf(transactions.query { categories.findAll() })
 }

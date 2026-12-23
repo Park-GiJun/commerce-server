@@ -26,7 +26,7 @@ class ExhibitionCommandHandler(
 ) : CreateExhibitionUseCase,
     PublishExhibitionUseCase,
     EndExhibitionUseCase {
-    override suspend fun createExhibition(command: CreateExhibitionCommand): AdminExhibitionResult {
+    override fun createExhibition(command: CreateExhibitionCommand): AdminExhibitionResult {
         val now = clock.instant()
         return transactions.write {
             val copies = productCopies.findByIds(command.products.productIds).associateBy { it.productId }
@@ -48,7 +48,7 @@ class ExhibitionCommandHandler(
         }
     }
 
-    override suspend fun publishExhibition(command: PublishExhibitionCommand): AdminExhibitionResult {
+    override fun publishExhibition(command: PublishExhibitionCommand): AdminExhibitionResult {
         val now = clock.instant()
         return transactions.write {
             val exhibition =
@@ -61,7 +61,7 @@ class ExhibitionCommandHandler(
         }
     }
 
-    override suspend fun endExhibition(command: EndExhibitionCommand): AdminExhibitionResult {
+    override fun endExhibition(command: EndExhibitionCommand): AdminExhibitionResult {
         val now = clock.instant()
         return transactions.write {
             val exhibition =

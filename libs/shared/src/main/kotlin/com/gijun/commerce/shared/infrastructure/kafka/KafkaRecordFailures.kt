@@ -17,7 +17,7 @@ object KafkaRecordFailures {
             TimeoutException::class.java,
         )
 
-    private val infrastructureSqlStates = listOf("08", "53", "57P")
+    private val infrastructureSqlStates = listOf("08", "40", "53", "57P")
 
     fun deadLetterOf(record: ConsumerRecord<*, *>): TopicPartition =
         TopicPartition(CommerceTopics.dltOf(record.topic()), record.partition())

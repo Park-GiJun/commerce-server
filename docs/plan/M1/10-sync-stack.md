@@ -27,7 +27,7 @@
 ## 알아 둘 것
 
 - **풀 지표의 이름이 바뀐다.** `r2dbc.pool.*`(태그 `name`)이 없어지고 `hikaricp.connections.*`(태그 `pool`)이 나온다. 값은 `commerce` · `commerce-read` 그대로다. 이 저장소에는 옛 이름을 쓰는 대시보드 · 알림이 없다. 홈서버의 Grafana에 있으면 고쳐야 한다.
-- **교착(`40P01`) · 직렬화 실패의 취급이 달라졌다.** 옛 분류는 이것도 인프라 장애로 보고 끝없이 재시도했다. ADR-0018이 정한 SQLState는 `08` · `53` · `57P`뿐이라, 이제는 레코드 오류로 5회 재시도한 뒤 DLT로 간다. 잠금 대기 초과(`55`) · 문장 취소(`57014`) · 시스템 오류(`58`)도 같다.
+- **잠금 대기 초과(`55`) · 문장 취소(`57014`) · 시스템 오류(`58`)의 취급이 달라졌다.** 옛 분류는 이것도 인프라 장애로 보고 끝없이 재시도했다. ADR-0018이 정한 SQLState는 `08` · `40` · `53` · `57P`라, 이제는 레코드 오류로 5회 재시도한 뒤 DLT로 간다. 교착(`40P01`) · 직렬화 실패(`40001`)는 전처럼 DLT로 가지 않고 계속 재시도한다.
 - **커넥션을 기다리는 시간은 3초다** (`commerce.db.connection-timeout`). DB가 내려가 있으면 쓰기 API는 3초 뒤 500이다.
 - **ADR-0019에 두 가지를 보탰다.** `disable-thread-pool: true`와 HttpClient 5의 자동 재시도 끄기다. 둘 다 없으면 ADR이 정한 것(trace 이어짐 · 4xx 제외 · 재시도 없음)이 이루어지지 않는 것을 테스트로 봤다.
 - gateway는 공통 설정을 함께 읽으므로 `config-repo/api-gateway.yml`이 `spring.threads.virtual.enabled: false`와 `spring.reactor.context-propagation: auto`로 지금의 동작을 지킨다. 9에서 지운다.
@@ -36,7 +36,7 @@
 
 ### 1~7. 전환 (2026-12-23)
 
-- `KafkaRecordFailures`는 예외 타입 넷(`InfrastructureUnavailableException` · `SQLTransientConnectionException` · `ConnectException` · `TimeoutException`)과 SQLState `08` · `53` · `57P`를 원인 사슬 끝까지 본다. 진짜 PostgreSQL에서 낸 오류를 Exposed가 싼 채로 넣어 확인했다.
+- `KafkaRecordFailures`는 예외 타입 넷(`InfrastructureUnavailableException` · `SQLTransientConnectionException` · `ConnectException` · `TimeoutException`)과 SQLState `08` · `40` · `53` · `57P`를 원인 사슬 끝까지 본다. `40`은 처음에 빠져 있던 것을 교착이 DLT로 가지 않게 더했다. 진짜 PostgreSQL에서 낸 오류(연결 끊김 · 풀 대기 초과 · 교착 · 직렬화 실패 · UNIQUE 위반)를 Exposed가 싼 채로 넣어 확인했다.
 - replica 풀은 접속 옵션으로 `default_transaction_read_only=on`과 `statement_timeout`을 건다. 커넥션마다 걸리므로 어느 문장에서도 빠지지 않는다.
 - Exposed JDBC는 DataSource의 첫 트랜잭션에 읽기 전용 표시를 적용하지 않는다. 기동 때 메타데이터를 읽는 트랜잭션이 그 첫 번째라 업무 쿼리에는 닿지 않는다. 첫 `read { }`부터 읽기 전용인 것을 테스트로 고정했다.
 - relay는 멈추라는 신호를 받으면 남은 행을 보내지 않는다. 이미 보낸 행의 `sent_at`은 인터럽트 표시를 잠시 내리고 적은 뒤 되돌린다. Exposed가 재시도 대기에서 인터럽트를 삼킬 수 있어, relay와 사본 채우기는 잠들기 전에 자기가 아직 현역인지 다시 본다.
@@ -48,7 +48,7 @@
 
 | 확인 | 결과 |
 |---|---|
-| 전체 테스트 | 800개 가운데 통과 799 · 실패 0 · 건너뜀 1(`HotStandbyReplicaTest`). shared 112 · gateway 18 · user 56 · catalog 260 · inventory 82 · cart 25 · order 25 · payment 25 · shipping 25 · display 172. 전환 전은 772개였고 는 것은 shared 21 · display 7이다. 한 호출로 돌리다 메모리가 모자라 여덟 모듈이 끝난 뒤 멈췄고, catalog · display는 병렬 없이 따로 돌렸다 |
+| 전체 테스트 | 800개 가운데 통과 799 · 실패 0 · 건너뜀 1(`HotStandbyReplicaTest`). shared 112 · gateway 18 · user 56 · catalog 260 · inventory 82 · cart 25 · order 25 · payment 25 · shipping 25 · display 172. 전환 전은 772개였고 는 것은 shared 21 · display 7이다. 한 호출로 돌리다 메모리가 모자라 여덟 모듈이 끝난 뒤 멈췄고, catalog · display는 병렬 없이 따로 돌렸다. 그 뒤 SQLState `40`을 더하고 shared만 다시 돌렸다: 119개 가운데 통과 118 · 건너뜀 1 |
 | 아키텍처 규칙이 어긴 코드를 잡는가 | `display`에 쓰기 메서드와 `url`을 가진 `@FeignClient`, `suspend` 함수, `outbound/client` 밖의 Feign 사용을 잠시 넣었다. 규칙 넷이 각각 실패했다. 되돌렸다 |
 | `disable-thread-pool`이 필요한가 | 빼면 4xx가 서킷에 실패로 세지고, trace가 끊기고, 예외가 `ExecutionException`에 싸인다 (테스트 셋 실패). 되돌렸다 |
 | 서킷 | 5xx 열 번 뒤 열리고 `catalog`가 받은 요청 수가 늘지 않는다. 대기 시간 뒤 닫힌다. 4xx로는 열리지 않는다. 상태는 지표에만 나오고 health에는 없다 |

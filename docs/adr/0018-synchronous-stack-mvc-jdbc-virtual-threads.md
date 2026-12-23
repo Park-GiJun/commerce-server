@@ -43,7 +43,7 @@
 ### 오류 판별
 오류의 타입이 바뀌므로 아래 둘을 새로 쓴다. 틀려도 컴파일은 되고 조용히 잘못 돈다.
 - `ConstraintViolations.nameOf`: `PSQLException.serverErrorMessage.constraint`에서 제약 이름을 꺼낸다.
-- `KafkaRecordFailures.isInfrastructure`: R2DBC 예외 대신 JDBC 예외를 본다. 풀 대기 초과는 `SQLTransientConnectionException`이고, 연결이 끊긴 것은 일반 `PSQLException`으로 올 수 있어 **SQLState(`08` · `53` · `57P`)까지 본다.** 여기서 놓치면 DB 장애가 레코드 오류로 분류돼 이벤트가 DLT로 간다 (F001 §9-11 위반).
+- `KafkaRecordFailures.isInfrastructure`: R2DBC 예외 대신 JDBC 예외를 본다. 풀 대기 초과는 `SQLTransientConnectionException`이고, 연결이 끊긴 것은 일반 `PSQLException`으로 올 수 있어 **SQLState(`08` · `40` · `53` · `57P`)까지 본다.** 교착 · 직렬화 실패(`40`)는 레코드가 틀린 것이 아니라 다시 하면 되는 것이라 여기에 넣는다. 여기서 놓치면 DB 장애가 레코드 오류로 분류돼 이벤트가 DLT로 간다 (F001 §9-11 위반).
 
 ### 아키텍처 테스트
 `ServiceArchitectureSpec`의 "포트의 메서드는 전부 suspend 다" · "WebAdapter 의 공개 메서드는 전부 suspend 다"를 **"운영 코드에 `suspend` · `kotlinx.coroutines` · `reactor` · `io.r2dbc`가 없다"** 로 바꾼다. 금지 기술 목록에서 OpenFeign을 빼고 `@Transactional` · 마이그레이션 라이브러리 · Reactor Kafka · Exposed DAO는 남긴다. `org.springframework.jdbc`(`JdbcTemplate`)도 금지로 남긴다. DB 접근은 Exposed DSL 하나다.

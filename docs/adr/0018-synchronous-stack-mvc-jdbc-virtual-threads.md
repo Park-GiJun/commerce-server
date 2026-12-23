@@ -66,7 +66,7 @@
 - 이미 도는 코드를 다시 쓴다. 테스트도 50개 파일이 `suspend`를 쓴다. 바꾸는 동안 다른 기능 작업과 충돌한다.
 - `trading-server`와 골격이 갈라진다. 공통 코드를 손으로 옮기던 것(ADR-0001)이 더는 그대로 되지 않는다.
 - 코루틴의 구조적 취소가 없어진다. 클라이언트가 끊어도 처리 중인 요청은 끝까지 간다. relay와 사본 채우기의 종료는 인터럽트로 직접 다룬다.
-- gateway의 지표 이름과 라우트 설정의 접두사(`spring.cloud.gateway.server.webflux`)가 바뀐다. 대시보드가 쓰는 `spring.cloud.gateway.requests`를 무엇으로 대신할지 정해야 한다.
+- gateway의 라우트 설정 접두사는 `spring.cloud.gateway.server.webmvc`다. **지표 `spring.cloud.gateway.requests`는 없어지고 `http.server.requests`가 대신한다.** 태그 `uri`가 실제 주소가 아니라 라우트의 `Path` 패턴(`/api/orders/**`)이라 라우트별 요청 수 · 상태 · 지연을 그대로 보고, 시계열이 주소마다 늘지 않는다. gateway가 서비스를 기다린 시간은 `http.client.requests`의 `client.name`(서비스의 호스트 이름)으로 가른다. 따로 만드는 지표는 없다.
 - 함께 고치는 문서: `CLAUDE.md`(스택, "동기 스택에서 지키는 것", Kafka 리스너, 내부 구조, 리뷰 체크리스트 4), ADR-0001 · 0007 · 0010의 R2DBC 서술, F002 §6, M1 · M5 계획, `README.md`, `docs/diagrams`.
 
 ## 확인

@@ -31,9 +31,9 @@
   - `CLAUDE.md` "서비스 내부 구조"의 구조도 두 줄과 "아웃바운드 포트의 인프라 접미사는 고정" 줄에 `security` · `Security`(ADR-0004)를 더했다
   - `libs/shared`가 바뀌어 `:libs:shared:test`와 모든 서비스의 `*ArchitectureTest`를 돌렸다
 - [ ] 4. 해시 · 서명 포트와 어댑터 (ADR-0004, F001 §5.1)
-  - `application/port/outbound/security/`: `PasswordSecurityPort`(해시 만들기 · 맞는지 보기) · `TokenSecurityPort`(토큰 발급). 메서드는 `suspend`다. 어댑터는 `infrastructure/adapter/outbound/security/`
+  - `application/port/outbound/security/`: `PasswordSecurityPort`(해시 만들기 · 맞는지 보기) · `TokenSecurityPort`(토큰 발급). 메서드는 일반 `fun`이다 (ADR-0018). 어댑터는 `infrastructure/adapter/outbound/security/`
   - 의존성은 `org.springframework.security:spring-security-oauth2-jose` 하나다 (`gradle/libs.versions.toml` · `services/user-service/build.gradle.kts`, 버전은 Boot BOM). `spring-boot-starter-security`를 넣지 않는다. domain · application은 이 라이브러리를 import하지 않는다
-  - 해시: BCrypt, strength 10. CPU를 오래 쓰므로 어댑터가 이벤트 루프 밖(`Dispatchers.Default`)에서 돌린다
+  - 해시: BCrypt, strength 10. 요청을 받은 스레드에서 그대로 돌린다 (ADR-0018). 트랜잭션 블록 안에서 부르지 않는다
   - 토큰: ES256. 클레임은 `iss = commerce-user` · `sub = userId` · `scope`(`UserModel.scopes`를 공백으로 이은 것: `USER` 또는 `USER ADMIN`) · `iat` · `exp`(`iat` + 30분) · `jti`(UUID v4, 어댑터가 만든다). 시각은 `Clock`에서 받는다. 발급 결과에 만료 시각을 함께 돌려준다 (로그인 응답의 `expiresAt`)
   - 개인키는 PEM 그대로와 `BEGIN` · `END` 줄을 뺀 base64 본문을 모두 받는다 (ADR-0004. gateway의 `JwtProperties.ecPublicKey()`가 본보기). 키를 로그 · `toString()`에 내지 않는다
   - 테스트: 해시가 원문과 다르고 맞는지 보기가 참 · 거짓을 가른다. 서명한 토큰을 짝이 되는 공개키로 검증하고 클레임을 본다 (gateway의 `SecurityConfig.jwtDecoder`와 같은 조건: ES256 · `iss` · `exp`). 다른 키로는 검증이 실패한다. 관리자의 `scope`는 `USER ADMIN`이다. PEM과 본문 한 줄이 같은 키로 읽힌다

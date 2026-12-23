@@ -1,6 +1,6 @@
 # infra/db
 
-서비스별 스키마 마이그레이션. **서비스는 스키마를 올리지 않는다.** 앱 바깥의 Flyway 컨테이너(`flyway/flyway`)가 `infra/db/migrate.sh`로 적용한다 ([ADR-0007](../../docs/adr/0007-flyway-container-outside-apps.md)). 서비스에는 JDBC 드라이버가 들어가지 않는다 (`r2dbc-postgresql`만).
+서비스별 스키마 마이그레이션. **서비스는 스키마를 올리지 않는다.** 앱 바깥의 Flyway 컨테이너(`flyway/flyway`)가 `infra/db/migrate.sh`로 적용한다 ([ADR-0007](../../docs/adr/0007-flyway-container-outside-apps.md)). 서비스의 JDBC 드라이버는 업무 쿼리에만 쓰고, 마이그레이션 라이브러리(Flyway · Liquibase)는 서비스에 넣지 않는다.
 
 로컬은 저장소 루트의 `./dev up`이 DB 생성 · 마이그레이션 · 토픽까지 한 번에 한다. 홈서버는 아래 "홈서버" 절이다 (배포는 [ADR-0009](../../docs/adr/0009-homeserver-deploy-registry-images.md)).
 

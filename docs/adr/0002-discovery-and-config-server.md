@@ -16,11 +16,11 @@
 - **시크릿은 `config-repo/`에 두지 않는다.** `${ENV}` 자리표시자로 적는다.
 
 ## 대안
-- **`cart`를 `order`에 합친다**: JVM 하나가 줄고 주문 접수 때 조회가 없어진다. 대신 서비스 간 조회 클라이언트(`@HttpExchange` + `lb://`)를 다뤄 볼 곳이 사라진다.
+- **`cart`를 `order`에 합친다**: JVM 하나가 줄고 주문 접수 때 조회가 없어진다. 대신 서비스 간 조회 클라이언트(OpenFeign, ADR-0019)를 다뤄 볼 곳이 사라진다.
 - **`shipping`을 `order`에 합친다**: 배송은 결제 뒤에만 시작하고 상태가 단순하다. 대신 사가 끝단이 한 서비스 안의 상태 전이가 되어, 이벤트로 이어지는 흐름의 마지막 칸을 연습하지 못한다.
 - **고정 URL + env**: 구성요소가 둘 적다. 디스커버리와 중앙 설정을 다뤄 볼 기회가 없다.
 
 ## 결과
 - JVM이 열 개다(플랫폼 3 + 서비스 7). `display`가 생기면 열한 개다 (ADR-0012).
 - 모든 서비스의 부팅이 Config Server에 기댄다. 기동 순서는 `config-server` · `discovery-server` → 나머지.
-- `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이라 WebFlux · 코루틴 규칙의 예외다.
+- `config-server`와 `discovery-server`는 서블릿(Spring MVC) 앱이다.

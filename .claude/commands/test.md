@@ -34,7 +34,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git l
 
 ### 2. 이미 있는 테스트를 본다
 
-바뀐 코드마다 짝이 되는 테스트 파일(같은 패키지의 `<Name>Test`)과 그 안의 케이스를 읽는다. **이미 보는 동작은 다시 쓰지 않는다.** 같은 스펙에 케이스를 더하고, 짝이 없을 때만 새 스펙을 만든다. 픽스처 · 헬퍼(`*Fixtures`, `TestDatabase`, 스펙 안의 `suspend fun TestDatabase.xxx()`)는 있는 것을 쓴다.
+바뀐 코드마다 짝이 되는 테스트 파일(같은 패키지의 `<Name>Test`)과 그 안의 케이스를 읽는다. **이미 보는 동작은 다시 쓰지 않는다.** 같은 스펙에 케이스를 더하고, 짝이 없을 때만 새 스펙을 만든다. 픽스처 · 헬퍼(`*Fixtures`, `TestDatabase`, `WebFixtures.client(...)`, 스펙 안의 `fun TestDatabase.xxx()`)는 있는 것을 쓴다.
 
 ### 3. 계층에 맞는 방식으로 쓴다
 
@@ -45,7 +45,7 @@ allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git l
 | `domain/**` (모델 · VO · 순수 함수) | `<Name>Test` | 순수 단위 테스트. I/O 없음. 경계값(0 · 최대 · 초과)과 전이마다 한 케이스. 금액 · 수량 · 시한 같은 계산은 `kotest-property` 로 성질을 함께 본다. 시각은 고정 `Clock` |
 | `application/handler/**` | `<Agg>CommandHandlerTest` · `<Agg>QueryHandlerTest` | `TestDatabase.migrated("<svc>")` 의 **진짜 PostgreSQL** 과 진짜 persistence 어댑터로 본다. 정상 경로와 오류마다 한 케이스, 실패했을 때 **아무것도 바뀌지 않았는지**까지. DB 가 아닌 협력 객체(다른 서비스의 클라이언트 · 메시지 포트 · 저장소 포트)는 mockk 또는 손으로 쓴 가짜 |
 | `infrastructure/.../persistence/**` | `<Agg>TableTest`(왕복) · `<Agg>PersistencePortAdaptersTest` | 진짜 PostgreSQL. 표를 만들었으면 왕복 테스트, 쿼리마다 맞는 것 · 안 맞는 것 · 순서, 제약 위반이 어떤 예외로 바뀌는지. mock 으로 대신하지 않는다 |
-| `infrastructure/.../inbound/web/**` | `<Agg>…WebAdapterTest` | `WebTestClient.bindToController(...)` + `GlobalExceptionHandler`. UseCase 는 손으로 쓴 가짜(받은 커맨드를 기록). 경로 · status · 응답 본문의 칸, 잘못된 입력이 400 이고 UseCase 를 부르지 않는지, 예외마다 F001 §6 의 status · 코드 |
+| `infrastructure/.../inbound/web/**` | `<Agg>…WebAdapterTest` | `WebFixtures.client(<WebAdapter>)`(`RestTestClient` + `GlobalExceptionHandler` + `X-API-Version`). UseCase 는 손으로 쓴 가짜(받은 커맨드를 기록). 경로 · status · 응답 본문의 칸, 잘못된 입력이 400 이고 UseCase 를 부르지 않는지, 예외마다 F001 §6 의 status · 코드 |
 | `infrastructure/.../inbound/message/**` (Kafka 리스너) | `<Name>ListenerTest` | 같은 이벤트를 두 번 넣어도 결과가 한 번인지(멱등), 멱등 기록이 도메인 변경과 같은 트랜잭션인지, DB 실패 때 ack 하지 않는지 |
 | outbox 를 쓰는 명령 | 핸들러 테스트 안에서 | 도메인 변경과 outbox 행이 함께 생기고, 실패하면 둘 다 없는지. `eventId` 가 F001 §7 의 규칙대로 결정적인지 |
 | `libs/contracts/**` | `<Name>Test` | VO 의 검증, 페이로드의 JSON 왕복. `CommerceTopics` 를 고쳤으면 `./gradlew :libs:contracts:generateTopics` 가 필요하다고 알린다(생성은 하지 않는다) |

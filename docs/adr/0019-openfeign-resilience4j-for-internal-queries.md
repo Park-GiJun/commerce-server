@@ -19,7 +19,7 @@
 - **Feign은 `infrastructure/adapter/outbound/client` 밖으로 나가지 않는다.** application은 지금처럼 `<이름>ClientPort`만 안다. 이 경계 덕분에 나중에 `@HttpExchange`로 되돌려도 어댑터만 바뀐다.
 - 인터페이스를 부르는 쪽과 받는 쪽이 공유하지 않는다. 받는 쪽 WebAdapter가 그 인터페이스를 구현하면 두 서비스가 한 타입에 묶인다.
 - HTTP 구현은 Apache HttpClient 5(`feign-hc5`)로 커넥션을 다시 쓴다. trace는 `feign-micrometer`로 잇고, `X-API-Version`은 `RequestInterceptor`가 넣는다 (ADR-0006).
-- **timeout은 Feign의 `connect-timeout` · `read-timeout` 한 곳에서 정한다.** 클라이언트마다 값을 명시한다. Feign의 자동 재시도는 기본값(`NEVER_RETRY`) 그대로 끈다.
+- **timeout은 Feign의 `connect-timeout` · `read-timeout` 한 곳에서 정한다.** 클라이언트마다 값을 명시한다. Feign의 자동 재시도는 기본값(`NEVER_RETRY`) 그대로 끈다. **HttpClient 5의 자동 재시도도 끈다**(`disableAutomaticRetries()`). 기본으로 켜져 있어 503 · 429와 일부 연결 오류에 한 번 더 부르고, Feign과 서킷은 그것을 모른다.
 
 ### Resilience4j
 `spring-cloud-starter-circuitbreaker-resilience4j`와 `spring.cloud.openfeign.circuitbreaker.enabled=true`로 Feign 호출을 감싼다.
@@ -36,7 +36,7 @@
 - **fallback을 두지 않는다.** 빈 장바구니를 돌려주면 장애가 422 `CART_EMPTY`로 보인다. 실패는 실패로 알린다.
 - **번역은 client 어댑터가 한다.** 서킷 열림(`CallNotPermittedException`) · 연결 실패 · timeout · 5xx를 503 `CART_UNAVAILABLE`로 바꾼다. fallback이 없으면 원인이 `NoFallbackAvailableException`에 싸여 오므로 `cause`를 본다. application은 `try` / `catch`를 쓰지 않는다.
 - **4xx는 실패로 세지 않는다** (`ignore-exceptions`에 `feign.FeignException$FeignClientException`). 우리 요청이 틀린 것이지 상대가 죽은 것이 아니다. 어댑터도 503으로 바꾸지 않고 그대로 던져 500이 되게 한다.
-- **TimeLimiter를 끈다** (`spring.cloud.circuitbreaker.resilience4j.disable-time-limiter=true`). 기본으로 켜져 있고 따로 정하지 않으면 1초다. Feign의 timeout과 겹쳐 둘 중 짧은 쪽이 이기고, 호출을 다른 스레드에서 돌려 MDC · trace가 끊긴다.
+- **TimeLimiter를 끈다** (`spring.cloud.circuitbreaker.resilience4j.disable-time-limiter=true`). 기본으로 켜져 있고 따로 정하지 않으면 1초다. Feign의 timeout과 겹쳐 둘 중 짧은 쪽이 이기고, 호출을 다른 스레드에서 돌려 MDC · trace가 끊긴다. **`disable-thread-pool=true`도 함께 둔다.** TimeLimiter만 끄면 호출은 여전히 다른 스레드에서 돌고, 예외가 `ExecutionException`에 싸여 `ignore-exceptions`가 4xx를 알아보지 못한다.
 - **Retry를 두지 않는다.** 503으로 거절된 주문 접수는 `Idempotency-Key`를 남기지 않으므로(F001 §6) 클라이언트가 같은 키로 다시 보내면 된다. 서버가 또 재시도하면 느린 `cart`에 부하를 보탠다.
 - **Bulkhead를 두지 않는다.** 부르는 상대가 하나라 나눌 것이 없다. 넣게 되면 세마포어 방식으로 한다. 기본값인 고정 스레드 풀 방식은 TimeLimiter와 같은 문제가 있다.
 
@@ -57,6 +57,7 @@ spring:
     circuitbreaker:
       resilience4j:
         disable-time-limiter: true
+        disable-thread-pool: true
 
 resilience4j:
   circuitbreaker:

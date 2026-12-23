@@ -34,7 +34,7 @@
 | 03 | [M5/03-tables.md](M5/03-tables.md) | 표 일곱(F002 §5.1, 채우기 기록 `product_copy_backfill` 포함): 마이그레이션 · Exposed `object` · 왕복 테스트 | display |
 | 04 | [M5/04-promotion-exhibition.md](M5/04-promotion-exhibition.md) | 행사 · 기획전: 값 타입, 상태 전이, 노출 판정(`isVisible`), 관리자 API · 공개 조회, `DisplayErrorCode` | display |
 | 05 | [M5/05-catalog-internal-query.md](M5/05-catalog-internal-query.md) | `catalog`의 내부 조회 `GET /internal/products?size=&cursor=`(F002 §6): `ProductInternalQueryWebAdapter`, query UseCase · 핸들러(`read { }`), 공개 순 keyset 쿼리와 커서, `CatalogArchitectureTest`. 아래 "05의 catalog 할 일" | catalog |
-| 06 | [M5/06-product-copy.md](M5/06-product-copy.md) | 상품 사본: `product.published` 리스너(upsert), `catalog` 조회 클라이언트(`@HttpExchange` + `lb://catalog-service` + timeout), 사본 채우기 작업(기동 때 시작, 페이지 · 진행 자리 한 트랜잭션, 실패하면 같은 커서로 재시도, F002 §5.5) | display |
+| 06 | [M5/06-product-copy.md](M5/06-product-copy.md) | 상품 사본: `product.published` 리스너(upsert), `catalog` 조회 클라이언트(OpenFeign, timeout 명시, [ADR-0019](../adr/0019-openfeign-resilience4j-for-internal-queries.md)), 사본 채우기 작업(기동 때 시작, 페이지 · 진행 자리 한 트랜잭션, 실패하면 같은 커서로 재시도, F002 §5.5) | display |
 | 07 | M5/07-sales.md | `order.paid` 리스너 → 판매 버킷 · 구매 이력 (`bucketsOf`, 쓰는 순서, 멱등), `order.paid`의 보존 90일. 아래 "07의 토픽 보존 할 일" | display · contracts · infra |
 | 08 | M5/08-ranking.md | 순위 조회 둘(`windowOf`, 동률 규칙), 버킷 정리(`sweepCutoff`, 주기 설정) | display |
 | 09 | M5/09-recommendation.md | 맞춤상품(`recommend`), 회원용 조회 | display |

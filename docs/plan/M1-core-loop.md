@@ -1,6 +1,6 @@
 # M1. 핵심 루프: 상품 공개 → 장바구니 → 주문 → 재고 예약 → 결제 → 배송
 
-> 상태: 진행 중 (00 · 01 · 02 · 03. 04 이후는 시작 전) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
+> 상태: 진행 중 (00 · 01 · 02 · 03 · 10. 04 이후는 시작 전) · 작성: 2026-12-04 · 근거: [F001](../design/F001-core-commerce-loop.md) · [ADR-0003](../adr/0003-order-saga-and-data-ownership.md) · [ADR-0004](../adr/0004-jwt-es256-gateway-verification.md) · [ADR-0005](../adr/0005-outbox-relay.md) · [ADR-0010](../adr/0010-read-replica-for-query-api.md). 선행: M0
 
 ## 목표
 
@@ -35,6 +35,7 @@
 | 07 | M1/07-shipping.md | 배송 생성(배송 줄 사본) · 출고(송장 번호 형식) · 완료 · 배송 조회 · 관리자의 배송 목록(배송 줄, `READY`는 오래된 것부터), `SHIPPED` · `DELIVERED`, `delivered`가 `shipped`보다 먼저 올 때의 재시도 (F001 §7). 아래 "07의 공통 오류 처리 할 일" | shipping · order |
 | 08 | M1/08-cancel-expire.md | 회원 취소, 만료 스캐너(주기 값과 설정 키를 정해 F001 §8.3에 적는다), 재고 해제, 결제 대상 닫기, `cancelled`가 `confirmed`보다 먼저 올 때의 재시도 (F001 §7), 늦은 승인 `PAYMENT_AFTER_CANCEL` | order · inventory · payment |
 | 09 | M1/09-verify.md | 감사 쿼리(재고 총량, 늦은 승인), DLT 건수 확인 · 손으로 다시 넣기, 한 바퀴 확인 | 전부 |
+| 10 | [M1/10-sync-stack.md](M1/10-sync-stack.md) | 서버를 동기 스택으로 옮긴다 ([ADR-0018](../adr/0018-synchronous-stack-mvc-jdbc-virtual-threads.md) · [ADR-0019](../adr/0019-openfeign-resilience4j-for-internal-queries.md)). **번호는 뒤지만 04보다 먼저 한다** (`cart` · `order` · `payment` · `shipping`의 업무 코드를 옮긴 방식으로 쓴다). gateway는 따로 옮긴다 | shared · 서비스 여덟 · platform |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다. 각 단계는 그 서비스의 `<Svc>ErrorCode`, outbox relay · 멱등 소비 배선, 범위에 든 조회 API, `Idempotency-Key` 요청의 멱등 규칙(F001 §6 멱등 표)을 포함한다. F001 §6이 status만 정한 오류는 `<Svc>ErrorCode`를 만드는 단계에서 코드 이름을 짓고 F001 §6 오류 표에 더한다.
 
@@ -76,8 +77,8 @@
 
 - 버전 카탈로그: `gradle/libs.versions.toml`에 AWS SDK for Java 2.x의 `s3`(BOM으로 버전을 한 곳에서). `catalog-service`만 의존한다.
 - 03 (catalog, domain): 형식 판정 순수 함수(앞머리 서명 → JPEG · PNG · WebP, 아니면 없음)와 크기 규칙(1~2,097,152바이트), 키 만들기(`uploads/<UUID>.<확장자>`, UUID는 인자로 받는다). 값 타입은 `domain/product/vo`. 서명 · 경계값 테스트.
-- 03 (catalog, application): 인바운드 `UploadProductImageUseCase`(command), 아웃바운드 `ProductImageStoragePort`(`port/outbound/storage`, `suspend fun put(key, contentType, bytes)`). 핸들러는 트랜잭션을 열지 않는다 (DB를 쓰지 않는다).
-- 03 (catalog, infrastructure): `ProductAdminCommandWebAdapter`에 `POST /api/admin/products/images`(`FilePart`). 2MiB를 넘는 순간 읽기를 멈춘다. 어댑터 `outbound/storage`는 `S3AsyncClient`(경로 방식 주소, 리전 `garage`, timeout 명시)이고 실패는 503 `IMAGE_STORAGE_UNAVAILABLE`로 바꾼다.
+- 03 (catalog, application): 인바운드 `UploadProductImageUseCase`(command), 아웃바운드 `ProductImageStoragePort`(`port/outbound/storage`, `fun put(key, contentType, bytes)`). 핸들러는 트랜잭션을 열지 않는다 (DB를 쓰지 않는다).
+- 03 (catalog, infrastructure): `ProductAdminCommandWebAdapter`에 `POST /api/admin/products/images`(`MultipartFile`). 2MiB를 넘는 순간 읽기를 멈춘다. 어댑터 `outbound/storage`는 `S3Client`(경로 방식 주소, 리전 `garage`, timeout 명시)이고 실패는 503 `IMAGE_STORAGE_UNAVAILABLE`로 바꾼다.
 - 03 (catalog, 오류): `CatalogErrorCode`에 `IMAGE_TYPE_NOT_SUPPORTED` · `IMAGE_TOO_LARGE`(Unprocessable) · `IMAGE_STORAGE_UNAVAILABLE`(Unavailable).
 - 설정: `config-repo/catalog-service.yml`에 `commerce.image-storage`(`endpoint: ${IMAGE_STORAGE_ENDPOINT}` · `access-key: ${IMAGE_STORAGE_ACCESS_KEY}` · `secret-key: ${IMAGE_STORAGE_SECRET_KEY}`, 버킷 `commerce-images` · 리전 `garage`는 값 그대로)와 multipart 한도. 시크릿에 fallback을 두지 않는다. `deploy/docker-compose.yml`의 `catalog-service`에 env 셋을 더한다 (infra/storage/README.md).
 - gateway: `/api/admin/products/**` 라우트가 multipart `POST`를 그대로 넘기는지, 본문을 메모리에 올리지 않는지 확인한다.

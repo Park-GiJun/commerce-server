@@ -227,7 +227,7 @@ stateDiagram-v2
 **실패**
 
 - 조회가 실패하거나(연결 불가 · timeout · 5xx · 읽을 수 없는 응답) DB에 쓰지 못하면 진행 자리를 넘기지 않는다. 30초 뒤(`commerce.display.copy-backfill-retry-interval`) 같은 커서로 다시 한다. 횟수 상한은 없다. 페이지를 건너뛰지 않는다 (§9-6, F001 §9-11과 같은 원칙).
-- 조회 클라이언트의 응답 timeout은 3초다 (`commerce.display.catalog-client-timeout`).
+- 조회 클라이언트의 연결 · 응답 timeout은 3초다 (`spring.cloud.openfeign.client.config.catalog-service`). 서킷 브레이커는 공통 설정만 적용한다 ([ADR-0019](../adr/0019-openfeign-resilience4j-for-internal-queries.md)). 열려 있는 동안의 조회도 실패로 치고 같은 간격으로 다시 한다.
 - `catalog`가 커서를 거절하면(400) 재시도해도 같으므로 같은 주기로 실패를 로그 · 지표에 남기며 멈춰 있다. 아래 절차로 처음부터 다시 채운다.
 - 채우기가 끝나지 않은 채 오래 남는 것은 지표(`completed_at`이 빈 기록, 실패 횟수)로 본다.
 
@@ -299,7 +299,7 @@ stateDiagram-v2
 - `size`는 1~50, 기본 20이다. 페이지는 F001 §5.2 "상품 찾기"와 같은 keyset이다: 커서는 마지막 행의 (`published_at`, `product_id`)를 담은 불투명 문자열이고, `size + 1`행을 읽어 남으면 `nextCursor`를 준다. 분류 · 검색어 · 정렬은 받지 않는다. 값이 틀린 `size` · 풀 수 없는 `cursor`는 400 `INVALID_REQUEST`다.
 - 인덱스는 공개 목록의 `product (published_at DESC, product_id DESC) WHERE status = 'PUBLISHED'`(F001 §5.2)를 거꾸로 읽는다. 새 인덱스는 없다.
 - `catalog`는 primary에서 읽는다 (`read { }`, ADR-0010). 읽은 값이 다른 서비스의 사본이 된다.
-- `display`의 클라이언트는 `@HttpExchange`(`suspend`) + `lb://catalog-service` + timeout을 명시한 로드밸런스 `WebClient`다. 아웃바운드 포트는 `port/outbound/client`, 어댑터는 `outbound/client`에 둔다.
+- `display`의 클라이언트는 `@FeignClient(name = "catalog-service", path = "/internal/products")`이고 `@GetMapping`만 선언한다. timeout을 명시하고 fallback을 두지 않는다 (ADR-0019). Feign은 `outbound/client` 밖으로 나가지 않는다. 아웃바운드 포트는 `port/outbound/client`, 어댑터는 `outbound/client`에 둔다.
 
 **오류 (`DisplayErrorCode`)**
 
@@ -321,7 +321,7 @@ stateDiagram-v2
 
 ## 7. 이벤트 계약
 
-`display`는 토픽을 만들지 않고 이벤트를 내지 않는다. 기존 토픽 둘을 소비한다. 컨슈머 그룹은 `commerce-display-service`이고(ADR-0008), 리스너의 규칙(`AckMode.MANUAL`, 일반 함수 + `runBlocking` 경계, DLT)은 F001 §7과 같다.
+`display`는 토픽을 만들지 않고 이벤트를 내지 않는다. 기존 토픽 둘을 소비한다. 컨슈머 그룹은 `commerce-display-service`이고(ADR-0008), 리스너의 규칙(`AckMode.MANUAL`, 일반 함수, DLT)은 F001 §7과 같다.
 
 | 토픽 | 키 | `consumer` (`processed_event`) | `display`가 읽는 필드 | 하는 일 |
 |---|---|---|---|---|

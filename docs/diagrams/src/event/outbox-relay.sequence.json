@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
     },
     "legend": {
       "entries": {
@@ -69,7 +69,7 @@
         },
         {
           "path": "libs/shared/src/main/kotlin/com/gijun/commerce/shared/infrastructure/persistence/outbox/OutboxRelay.kt",
-          "line": 12
+          "line": 11
         }
       ]
     },
@@ -81,7 +81,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 73
+          "line": 77
         }
       ]
     },
@@ -93,7 +93,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 70
+          "line": 74
         }
       ]
     },
@@ -105,7 +105,7 @@
       "sources": [
         {
           "path": "CLAUDE.md",
-          "line": 60
+          "line": 64
         }
       ]
     }
@@ -238,7 +238,7 @@
         },
         {
           "path": "CLAUDE.md",
-          "line": 60
+          "line": 64
         }
       ]
     },
@@ -252,7 +252,7 @@
       "citations": [
         {
           "path": "CLAUDE.md",
-          "line": 70
+          "line": 74
         }
       ]
     },
@@ -266,8 +266,8 @@
       "citations": [
         {
           "path": "CLAUDE.md",
-          "line": 70,
-          "end_line": 73
+          "line": 74,
+          "end_line": 77
         },
         {
           "path": "libs/shared/src/main/kotlin/com/gijun/commerce/shared/infrastructure/config/CommerceKafkaAutoConfiguration.kt",

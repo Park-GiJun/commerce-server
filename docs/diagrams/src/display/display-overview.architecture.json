@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
     }
   },
   "layout": {
@@ -255,7 +255,7 @@
         },
         {
           "path": "services/display-service/src/main/kotlin/com/gijun/commerce/display/infrastructure/adapter/inbound/job/ProductCopyBackfillRunner.kt",
-          "line": 24
+          "line": 12
         }
       ]
     }

@@ -12,7 +12,7 @@
     "repository": {
       "url": "https://github.com/Park-GiJun/commerce-server",
       "provider": "github",
-      "revision": "0b71d32bba44fc7d6efd4d198c5feb630ea81d6d"
+      "revision": "f8e4f7c01b6d9cc1ad177024f94542ea29e0e1aa"
     }
   },
   "layout": {
@@ -221,8 +221,8 @@
         },
         {
           "path": "client/web/nginx.conf",
-          "line": 36,
-          "end_line": 45
+          "line": 37,
+          "end_line": 46
         }
       ]
     },
@@ -316,8 +316,8 @@
       "citations": [
         {
           "path": "client/web/nginx.conf",
-          "line": 23,
-          "end_line": 34
+          "line": 24,
+          "end_line": 35
         }
       ]
     },
@@ -330,8 +330,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/api-gateway.yml",
-          "line": 13,
-          "end_line": 44
+          "line": 19,
+          "end_line": 50
         }
       ]
     },
@@ -348,8 +348,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 73,
-          "end_line": 81
+          "line": 102,
+          "end_line": 110
         }
       ]
     },
@@ -362,8 +362,8 @@
       "citations": [
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 73,
-          "end_line": 81
+          "line": 102,
+          "end_line": 110
         }
       ]
     },
@@ -375,8 +375,8 @@
       "citations": [
         {
           "path": "client/web/nginx.conf",
-          "line": 36,
-          "end_line": 45
+          "line": 37,
+          "end_line": 46
         }
       ]
     },
@@ -384,7 +384,7 @@
       "id": "s-db",
       "from": "services",
       "to": "postgres",
-      "label": "R2DBC · commerce_app",
+      "label": "JDBC · commerce_app",
       "citations": [
         {
           "path": "docs/adr/0009-homeserver-deploy-registry-images.md",
@@ -445,8 +445,8 @@
         },
         {
           "path": "platform/config-server/src/main/resources/config-repo/application.yml",
-          "line": 66,
-          "end_line": 68
+          "line": 95,
+          "end_line": 97
         }
       ]
     },

@@ -8,9 +8,8 @@ import io.kotest.matchers.collections.shouldBeSortedBy
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("outbox 표")
 class OutboxTableTest :

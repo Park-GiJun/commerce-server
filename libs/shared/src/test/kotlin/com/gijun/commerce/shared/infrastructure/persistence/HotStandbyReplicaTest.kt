@@ -7,15 +7,13 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import io.r2dbc.postgresql.api.PostgresqlException
+import java.sql.SQLException
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.testcontainers.DockerClientFactory
@@ -56,19 +54,16 @@ private fun standbyContainer(network: Network): GenericContainer<*> =
 
 private fun GenericContainer<*>.address(database: String) = "$host:${getMappedPort(PORT)}/$database"
 
-private suspend fun origins(): List<String> =
+private fun origins(): List<String> =
     StandbyMarkerTable
         .selectAll()
         .map { it[StandbyMarkerTable.origin] }
-        .toList()
         .sorted()
 
 private fun sqlStateOf(failure: Throwable): String? =
     generateSequence(failure) { it.cause.takeIf { cause -> cause !== it } }
-        .filterIsInstance<PostgresqlException>()
-        .firstOrNull()
-        ?.errorDetails
-        ?.code
+        .filterIsInstance<SQLException>()
+        .firstNotNullOfOrNull { it.sqlState }
 
 @DisplayName("hot standby replica")
 class HotStandbyReplicaTest :
@@ -96,8 +91,8 @@ class HotStandbyReplicaTest :
                             ApplicationContextRunner()
                                 .withConfiguration(AutoConfigurations.of(CommercePersistenceAutoConfiguration::class.java))
                                 .withPropertyValues(
-                                    "commerce.db.url=r2dbc:postgresql://${primary.address("commerce_sample")}",
-                                    "commerce.db.read-url=r2dbc:postgresql://${standby.address("commerce_sample")}",
+                                    "commerce.db.url=jdbc:postgresql://${primary.address("commerce_sample")}",
+                                    "commerce.db.read-url=jdbc:postgresql://${standby.address("commerce_sample")}",
                                     "commerce.db.username=postgres",
                                     "commerce.db.password=$PASSWORD",
                                     "commerce.db.pool-size=2",
@@ -107,24 +102,18 @@ class HotStandbyReplicaTest :
                                     context.getBean(ReplicaDatabase::class.java).separate shouldBe true
                                     val transactions = context.getBean(TransactionPort::class.java)
 
+                                    transactions.query { origins() } shouldBe listOf("seed")
+                                    transactions.write { StandbyMarkerTable.insert { it[origin] = "written" } }
+                                    transactions.read { origins() } shouldBe listOf("seed", "written")
                                     runBlocking {
-                                        transactions.query { origins() } shouldBe listOf("seed")
-
-                                        transactions.write { StandbyMarkerTable.insert { it[origin] = "written" } }
-                                        transactions.read { origins() } shouldBe listOf("seed", "written")
                                         eventually(10.seconds) { transactions.query { origins() } shouldBe listOf("seed", "written") }
-
-                                        val failure =
-                                            shouldThrow<Exception> {
-                                                transactions.query {
-                                                    StandbyMarkerTable.insert {
-                                                        it[origin] =
-                                                            "leak"
-                                                    }
-                                                }
-                                            }
-                                        sqlStateOf(failure) shouldBe READ_ONLY_SQL_TRANSACTION
                                     }
+
+                                    val failure =
+                                        shouldThrow<Exception> {
+                                            transactions.query { StandbyMarkerTable.insert { it[origin] = "leak" } }
+                                        }
+                                    sqlStateOf(failure) shouldBe READ_ONLY_SQL_TRANSACTION
                                 }
                         }
                     }

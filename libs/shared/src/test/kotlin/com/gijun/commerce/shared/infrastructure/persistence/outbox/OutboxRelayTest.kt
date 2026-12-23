@@ -9,17 +9,34 @@ import io.kotest.matchers.shouldBe
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.toList
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 private class RecordingPublisher(
     private val failOnKey: String? = null,
 ) : OutboxPublisher {
     val published = mutableListOf<String>()
 
-    override suspend fun publish(row: OutboxRow) {
+    override fun publish(row: OutboxRow) {
         check(row.key != failOnKey) { "브로커 실패: ${row.key}" }
+        published += row.key
+    }
+}
+
+private class InterruptingPublisher(
+    private val interruptOnKey: String,
+    private val failOnInterrupt: Boolean = false,
+) : OutboxPublisher {
+    val published = mutableListOf<String>()
+
+    override fun publish(row: OutboxRow) {
+        if (row.key == interruptOnKey) {
+            Thread.currentThread().interrupt()
+            check(!failOnInterrupt) { "인터럽트로 끊긴 전송: ${row.key}" }
+        }
         published += row.key
     }
 }
@@ -27,11 +44,11 @@ private class RecordingPublisher(
 private class FailingWrites(
     private val delegate: TransactionPort,
 ) : TransactionPort {
-    override suspend fun <T> write(block: suspend () -> T): T = error("DB 쓰기 실패")
+    override fun <T> write(block: () -> T): T = error("DB 쓰기 실패")
 
-    override suspend fun <T> read(block: suspend () -> T): T = delegate.read(block)
+    override fun <T> read(block: () -> T): T = delegate.read(block)
 
-    override suspend fun <T> query(block: suspend () -> T): T = delegate.query(block)
+    override fun <T> query(block: () -> T): T = delegate.query(block)
 }
 
 @DisplayName("outbox relay")
@@ -47,10 +64,10 @@ class OutboxRelayTest :
             publisher: OutboxPublisher,
         ): OutboxRelay = OutboxRelay(transactions, queue, publisher, clock, batchSize = 3)
 
-        suspend fun TestDatabase.append(vararg keys: String) =
+        fun TestDatabase.append(vararg keys: String) =
             transactions.write { keys.forEach { outbox.append(topic = "sample.thing.happened.v1", key = it, payload = it) } }
 
-        suspend fun TestDatabase.sentAtByKey(): Map<String, Instant?> =
+        fun TestDatabase.sentAtByKey(): Map<String, Instant?> =
             transactions.read {
                 OutboxTable
                     .selectAll()
@@ -157,6 +174,41 @@ class OutboxRelayTest :
 
                 failure.message shouldBe "브로커 실패: b"
                 failure.suppressed.single().message shouldBe "DB 쓰기 실패"
+            }
+        }
+
+        test("보내는 중에 인터럽트되면 남은 행은 보내지 않고 보낸 행까지는 보낸 시각을 적는다") {
+            TestDatabase.withSchema(OUTBOX_SCHEMA).use { db ->
+                db.append("a", "b", "c")
+                val publisher = InterruptingPublisher(interruptOnKey = "b")
+                val relay = relay(db.transactions, publisher)
+                val interruptedAfter = AtomicBoolean()
+
+                val worker =
+                    thread {
+                        relay.relayOnce()
+                        interruptedAfter.set(Thread.currentThread().isInterrupted)
+                    }
+                worker.join()
+
+                publisher.published shouldBe listOf("a", "b")
+                db.sentAtByKey() shouldBe mapOf("a" to now, "b" to now, "c" to null)
+                interruptedAfter.get() shouldBe true
+            }
+        }
+
+        test("인터럽트로 전송이 실패해도 그 앞에 보낸 행은 보낸 시각을 적는다") {
+            TestDatabase.withSchema(OUTBOX_SCHEMA).use { db ->
+                db.append("a", "b", "c")
+                val publisher = InterruptingPublisher(interruptOnKey = "b", failOnInterrupt = true)
+                val relay = relay(db.transactions, publisher)
+                val failure = AtomicReference<Throwable>()
+
+                val worker = thread { failure.set(runCatching { relay.relayOnce() }.exceptionOrNull()) }
+                worker.join()
+
+                failure.get().message shouldBe "인터럽트로 끊긴 전송: b"
+                db.sentAtByKey() shouldBe mapOf("a" to now, "b" to null, "c" to null)
             }
         }
     })

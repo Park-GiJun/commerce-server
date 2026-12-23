@@ -4,27 +4,28 @@ import com.gijun.commerce.shared.application.port.outbound.TransactionPort
 import com.gijun.commerce.shared.infrastructure.persistence.ConstraintViolations
 import com.gijun.commerce.shared.infrastructure.persistence.ExposedDatabases
 import com.gijun.commerce.shared.infrastructure.persistence.ExposedTransactionAdapter
-import io.r2dbc.pool.ConnectionPool
+import com.zaxxer.hikari.HikariDataSource
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres
 import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
-import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.transactions.TransactionManager
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 
 class TestDatabase private constructor(
-    private val pool: ConnectionPool,
-    val database: R2dbcDatabase,
+    private val pool: HikariDataSource,
+    val database: Database,
     val address: String,
 ) : AutoCloseable {
     val username: String = USER
     val password: String = USER
     val transactions: TransactionPort = ExposedTransactionAdapter(database)
 
-    suspend fun violationOf(block: suspend () -> Unit): String? =
+    fun violationOf(block: () -> Unit): String? =
         try {
             transactions.write { block() }
             null
@@ -34,12 +35,13 @@ class TestDatabase private constructor(
 
     override fun close() {
         TransactionManager.closeAndUnregister(database)
-        pool.dispose()
+        pool.close()
     }
 
     companion object {
         private const val USER = "postgres"
         private const val POOL_SIZE = 4
+        private val CONNECTION_TIMEOUT = Duration.ofSeconds(10)
         private val VERSION = Regex("""^V(\d+)__.*\.sql$""")
         private val server: EmbeddedPostgres by lazy { EmbeddedPostgres.builder().start() }
         private val sequence = AtomicInteger()
@@ -55,7 +57,7 @@ class TestDatabase private constructor(
                 statements.forEach { connection.createStatement().execute(it) }
             }
             val address = "localhost:${server.port}/$name"
-            val pool = ExposedDatabases.pool("r2dbc:postgresql://$address", USER, USER, POOL_SIZE)
+            val pool = ExposedDatabases.pool(name, "jdbc:postgresql://$address", USER, USER, POOL_SIZE, CONNECTION_TIMEOUT)
             return TestDatabase(pool, ExposedDatabases.connect(pool), address)
         }
 

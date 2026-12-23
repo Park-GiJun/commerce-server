@@ -1,18 +1,16 @@
 package com.gijun.commerce.shared.infrastructure.persistence.outbox
 
 import java.time.Instant
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 class OutboxQueue {
-    suspend fun unsent(limit: Int): List<OutboxRow> {
+    fun unsent(limit: Int): List<OutboxRow> {
         require(limit > 0) { "limit 은 1 이상이어야 한다: $limit" }
         return OutboxTable
             .selectAll()
@@ -20,10 +18,9 @@ class OutboxQueue {
             .orderBy(OutboxTable.id, SortOrder.ASC)
             .limit(limit)
             .map { it.toRow() }
-            .toList()
     }
 
-    suspend fun markSent(
+    fun markSent(
         ids: List<OutboxId>,
         at: Instant,
     ): Int {

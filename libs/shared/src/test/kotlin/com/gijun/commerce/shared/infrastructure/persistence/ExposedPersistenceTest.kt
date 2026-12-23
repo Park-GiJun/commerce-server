@@ -7,10 +7,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.Table
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.exceptions.ExposedSQLException
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 private object SampleTable : Table("sample") {
     val name = varchar("name", 32)
@@ -42,6 +42,37 @@ class ExposedPersistenceTest :
 
                 attempts.get() shouldBe 1
                 db.transactions.read { SampleTable.selectAll().toList().size } shouldBe 0
+            }
+        }
+
+        test("기동 뒤 첫 read 부터 읽기 전용 트랜잭션이라 쓰기가 거부된다") {
+            TestDatabase.withSchema(SCHEMA).use { db ->
+                val failure =
+                    shouldThrow<ExposedSQLException> {
+                        db.transactions.read {
+                            SampleTable.insert {
+                                it[name] = "leak"
+                                it[occurredAt] = Instant.EPOCH
+                            }
+                        }
+                    }
+
+                failure.sqlState shouldBe "25006"
+                db.transactions.write { SampleTable.selectAll().toList().size } shouldBe 0
+            }
+        }
+
+        test("read 로 쓴 커넥션을 돌려받아도 write 는 쓸 수 있다") {
+            TestDatabase.withSchema(SCHEMA).use { db ->
+                repeat(8) { round ->
+                    db.transactions.read { SampleTable.selectAll().toList().size } shouldBe round
+                    db.transactions.write {
+                        SampleTable.insert {
+                            it[name] = "row-$round"
+                            it[occurredAt] = Instant.EPOCH
+                        }
+                    }
+                }
             }
         }
 
@@ -79,7 +110,7 @@ class ExposedPersistenceTest :
 
         test("UNIQUE 위반은 메시지가 아니라 제약 이름으로 판별한다") {
             TestDatabase.withSchema(SCHEMA).use { db ->
-                val insertSame: suspend () -> Unit = {
+                val insertSame: () -> Unit = {
                     db.transactions.write {
                         SampleTable.insert {
                             it[name] = "dup"
@@ -96,5 +127,3 @@ class ExposedPersistenceTest :
             }
         }
     })
-
-private suspend fun <T> kotlinx.coroutines.flow.Flow<T>.single(): T = toList().single()

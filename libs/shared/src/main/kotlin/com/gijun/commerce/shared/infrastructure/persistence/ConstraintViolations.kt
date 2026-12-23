@@ -1,10 +1,10 @@
 package com.gijun.commerce.shared.infrastructure.persistence
 
-import io.r2dbc.postgresql.api.PostgresqlException
+import org.postgresql.util.PSQLException
 
 object ConstraintViolations {
     fun nameOf(throwable: Throwable): String? =
         generateSequence(throwable) { it.cause.takeIf { cause -> cause !== it } }
-            .filterIsInstance<PostgresqlException>()
-            .firstNotNullOfOrNull { it.errorDetails.constraintName.orElse(null) }
+            .filterIsInstance<PSQLException>()
+            .firstNotNullOfOrNull { it.serverErrorMessage?.constraint }
 }

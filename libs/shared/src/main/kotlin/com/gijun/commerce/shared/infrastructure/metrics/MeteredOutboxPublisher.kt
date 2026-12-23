@@ -20,7 +20,7 @@ class MeteredOutboxPublisher(
         this.registry = registry
     }
 
-    override suspend fun publish(row: OutboxRow) {
+    override fun publish(row: OutboxRow) {
         try {
             delegate.publish(row)
         } catch (cancelled: CancellationException) {

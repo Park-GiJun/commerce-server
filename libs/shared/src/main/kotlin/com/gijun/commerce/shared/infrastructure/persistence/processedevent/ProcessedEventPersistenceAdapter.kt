@@ -1,10 +1,10 @@
 package com.gijun.commerce.shared.infrastructure.persistence.processedevent
 
 import com.gijun.commerce.shared.application.port.outbound.ProcessedEventPersistencePort
-import org.jetbrains.exposed.v1.r2dbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.insertIgnore
 
 class ProcessedEventPersistenceAdapter : ProcessedEventPersistencePort {
-    override suspend fun markProcessed(
+    override fun markProcessed(
         consumer: String,
         eventId: String,
     ): Boolean {

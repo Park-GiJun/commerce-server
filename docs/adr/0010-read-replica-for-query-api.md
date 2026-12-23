@@ -1,7 +1,7 @@
 # ADR-0010. 조회 API는 읽기 replica에서 읽고, 명령과 명령 안의 조회는 primary에서 한다
 
 - 상태: Accepted · 2026-12-06
-- 관련: [F001 §6 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), `CLAUDE.md` "리액티브 스택에서 지키는 것"
+- 관련: [F001 §6 · §9](../design/F001-core-commerce-loop.md), [ADR-0003](0003-order-saga-and-data-ownership.md), [ADR-0005](0005-outbox-relay.md), [ADR-0009](0009-homeserver-deploy-registry-images.md), `CLAUDE.md` "동기 스택에서 지키는 것"
 
 ## 맥락
 - 홈서버 공유 Postgres에 스트리밍 복제 replica가 생겼다. primary는 `infra-net`의 `postgres-primary`(= `infra-postgres`):5432, replica는 `postgres-replica`:5432이고 PostgreSQL 18, **비동기** hot standby다. 평소 지연은 수십 ms다.

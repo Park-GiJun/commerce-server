@@ -1,6 +1,6 @@
 # ADR-0001. 스택 · 컨벤션 · 골격은 trading-server를 승계한다
 
-- 상태: Accepted · 2026-12-04
+- 상태: Accepted · 2026-12-04. "스택의 구성" 가운데 WebFlux · 코루틴 · R2DBC와 JDBC 금지는 Superseded by [ADR-0018](0018-synchronous-stack-mvc-jdbc-virtual-threads.md), OpenFeign 금지는 Superseded by [ADR-0019](0019-openfeign-resilience4j-for-internal-queries.md). 나머지는 유효하다
 - 관련: `CLAUDE.md`, [ADR-0009](0009-homeserver-deploy-registry-images.md), [M0](../plan/M0-bootstrap.md)
 
 ## 맥락

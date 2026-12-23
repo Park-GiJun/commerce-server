@@ -2,24 +2,31 @@ server:
   port: ${SERVER_PORT:19624}
 
 spring:
-  webflux:
+  mvc:
     apiversion:
       use:
         header: X-API-Version
       default: 1
       supported: 1
+  # catalog 의 주소는 적지 않는다. 이름은 Eureka 의 서비스 이름이다 (ADR-0019).
+  cloud:
+    openfeign:
+      client:
+        config:
+          catalog-service:
+            connect-timeout: 3000
+            read-timeout: 3000
   kafka:
     consumer:
       group-id: ${KAFKA_GROUP_DISPLAY:commerce-display-service}
 
-# 상품 사본 채우기(F002 §5.5)의 페이지 크기 · 재시도 간격과 catalog 조회의 응답 timeout. catalog 의 주소는 적지 않는다 (lb://catalog-service).
+# 상품 사본 채우기(F002 §5.5)의 페이지 크기 · 재시도 간격.
 commerce:
   db:
-    url: r2dbc:postgresql://${DISPLAY_DB}
-    read-url: r2dbc:postgresql://${DISPLAY_DB_READ:${DISPLAY_DB}}
+    url: jdbc:postgresql://${DISPLAY_DB}
+    read-url: jdbc:postgresql://${DISPLAY_DB_READ:${DISPLAY_DB}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
   display:
     copy-backfill-page-size: 50
     copy-backfill-retry-interval: 30s
-    catalog-client-timeout: 3s

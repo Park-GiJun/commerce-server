@@ -2,7 +2,7 @@ server:
   port: ${SERVER_PORT:19622}
 
 spring:
-  webflux:
+  mvc:
     apiversion:
       use:
         header: X-API-Version
@@ -14,7 +14,7 @@ spring:
 
 commerce:
   db:
-    url: r2dbc:postgresql://${SHIPPING_DB}
-    read-url: r2dbc:postgresql://${SHIPPING_DB_READ:${SHIPPING_DB}}
+    url: jdbc:postgresql://${SHIPPING_DB}
+    read-url: jdbc:postgresql://${SHIPPING_DB_READ:${SHIPPING_DB}}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}

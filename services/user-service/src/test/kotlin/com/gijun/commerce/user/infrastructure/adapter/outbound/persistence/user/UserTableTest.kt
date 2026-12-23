@@ -10,12 +10,11 @@ import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 private object RawUserTable : Table("app_user") {
     val userId = varchar("user_id", 36)
@@ -37,11 +36,11 @@ class UserTableTest :
             email: String = "park@example.com",
         ) = UserModel.signUp(id, Email(email), PasswordHash("hashed-value"), adminEmails, signedUpAt)
 
-        suspend fun TestDatabase.insert(model: UserModel) {
+        fun TestDatabase.insert(model: UserModel) {
             transactions.write { UserTable.insert { assign(it, model) } }
         }
 
-        suspend fun TestDatabase.find(id: UserId): UserModel =
+        fun TestDatabase.find(id: UserId): UserModel =
             transactions.read {
                 UserTable
                     .selectAll()

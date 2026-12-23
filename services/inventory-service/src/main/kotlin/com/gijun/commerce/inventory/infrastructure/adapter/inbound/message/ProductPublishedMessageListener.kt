@@ -7,8 +7,6 @@ import com.gijun.commerce.contracts.message.ProductPublishedV1
 import com.gijun.commerce.inventory.application.dto.command.CreateStockItemCommand
 import com.gijun.commerce.inventory.application.port.inbound.CreateStockItemUseCase
 import com.gijun.commerce.shared.infrastructure.kafka.ContractViolationException
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.slf4j.MDCContext
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.kafka.support.Acknowledgment
@@ -25,7 +23,7 @@ class ProductPublishedMessageListener(
         acknowledgment: Acknowledgment,
     ) {
         val command = commandOf(record)
-        runBlocking(MDCContext()) { createStockItemUseCase.createStockItem(command) }
+        createStockItemUseCase.createStockItem(command)
         acknowledgment.acknowledge()
     }
 

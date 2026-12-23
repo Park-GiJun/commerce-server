@@ -19,15 +19,13 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 private class FailingStockItems : StockItemCommandPersistencePort {
-    override suspend fun insertIfAbsent(model: StockItemModel): Boolean = throw IllegalStateException("재고 행을 쓸 수 없다")
+    override fun insertIfAbsent(model: StockItemModel): Boolean = throw IllegalStateException("재고 행을 쓸 수 없다")
 }
 
 @DisplayName("재고 명령 핸들러")
@@ -40,22 +38,20 @@ class StockItemCommandHandlerTest :
         fun TestDatabase.handler(stockItems: StockItemCommandPersistencePort = StockItemCommandPersistenceAdapter()) =
             StockItemCommandHandler(transactions, stockItems, ProcessedEventPersistenceAdapter())
 
-        suspend fun TestDatabase.stockItems(): List<StockItemModel> =
+        fun TestDatabase.stockItems(): List<StockItemModel> =
             transactions.read {
                 StockItemTable
                     .selectAll()
                     .orderBy(StockItemTable.productId to SortOrder.ASC)
                     .map(StockItemTable::toModel)
-                    .toList()
             }
 
-        suspend fun TestDatabase.processed(): List<Pair<String, String>> =
+        fun TestDatabase.processed(): List<Pair<String, String>> =
             transactions.read {
                 ProcessedEventTable
                     .selectAll()
                     .orderBy(ProcessedEventTable.eventId to SortOrder.ASC)
                     .map { it[ProcessedEventTable.consumer] to it[ProcessedEventTable.eventId] }
-                    .toList()
             }
 
         test("공개 이벤트를 받으면 가용 · 예약이 0 인 재고 행이 생기고 멱등 기록이 함께 남는다") {

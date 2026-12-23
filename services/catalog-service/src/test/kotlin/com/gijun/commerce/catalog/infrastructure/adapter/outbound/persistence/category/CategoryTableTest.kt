@@ -14,13 +14,12 @@ import com.gijun.commerce.shared.testing.TestDatabase
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 private object RawCategoryTable : Table("category") {
     val categoryId = varchar("category_id", 10)
@@ -33,7 +32,7 @@ class CategoryTableTest :
         val deactivatedAt = CREATED_AT.plusSeconds(3_600)
         val editor = "22222222-2222-4222-8222-222222222222"
 
-        suspend fun TestDatabase.find(categoryId: String): ResultRow =
+        fun TestDatabase.find(categoryId: String): ResultRow =
             transactions.read { CategoryTable.selectAll().where { CategoryTable.categoryId eq categoryId }.single() }
 
         test("넣은 대 · 중 · 소분류를 읽으면 값이 그대로이고 상위 분류와 깊이가 짝을 이룬다") {

@@ -14,7 +14,7 @@ class StockItemCommandHandler(
     private val stockItems: StockItemCommandPersistencePort,
     private val processedEvents: ProcessedEventPersistencePort,
 ) : CreateStockItemUseCase {
-    override suspend fun createStockItem(command: CreateStockItemCommand) {
+    override fun createStockItem(command: CreateStockItemCommand) {
         transactions.write {
             if (processedEvents.markProcessed(PRODUCT_PUBLISHED_CONSUMER, command.eventId)) {
                 stockItems.insertIfAbsent(StockItemModel.create(command.productId))

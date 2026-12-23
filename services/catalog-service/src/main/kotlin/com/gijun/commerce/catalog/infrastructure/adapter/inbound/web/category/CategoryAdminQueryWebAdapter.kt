@@ -13,6 +13,6 @@ class CategoryAdminQueryWebAdapter(
     private val getAdminCategoryTreeUseCase: GetAdminCategoryTreeUseCase,
 ) {
     @GetMapping
-    suspend fun getAdminCategoryTree(): ApiResponse<List<AdminCategoryNodeResponse>> =
+    fun getAdminCategoryTree(): ApiResponse<List<AdminCategoryNodeResponse>> =
         ApiResponse.ok(getAdminCategoryTreeUseCase.getAdminCategoryTree().map(AdminCategoryNodeResponse::from))
 }

@@ -40,11 +40,11 @@ import java.time.Instant
 private class RecordingTransactions : TransactionPort {
     val blocks = mutableListOf<String>()
 
-    override suspend fun <T> write(block: suspend () -> T): T = block().also { blocks += "write" }
+    override fun <T> write(block: () -> T): T = block().also { blocks += "write" }
 
-    override suspend fun <T> read(block: suspend () -> T): T = block().also { blocks += "read" }
+    override fun <T> read(block: () -> T): T = block().also { blocks += "read" }
 
-    override suspend fun <T> query(block: suspend () -> T): T {
+    override fun <T> query(block: () -> T): T {
         blocks += "query"
         return block()
     }
@@ -103,29 +103,29 @@ class CatalogQueryHandlerTest :
         val scanned = mutableListOf<PublishedProductScanCondition>()
         val categories =
             object : CategoryQueryPersistencePort {
-                override suspend fun findAll(): List<CategoryModel> = allCategories.toList()
+                override fun findAll(): List<CategoryModel> = allCategories.toList()
 
-                override suspend fun findAllActive(): List<CategoryModel> = activeCategories.toList()
+                override fun findAllActive(): List<CategoryModel> = activeCategories.toList()
 
-                override suspend fun findActiveById(categoryId: CategoryId): CategoryModel? =
+                override fun findActiveById(categoryId: CategoryId): CategoryModel? =
                     activeCategories.firstOrNull { it.categoryId == categoryId }
             }
         val products =
             object : ProductQueryPersistencePort {
-                override suspend fun findPublishedById(productId: ProductId): ProductModel? =
+                override fun findPublishedById(productId: ProductId): ProductModel? =
                     publishedRows.firstOrNull { it.productId == productId }
 
-                override suspend fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel> {
+                override fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel> {
                     asked += condition
                     return publishedRows.take(condition.limit)
                 }
 
-                override suspend fun findAll(condition: AdminProductListCondition): List<ProductModel> {
+                override fun findAll(condition: AdminProductListCondition): List<ProductModel> {
                     adminAsked += condition
                     return allRows.take(condition.limit)
                 }
 
-                override suspend fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel> {
+                override fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel> {
                     scanned += condition
                     return publishedRows.take(condition.limit)
                 }

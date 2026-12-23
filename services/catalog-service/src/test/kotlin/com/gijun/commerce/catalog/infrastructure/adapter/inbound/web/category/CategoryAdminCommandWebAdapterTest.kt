@@ -16,16 +16,16 @@ import com.gijun.commerce.catalog.domain.category.exception.CategoryInactiveExce
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNameDuplicatedException
 import com.gijun.commerce.catalog.domain.category.exception.CategoryNotFoundException
 import com.gijun.commerce.catalog.domain.category.vo.CategoryName
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.WebFixtures
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.UserId
 import com.gijun.commerce.kernel.exception.DomainException
-import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import org.springframework.http.MediaType
-import org.springframework.test.web.reactive.server.WebTestClient
+import org.springframework.test.web.servlet.client.RestTestClient
 
 @DisplayName("분류 관리자 명령 웹 어댑터")
 class CategoryAdminCommandWebAdapterTest :
@@ -35,7 +35,7 @@ class CategoryAdminCommandWebAdapterTest :
         var failure: DomainException? = null
         val createCategory =
             object : CreateCategoryUseCase {
-                override suspend fun createCategory(command: CreateCategoryCommand): CreateCategoryResult {
+                override fun createCategory(command: CreateCategoryCommand): CreateCategoryResult {
                     received += command
                     failure?.let { throw it }
                     return CreateCategoryResult(CategoryId("C0007"))
@@ -44,7 +44,7 @@ class CategoryAdminCommandWebAdapterTest :
         val renamed = mutableListOf<RenameCategoryCommand>()
         val renameCategory =
             object : RenameCategoryUseCase {
-                override suspend fun renameCategory(command: RenameCategoryCommand): RenameCategoryResult {
+                override fun renameCategory(command: RenameCategoryCommand): RenameCategoryResult {
                     renamed += command
                     failure?.let { throw it }
                     return RenameCategoryResult(command.categoryId)
@@ -53,48 +53,44 @@ class CategoryAdminCommandWebAdapterTest :
         val deactivated = mutableListOf<DeactivateCategoryCommand>()
         val deactivateCategory =
             object : DeactivateCategoryUseCase {
-                override suspend fun deactivateCategory(command: DeactivateCategoryCommand): DeactivateCategoryResult {
+                override fun deactivateCategory(command: DeactivateCategoryCommand): DeactivateCategoryResult {
                     deactivated += command
                     failure?.let { throw it }
                     return DeactivateCategoryResult(command.categoryId, CategoryStatus.INACTIVE)
                 }
             }
         val client =
-            WebTestClient
-                .bindToController(CategoryAdminCommandWebAdapter(createCategory, renameCategory, deactivateCategory))
-                .controllerAdvice(GlobalExceptionHandler())
-                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-                .build()
+            WebFixtures.client(CategoryAdminCommandWebAdapter(createCategory, renameCategory, deactivateCategory))
 
         fun post(
             body: String,
             userId: String? = actor.value,
-        ): WebTestClient.ResponseSpec =
+        ): RestTestClient.ResponseSpec =
             client
                 .post()
                 .uri("/api/admin/categories")
                 .apply { userId?.let { header("X-User-Id", it) } }
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(body)
+                .body(body)
                 .exchange()
 
         fun patch(
             categoryId: String,
             body: String,
             userId: String? = actor.value,
-        ): WebTestClient.ResponseSpec =
+        ): RestTestClient.ResponseSpec =
             client
                 .patch()
                 .uri("/api/admin/categories/{categoryId}", categoryId)
                 .apply { userId?.let { header("X-User-Id", it) } }
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(body)
+                .body(body)
                 .exchange()
 
         fun deactivate(
             categoryId: String,
             userId: String? = actor.value,
-        ): WebTestClient.ResponseSpec =
+        ): RestTestClient.ResponseSpec =
             client
                 .post()
                 .uri("/api/admin/categories/{categoryId}/deactivate", categoryId)

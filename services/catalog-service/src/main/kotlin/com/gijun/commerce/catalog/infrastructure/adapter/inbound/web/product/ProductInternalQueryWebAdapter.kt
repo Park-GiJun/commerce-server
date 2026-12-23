@@ -15,7 +15,7 @@ class ProductInternalQueryWebAdapter(
     private val listInternalProductsUseCase: ListInternalProductsUseCase,
 ) {
     @GetMapping
-    suspend fun listInternalProducts(
+    fun listInternalProducts(
         @RequestParam(required = false) size: String?,
         @RequestParam(required = false) cursor: String?,
     ): ApiResponse<InternalProductPageResponse> {

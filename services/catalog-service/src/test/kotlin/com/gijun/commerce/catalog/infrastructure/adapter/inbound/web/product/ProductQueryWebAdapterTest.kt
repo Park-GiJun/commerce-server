@@ -15,17 +15,16 @@ import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductDescription
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
 import com.gijun.commerce.catalog.domain.product.vo.SearchKeyword
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.WebFixtures
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
-import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import java.time.Instant
-import org.springframework.test.web.reactive.server.WebTestClient
 
 @DisplayName("상품 조회 웹 어댑터")
 class ProductQueryWebAdapterTest :
@@ -48,7 +47,7 @@ class ProductQueryWebAdapterTest :
         var page = ProductPageResult(listOf(mug, plate), nextCursor)
         val searchProducts =
             object : SearchProductsUseCase {
-                override suspend fun searchProducts(query: SearchProductsQuery): ProductPageResult {
+                override fun searchProducts(query: SearchProductsQuery): ProductPageResult {
                     searched += query
                     if (query.categoryId == CategoryId("C0404")) throw CategoryNotFoundException("C0404")
                     return page
@@ -56,17 +55,13 @@ class ProductQueryWebAdapterTest :
             }
         val getProduct =
             object : GetProductUseCase {
-                override suspend fun getProduct(query: GetProductQuery): ProductResult {
+                override fun getProduct(query: GetProductQuery): ProductResult {
                     asked += query
                     return if (query.productId == mug.productId) mug else throw ProductNotFoundException(query.productId.value)
                 }
             }
         val client =
-            WebTestClient
-                .bindToController(ProductQueryWebAdapter(searchProducts, getProduct))
-                .controllerAdvice(GlobalExceptionHandler())
-                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-                .build()
+            WebFixtures.client(ProductQueryWebAdapter(searchProducts, getProduct))
 
         fun expectInvalid(uri: String) {
             client

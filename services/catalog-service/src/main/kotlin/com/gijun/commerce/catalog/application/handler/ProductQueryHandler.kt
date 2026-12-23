@@ -31,7 +31,7 @@ class ProductQueryHandler(
     GetProductUseCase,
     ListAdminProductsUseCase,
     ListInternalProductsUseCase {
-    override suspend fun searchProducts(query: SearchProductsQuery): ProductPageResult {
+    override fun searchProducts(query: SearchProductsQuery): ProductPageResult {
         val rows =
             transactions.query {
                 query.categoryId?.let { categories.findActiveById(it) ?: throw CategoryNotFoundException(it.value) }
@@ -48,14 +48,14 @@ class ProductQueryHandler(
         return ProductPageResult.of(rows, query.size, query.sort)
     }
 
-    override suspend fun getProduct(query: GetProductQuery): ProductResult {
+    override fun getProduct(query: GetProductQuery): ProductResult {
         val product =
             transactions.query { products.findPublishedById(query.productId) }
                 ?: throw ProductNotFoundException(query.productId.value)
         return ProductResult.from(product)
     }
 
-    override suspend fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult {
+    override fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult {
         val rows =
             transactions.query {
                 products.findAll(
@@ -69,7 +69,7 @@ class ProductQueryHandler(
         return AdminProductPageResult.of(rows, query.size)
     }
 
-    override suspend fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult {
+    override fun listInternalProducts(query: ListInternalProductsQuery): InternalProductPageResult {
         val rows =
             transactions.read {
                 products.findPublishedInOrder(PublishedProductScanCondition(cursor = query.cursor, limit = query.size.value + 1))

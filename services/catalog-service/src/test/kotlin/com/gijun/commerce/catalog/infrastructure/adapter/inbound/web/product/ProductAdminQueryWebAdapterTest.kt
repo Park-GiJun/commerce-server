@@ -12,18 +12,17 @@ import com.gijun.commerce.catalog.domain.product.vo.AdminProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.PageSize
 import com.gijun.commerce.catalog.domain.product.vo.ProductCursor
 import com.gijun.commerce.catalog.domain.product.vo.ProductName
+import com.gijun.commerce.catalog.infrastructure.adapter.inbound.web.WebFixtures
 import com.gijun.commerce.contracts.vo.CategoryId
 import com.gijun.commerce.contracts.vo.ImageUrl
 import com.gijun.commerce.contracts.vo.Money
 import com.gijun.commerce.contracts.vo.ProductId
-import com.gijun.commerce.shared.web.GlobalExceptionHandler
 import io.kotest.core.annotation.DisplayName
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import java.time.Instant
 import java.util.Base64
-import org.springframework.test.web.reactive.server.WebTestClient
 
 @DisplayName("상품 관리자 조회 웹 어댑터")
 class ProductAdminQueryWebAdapterTest :
@@ -53,17 +52,13 @@ class ProductAdminQueryWebAdapterTest :
         var page = AdminProductPageResult(listOf(mug, plate), nextCursor)
         val listAdminProducts =
             object : ListAdminProductsUseCase {
-                override suspend fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult {
+                override fun listAdminProducts(query: ListAdminProductsQuery): AdminProductPageResult {
                     listed += query
                     return page
                 }
             }
         val client =
-            WebTestClient
-                .bindToController(ProductAdminQueryWebAdapter(listAdminProducts))
-                .controllerAdvice(GlobalExceptionHandler())
-                .apiVersioning { it.useRequestHeader("X-API-Version").setDefaultVersion("1").addSupportedVersions("1") }
-                .build()
+            WebFixtures.client(ProductAdminQueryWebAdapter(listAdminProducts))
 
         fun encoded(plain: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(plain.toByteArray(Charsets.UTF_8))
 

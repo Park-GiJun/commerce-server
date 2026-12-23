@@ -20,7 +20,7 @@ class ProductQueryWebAdapter(
     private val getProductUseCase: GetProductUseCase,
 ) {
     @GetMapping
-    suspend fun searchProducts(
+    fun searchProducts(
         @RequestParam(required = false) categoryId: String?,
         @RequestParam(required = false) q: String?,
         @RequestParam(required = false) sort: String?,
@@ -32,7 +32,7 @@ class ProductQueryWebAdapter(
     }
 
     @GetMapping("/{productId}")
-    suspend fun getProduct(
+    fun getProduct(
         @PathVariable productId: String,
     ): ApiResponse<ProductDetailResponse> {
         val query = ProductRequest(productId).toQuery()

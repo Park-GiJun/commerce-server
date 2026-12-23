@@ -4,9 +4,9 @@ import com.gijun.commerce.catalog.application.dto.result.AdminCategoryNodeResult
 import com.gijun.commerce.catalog.application.dto.result.CategoryNodeResult
 
 interface GetCategoryTreeUseCase {
-    suspend fun getCategoryTree(): List<CategoryNodeResult>
+    fun getCategoryTree(): List<CategoryNodeResult>
 }
 
 interface GetAdminCategoryTreeUseCase {
-    suspend fun getAdminCategoryTree(): List<AdminCategoryNodeResult>
+    fun getAdminCategoryTree(): List<AdminCategoryNodeResult>
 }

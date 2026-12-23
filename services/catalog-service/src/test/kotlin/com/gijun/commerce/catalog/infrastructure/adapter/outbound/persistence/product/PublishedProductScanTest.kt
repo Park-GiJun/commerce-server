@@ -18,12 +18,12 @@ class PublishedProductScanTest :
     FunSpec({
         val adapter = ProductQueryPersistenceAdapter()
 
-        suspend fun TestDatabase.scan(
+        fun TestDatabase.scan(
             cursor: PublishedProductCursor? = null,
             limit: Int = 50,
         ) = transactions.read { adapter.findPublishedInOrder(PublishedProductScanCondition(cursor, limit)) }
 
-        suspend fun TestDatabase.pagesOf(size: Int): List<List<String>> {
+        fun TestDatabase.pagesOf(size: Int): List<List<String>> {
             val pages = mutableListOf<List<String>>()
             var cursor: PublishedProductCursor? = null
             do {

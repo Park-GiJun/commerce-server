@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component
 class ProductMessageAdapter(
     private val outbox: OutboxAppender,
 ) : ProductMessagePort {
-    override suspend fun productPublished(product: ProductModel) {
+    override fun productPublished(product: ProductModel) {
         val publishedAt = checkNotNull(product.publishedAt) { "공개되지 않은 상품은 공개 이벤트를 내지 않는다: ${product.productId}" }
         val envelope =
             EventEnvelope.forTopic(

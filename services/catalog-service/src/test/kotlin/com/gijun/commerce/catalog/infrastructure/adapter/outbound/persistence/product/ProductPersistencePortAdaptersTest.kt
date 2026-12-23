@@ -31,18 +31,16 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.single
 import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.core.LongColumnType
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.longLiteral
 import org.jetbrains.exposed.v1.core.stringLiteral
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("상품 영속성 어댑터")
 class ProductPersistencePortAdaptersTest :
@@ -56,12 +54,12 @@ class ProductPersistencePortAdaptersTest :
             limit: Int = 50,
         ) = PublishedProductSearchCondition(categoryId?.let(::CategoryId), keyword?.let(::SearchKeyword), sort, null, limit)
 
-        suspend fun TestDatabase.find(condition: PublishedProductSearchCondition): List<ProductModel> =
+        fun TestDatabase.find(condition: PublishedProductSearchCondition): List<ProductModel> =
             transactions.query { adapter.findPublished(condition) }
 
-        suspend fun TestDatabase.ids(condition: PublishedProductSearchCondition): List<String> = find(condition).map { it.productId.value }
+        fun TestDatabase.ids(condition: PublishedProductSearchCondition): List<String> = find(condition).map { it.productId.value }
 
-        suspend fun TestDatabase.pagesOf(
+        fun TestDatabase.pagesOf(
             sort: ProductSort,
             size: Int,
             base: PublishedProductSearchCondition = condition(sort = sort),
@@ -77,7 +75,7 @@ class ProductPersistencePortAdaptersTest :
             return pages
         }
 
-        suspend fun TestDatabase.deactivate(categoryId: String) {
+        fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
                 CategoryTable.update({ CategoryTable.categoryId eq categoryId }) {
                     it[status] = CategoryStatus.INACTIVE
@@ -86,7 +84,7 @@ class ProductPersistencePortAdaptersTest :
             }
         }
 
-        suspend fun TestDatabase.seedWideTree() {
+        fun TestDatabase.seedWideTree() {
             seedTree()
             transactions.write {
                 CategoryTable.insert { active(it, "C0004", 3, MIDDLE, "접시") }

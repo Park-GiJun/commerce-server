@@ -28,14 +28,14 @@ class ProductAdminCommandWebAdapter(
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    suspend fun createProduct(
+    fun createProduct(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @RequestBody request: CreateProductRequest,
     ): ApiResponse<CreateProductResponse> =
         ApiResponse.ok(CreateProductResponse.from(createProductUseCase.createProduct(request.toCommand(actorId(userId)))))
 
     @PostMapping("/{productId}/publish")
-    suspend fun publishProduct(
+    fun publishProduct(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable productId: String,
     ): ApiResponse<PublishProductResponse> {

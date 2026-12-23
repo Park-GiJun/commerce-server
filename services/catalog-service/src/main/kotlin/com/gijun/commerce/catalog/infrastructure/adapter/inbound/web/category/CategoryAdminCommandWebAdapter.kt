@@ -33,14 +33,14 @@ class CategoryAdminCommandWebAdapter(
 ) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    suspend fun createCategory(
+    fun createCategory(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @RequestBody request: CreateCategoryRequest,
     ): ApiResponse<CreateCategoryResponse> =
         ApiResponse.ok(CreateCategoryResponse.from(createCategoryUseCase.createCategory(request.toCommand(actorId(userId)))))
 
     @PatchMapping("/{categoryId}")
-    suspend fun renameCategory(
+    fun renameCategory(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable categoryId: String,
         @RequestBody request: RenameCategoryRequest,
@@ -50,7 +50,7 @@ class CategoryAdminCommandWebAdapter(
     }
 
     @PostMapping("/{categoryId}/deactivate")
-    suspend fun deactivateCategory(
+    fun deactivateCategory(
         @RequestHeader(USER_ID_HEADER) userId: String,
         @PathVariable categoryId: String,
     ): ApiResponse<DeactivateCategoryResponse> {

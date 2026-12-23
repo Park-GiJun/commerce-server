@@ -29,8 +29,8 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import java.time.Instant
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.insert
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("카탈로그 관리자 조회 핸들러")
 class CatalogAdminQueryHandlerTest :
@@ -42,7 +42,7 @@ class CatalogAdminQueryHandlerTest :
         fun TestDatabase.productHandler() =
             ProductQueryHandler(transactions, ProductQueryPersistenceAdapter(), CategoryQueryPersistenceAdapter())
 
-        suspend fun TestDatabase.deactivate(categoryId: String) {
+        fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
                 CategoryTable.update({ CategoryTable.categoryId eq categoryId }) {
                     it[status] = CategoryStatus.INACTIVE
@@ -51,7 +51,7 @@ class CatalogAdminQueryHandlerTest :
             }
         }
 
-        suspend fun TestDatabase.publish(
+        fun TestDatabase.publish(
             productId: String,
             publishedAt: Instant = PUBLISHED_AT,
         ) {
@@ -64,10 +64,10 @@ class CatalogAdminQueryHandlerTest :
             }
         }
 
-        suspend fun TestDatabase.pagesOf(
+        fun TestDatabase.pagesOf(
             size: Int,
             status: ProductStatus? = null,
-            between: suspend (Int) -> Unit = {},
+            between: (Int) -> Unit = {},
         ): List<AdminProductPageResult> {
             val handler = productHandler()
             val pages = mutableListOf<AdminProductPageResult>()

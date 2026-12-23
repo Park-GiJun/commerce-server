@@ -15,7 +15,7 @@ class ProductAdminQueryWebAdapter(
     private val listAdminProductsUseCase: ListAdminProductsUseCase,
 ) {
     @GetMapping
-    suspend fun listAdminProducts(
+    fun listAdminProducts(
         @RequestParam(required = false) status: String?,
         @RequestParam(required = false) size: String?,
         @RequestParam(required = false) cursor: String?,

@@ -45,18 +45,14 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.time.Clock
 import java.time.ZoneOffset
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.single
-import kotlinx.coroutines.flow.toList
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.update
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.update
 
 @DisplayName("상품 명령 핸들러")
 class ProductCommandHandlerTest :
@@ -78,10 +74,10 @@ class ProductCommandHandlerTest :
             actorId: UserId = actor,
         ) = PublishProductCommand(ProductId(productId), actorId)
 
-        suspend fun TestDatabase.product(productId: String = "P0001"): ResultRow =
+        fun TestDatabase.product(productId: String = "P0001"): ResultRow =
             transactions.read { ProductTable.selectAll().where { ProductTable.productId eq productId }.single() }
 
-        suspend fun TestDatabase.outbox(): List<ResultRow> =
+        fun TestDatabase.outbox(): List<ResultRow> =
             transactions.read { OutboxTable.selectAll().orderBy(OutboxTable.id to SortOrder.ASC).toList() }
 
         fun command(
@@ -99,9 +95,9 @@ class ProductCommandHandlerTest :
             actor,
         )
 
-        suspend fun TestDatabase.count(): Long = transactions.read { ProductTable.selectAll().count() }
+        fun TestDatabase.count(): Long = transactions.read { ProductTable.selectAll().count() }
 
-        suspend fun TestDatabase.deactivate(categoryId: String) {
+        fun TestDatabase.deactivate(categoryId: String) {
             transactions.write {
                 CategoryTable.update({ CategoryTable.categoryId eq categoryId }) {
                     it[status] = CategoryStatus.INACTIVE
@@ -198,31 +194,29 @@ class ProductCommandHandlerTest :
             TestDatabase.migrated("catalog").use { db ->
                 db.seedTree()
                 val categories = CategoryCommandPersistenceAdapter()
-                val locked = CompletableDeferred<Unit>()
-                val release = CompletableDeferred<Unit>()
+                val locked = CountDownLatch(1)
+                val release = CountDownLatch(1)
 
-                coroutineScope {
-                    val deactivating =
-                        async {
-                            db.transactions.write {
-                                categories.findByIdForUpdate(CategoryId(LEAF))
-                                CategoryTable.update({ CategoryTable.categoryId eq LEAF }) {
-                                    it[status] = CategoryStatus.INACTIVE
-                                    it[deactivatedAt] = now
-                                }
-                                locked.complete(Unit)
-                                release.await()
+                val deactivating =
+                    CompletableFuture.runAsync {
+                        db.transactions.write {
+                            categories.findByIdForUpdate(CategoryId(LEAF))
+                            CategoryTable.update({ CategoryTable.categoryId eq LEAF }) {
+                                it[status] = CategoryStatus.INACTIVE
+                                it[deactivatedAt] = now
                             }
+                            locked.countDown()
+                            release.await(10, TimeUnit.SECONDS) shouldBe true
                         }
-                    locked.await()
-                    val creating = async { runCatching { db.handler().createProduct(command()) } }
-                    delay(500)
+                    }
+                locked.await(10, TimeUnit.SECONDS) shouldBe true
+                val creating = CompletableFuture.supplyAsync { runCatching { db.handler().createProduct(command()) } }
+                Thread.sleep(500)
 
-                    creating.isCompleted shouldBe false
-                    release.complete(Unit)
-                    deactivating.await()
-                    creating.await().exceptionOrNull().shouldBeInstanceOf<CategoryInactiveException>()
-                }
+                creating.isDone shouldBe false
+                release.countDown()
+                deactivating.get(10, TimeUnit.SECONDS)
+                creating.get(10, TimeUnit.SECONDS).exceptionOrNull().shouldBeInstanceOf<CategoryInactiveException>()
 
                 db.count() shouldBe 0
             }
@@ -364,7 +358,16 @@ class ProductCommandHandlerTest :
                 db.insertProduct("P0001", publishedAt = null)
                 val handler = db.handler()
 
-                val results = coroutineScope { (1..2).map { async { handler.publishProduct(publish()) } }.awaitAll() }
+                val start = CountDownLatch(1)
+                val publishing =
+                    (1..2).map {
+                        CompletableFuture.supplyAsync {
+                            start.await(10, TimeUnit.SECONDS)
+                            handler.publishProduct(publish())
+                        }
+                    }
+                start.countDown()
+                val results = publishing.map { it.get(10, TimeUnit.SECONDS) }
 
                 results.map { it.status } shouldBe listOf(ProductStatus.PUBLISHED, ProductStatus.PUBLISHED)
                 db.outbox().size shouldBe 1
@@ -381,7 +384,7 @@ class ProductCommandHandlerTest :
                         CategoryCommandPersistenceAdapter(),
                         ProductCommandPersistenceAdapter(),
                         object : ProductMessagePort {
-                            override suspend fun productPublished(product: ProductModel): Unit = error("outbox 에 쓰지 못했다")
+                            override fun productPublished(product: ProductModel): Unit = error("outbox 에 쓰지 못했다")
                         },
                         Clock.fixed(now, ZoneOffset.UTC),
                     )
@@ -400,31 +403,29 @@ class ProductCommandHandlerTest :
                 db.seedTree()
                 db.insertProduct("P0001", publishedAt = null)
                 val categories = CategoryCommandPersistenceAdapter()
-                val locked = CompletableDeferred<Unit>()
-                val release = CompletableDeferred<Unit>()
+                val locked = CountDownLatch(1)
+                val release = CountDownLatch(1)
 
-                coroutineScope {
-                    val deactivating =
-                        async {
-                            db.transactions.write {
-                                categories.findByIdForUpdate(CategoryId(LEAF))
-                                CategoryTable.update({ CategoryTable.categoryId eq LEAF }) {
-                                    it[status] = CategoryStatus.INACTIVE
-                                    it[deactivatedAt] = now
-                                }
-                                locked.complete(Unit)
-                                release.await()
+                val deactivating =
+                    CompletableFuture.runAsync {
+                        db.transactions.write {
+                            categories.findByIdForUpdate(CategoryId(LEAF))
+                            CategoryTable.update({ CategoryTable.categoryId eq LEAF }) {
+                                it[status] = CategoryStatus.INACTIVE
+                                it[deactivatedAt] = now
                             }
+                            locked.countDown()
+                            release.await(10, TimeUnit.SECONDS) shouldBe true
                         }
-                    locked.await()
-                    val publishing = async { runCatching { db.handler().publishProduct(publish()) } }
-                    delay(500)
+                    }
+                locked.await(10, TimeUnit.SECONDS) shouldBe true
+                val publishing = CompletableFuture.supplyAsync { runCatching { db.handler().publishProduct(publish()) } }
+                Thread.sleep(500)
 
-                    publishing.isCompleted shouldBe false
-                    release.complete(Unit)
-                    deactivating.await()
-                    publishing.await().exceptionOrNull().shouldBeInstanceOf<CategoryInactiveException>()
-                }
+                publishing.isDone shouldBe false
+                release.countDown()
+                deactivating.get(10, TimeUnit.SECONDS)
+                publishing.get(10, TimeUnit.SECONDS).exceptionOrNull().shouldBeInstanceOf<CategoryInactiveException>()
 
                 db.product()[ProductTable.status] shouldBe ProductStatus.DRAFT
                 db.outbox().size shouldBe 0

@@ -17,10 +17,8 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readText
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.selectAll
 
 @DisplayName("감사 컬럼 마이그레이션 (V7)")
 class AuditColumnsMigrationTest :
@@ -58,7 +56,6 @@ class AuditColumnsMigrationTest :
                             .selectAll()
                             .orderBy(CategoryTable.categoryId to SortOrder.ASC)
                             .map(CategoryTable::toModel)
-                            .toList()
                     }
                 val products =
                     db.transactions.read {
@@ -66,7 +63,6 @@ class AuditColumnsMigrationTest :
                             .selectAll()
                             .orderBy(ProductTable.productId to SortOrder.ASC)
                             .map(ProductTable::toModel)
-                            .toList()
                     }
 
                 categories.map { it.status } shouldContainExactly

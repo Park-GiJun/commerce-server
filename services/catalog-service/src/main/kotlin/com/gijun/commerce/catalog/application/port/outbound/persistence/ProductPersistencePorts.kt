@@ -7,21 +7,21 @@ import com.gijun.commerce.catalog.domain.product.model.ProductModel
 import com.gijun.commerce.contracts.vo.ProductId
 
 interface ProductQueryPersistencePort {
-    suspend fun findPublishedById(productId: ProductId): ProductModel?
+    fun findPublishedById(productId: ProductId): ProductModel?
 
-    suspend fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel>
+    fun findPublished(condition: PublishedProductSearchCondition): List<ProductModel>
 
-    suspend fun findAll(condition: AdminProductListCondition): List<ProductModel>
+    fun findAll(condition: AdminProductListCondition): List<ProductModel>
 
-    suspend fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel>
+    fun findPublishedInOrder(condition: PublishedProductScanCondition): List<ProductModel>
 }
 
 interface ProductCommandPersistencePort {
-    suspend fun nextProductId(): ProductId
+    fun nextProductId(): ProductId
 
-    suspend fun findByIdForUpdate(productId: ProductId): ProductModel?
+    fun findByIdForUpdate(productId: ProductId): ProductModel?
 
-    suspend fun insert(product: ProductModel)
+    fun insert(product: ProductModel)
 
-    suspend fun markPublished(product: ProductModel): Boolean
+    fun markPublished(product: ProductModel): Boolean
 }

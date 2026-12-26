@@ -25,7 +25,7 @@
   - `domain/user/vo`: `Email`(`of()`가 앞뒤 공백을 지우고 소문자로 바꾼다) · `RawPassword`(8자 이상, UTF-8로 72바이트 이하) · `PasswordHash`. `RawPassword` · `PasswordHash`의 `toString()`은 값을 내지 않는다
   - `domain/user/enums/UserRole`, `domain/user/model/UserModel`: `signUp(userId, email, passwordHash, adminEmails, signedUpAt)`이 역할을 정하고 감사 값을 채운다 (`created_by = updated_by = userId`). `scopes`가 토큰의 `scope`가 될 역할 목록이다
   - `shared/domain/exception/UserErrorCode`(`INVALID_REQUEST` · `EMAIL_DUPLICATED` · `LOGIN_FAILED` · `USER_NOT_FOUND`)와 예외 `EmailDuplicatedException`(409) · `LoginFailedException`(401) · `UserNotFoundException`(404)
-  - 남는 일: `RawPassword`의 상한을 글자 수에서 UTF-8 바이트로 바꾸고 경계 테스트(한글 24자 · 25자)를 더한다 (F001 §3 · §5.1). `shared/web/common`에 `InvalidRequestException` · `requestValue` · `actorId`를 catalog에서 복사해 둔다 (두 번째까지는 복사, CLAUDE.md "공유 모듈")
+  - 남는 일: `shared/web/common`에 `InvalidRequestException` · `requestValue` · `actorId`를 catalog에서 복사해 둔다 (두 번째까지는 복사, CLAUDE.md "공유 모듈")
 - [x] 3. 아키텍처 규칙에 `security` 포트를 더한다 (ADR-0004 "아웃바운드 포트의 접미사에 `Security`를 더한다"). 브랜치 `wt-arch-security-port-suffix`의 PR로 들어온다
   - `libs/shared`의 `ServiceArchitectureSpec` "아웃바운드 포트 이름은 인프라 접미사로 끝난다"의 표에 `"security" to "Security"`와 `"storage" to "Storage"`(ADR-0013)를 더했다. 통과하는 패키지는 `persistence` · `message` · `cache` · `client` · `storage` · `security`이고 이름은 `<접미사>Port`로 끝난다. 어댑터 쪽(outbound 패키지 · 이름)을 보는 규칙은 스펙에 없어 더한 것이 없다
   - `CLAUDE.md` "서비스 내부 구조"의 구조도 두 줄과 "아웃바운드 포트의 인프라 접미사는 고정" 줄에 `security` · `Security`(ADR-0004)를 더했다

@@ -7,9 +7,9 @@
 
 ## 지금 있는 것
 
-- `services/user-service`: `UserServiceApplication.kt`와 빈 패키지, `UserArchitectureTest`. 의존성은 catalog와 같다.
+- `services/user-service`: `UserServiceApplication.kt`, 회원 domain(값 타입 · `UserModel` · 예외 · `UserErrorCode`)과 `UserTable`, 그 테스트와 `UserArchitectureTest`. application · web 계층은 없다. 의존성은 catalog와 같다.
 - `libs/contracts/vo/UserId` (UUID 꼴, 대소문자를 가리지 않고 값을 바꾸지 않는다).
-- `infra/db/user/V1__init.sql` (`processed_event` · `outbox`). `V2__app_user.sql`과 domain · 표 정의는 PR #70에 있다.
+- `infra/db/user/V1__init.sql` (`processed_event` · `outbox`)과 `V2__app_user.sql`(`app_user`).
 - `config-repo/user-service.yml`: 포트 19610 · `X-API-Version` · `USER_DB` · `USER_DB_READ`. `commerce.jwt` · `commerce.user`는 없다.
 - gateway: 라우트 `user-service`가 `/api/users/**` · `/api/auth/**`를 넘기고, `SecurityConfig`가 `POST /api/auth/signup` · `POST /api/auth/login`을 토큰 없이 통과시킨다. 이 둘을 보는 테스트는 없다.
 - env: `JWT_PRIVATE_KEY`가 `.env.dev.example` · `deploy/.env.example` · `deploy/docker-compose.yml`(user-service)에 있고 `./dev keys`가 로컬 값을 채운다.
@@ -17,15 +17,15 @@
 
 ## 단계
 
-- [ ] 1. 표 `app_user` (F001 §5.1 · §5 "감사 컬럼", ADR-0007 · ADR-0016. [00](00-persistence-tables.md) 단계 2 · 9). **PR #70(`wt-user-domain`)으로 들어온다**
+- [ ] 1. 표 `app_user` (F001 §5.1 · §5 "감사 컬럼", ADR-0007 · ADR-0016. [00](00-persistence-tables.md) 단계 2 · 9). 코드는 PR #70으로 들어왔다
   - `infra/db/user/V2__app_user.sql`: 칸과 제약 이름은 F001 §5.1 그대로다 (`pk_app_user` · `uq_app_user_email` · `chk_app_user_email_lower` · `chk_app_user_password_hash` · `chk_app_user_role` · `chk_app_user_updated_order`). DB 기본값 · 트리거 · `_by`의 FK가 없다
   - `UserTable : Table("app_user")`(`infrastructure/adapter/outbound/persistence/user/`, `UQ_EMAIL`, `toModel` / `assign`)과 왕복 테스트 `UserTableTest`
   - 남는 일: 로컬 `./dev migrate`, 홈서버 `infra/db/migrate.sh migrate`(user-service를 배포하기 전에)
-- [ ] 2. 값 타입 · 모델 · `UserErrorCode` (F001 §3 · §5.1 · §6). **PR #70으로 들어온다**
-  - `domain/user/vo`: `Email`(`of()`가 앞뒤 공백을 지우고 소문자로 바꾼다) · `RawPassword`(8~72자) · `PasswordHash`. `RawPassword` · `PasswordHash`의 `toString()`은 값을 내지 않는다
+- [ ] 2. 값 타입 · 모델 · `UserErrorCode` (F001 §3 · §5.1 · §6). 코드는 PR #70으로 들어왔다
+  - `domain/user/vo`: `Email`(`of()`가 앞뒤 공백을 지우고 소문자로 바꾼다) · `RawPassword`(8자 이상, UTF-8로 72바이트 이하) · `PasswordHash`. `RawPassword` · `PasswordHash`의 `toString()`은 값을 내지 않는다
   - `domain/user/enums/UserRole`, `domain/user/model/UserModel`: `signUp(userId, email, passwordHash, adminEmails, signedUpAt)`이 역할을 정하고 감사 값을 채운다 (`created_by = updated_by = userId`). `scopes`가 토큰의 `scope`가 될 역할 목록이다
   - `shared/domain/exception/UserErrorCode`(`INVALID_REQUEST` · `EMAIL_DUPLICATED` · `LOGIN_FAILED` · `USER_NOT_FOUND`)와 예외 `EmailDuplicatedException`(409) · `LoginFailedException`(401) · `UserNotFoundException`(404)
-  - 남는 일: `shared/web/common`에 `InvalidRequestException` · `requestValue` · `actorId`를 catalog에서 복사해 둔다 (두 번째까지는 복사, CLAUDE.md "공유 모듈")
+  - 남는 일: `RawPassword`의 상한을 글자 수에서 UTF-8 바이트로 바꾸고 경계 테스트(한글 24자 · 25자)를 더한다 (F001 §3 · §5.1). `shared/web/common`에 `InvalidRequestException` · `requestValue` · `actorId`를 catalog에서 복사해 둔다 (두 번째까지는 복사, CLAUDE.md "공유 모듈")
 - [x] 3. 아키텍처 규칙에 `security` 포트를 더한다 (ADR-0004 "아웃바운드 포트의 접미사에 `Security`를 더한다"). 브랜치 `wt-arch-security-port-suffix`의 PR로 들어온다
   - `libs/shared`의 `ServiceArchitectureSpec` "아웃바운드 포트 이름은 인프라 접미사로 끝난다"의 표에 `"security" to "Security"`와 `"storage" to "Storage"`(ADR-0013)를 더했다. 통과하는 패키지는 `persistence` · `message` · `cache` · `client` · `storage` · `security`이고 이름은 `<접미사>Port`로 끝난다. 어댑터 쪽(outbound 패키지 · 이름)을 보는 규칙은 스펙에 없어 더한 것이 없다
   - `CLAUDE.md` "서비스 내부 구조"의 구조도 두 줄과 "아웃바운드 포트의 인프라 접미사는 고정" 줄에 `security` · `Security`(ADR-0004)를 더했다
@@ -75,7 +75,6 @@
 
 ## 구현 때 정할 것
 
-- **72바이트를 넘는 비밀번호.** 길이 규칙(8~72자)은 글자 수이고 `RawPassword`도 글자 수로 잰다. BCrypt는 입력의 앞 72바이트까지만 쓰므로, ASCII가 아닌 글자(한글은 UTF-8로 3바이트)가 섞인 비밀번호는 72자 안에서도 72바이트를 넘을 수 있다 (F001 §5.1, ADR-0004). 이때 어떻게 할지는 정하지 않았다: 바이트로도 재서 400으로 거절하는지, 그대로 해시에 넘기는지. 쓰는 BCrypt 구현이 72바이트를 넘는 입력을 어떻게 다루는지(잘라 쓰는지 예외를 내는지)를 단계 4에서 먼저 확인하고 정한다. 정하면 F001 §3 "비밀번호" · §5.1에 적는다.
 - 내 정보 조회의 query UseCase 이름.
 
 ## 사용자가 할 일
@@ -120,5 +119,6 @@ curl -s -o /dev/null -w '%{http_code}\n' localhost:19600/api/admin/products -H "
 
 ## 기록
 
+- 비밀번호의 상한 (2026-12-26): 72바이트를 넘으면 400으로 거절하기로 정했다 (사용자 결정, F001 §3 · §5.1). `spring-security-crypto` 7.2.0의 `BCryptPasswordEncoder`를 돌려 보니 `encode`는 73바이트에서 `IllegalArgumentException`을 내고, `matches`는 73바이트를 앞 72바이트의 해시와 비교해 `true`를 준다. 값 타입에서 막지 않으면 가입은 500이고 로그인은 뒤에 글자가 더 붙은 비밀번호를 받는다.
 - 단계 3: 스펙의 접미사 표에 `storage`도 없었다. catalog에 `storage` 포트 · 어댑터가 아직 없어서(ADR-0013의 올리기는 구현 전) 걸린 적이 없었을 뿐이고, 예외로 빠져 있던 것은 아니다. `security`와 함께 더했다. catalog에 임시 포트를 두어 확인했다: `security` · `storage` 패키지의 `ProbeSecurityPort` · `ProbeStoragePort`는 통과하고 `ProbeHasher` · `ProbeStore`는 "아웃바운드 포트 이름은 인프라 접미사로 끝난다"에서 실패한다. 임시 파일은 지웠다.
 - 단계 3: 스펙은 이름이 `<접미사>Port`로 끝나기를 요구한다. ADR-0013 결정 문장은 저장소 포트를 `<이름>Storage`로 적었는데, 스펙대로면 `<이름>StoragePort`다. ADR의 문장은 이 PR에서 고치지 않았다.

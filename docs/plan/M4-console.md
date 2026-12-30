@@ -1,6 +1,6 @@
 # M4. 콘솔: 더미 백엔드로 화면을 먼저 만들고 gateway에 붙인다
 
-> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이고, 15~22(화면 다듬기 · 문구 · 마무리)는 끝났고, 24(빠져 있던 화면)는 진행 중이다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
+> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이고, 15~22(화면 다듬기 · 문구 · 마무리)와 24(빠져 있던 화면)는 끝났다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
 
 ## 목표
 

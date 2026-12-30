@@ -2,6 +2,7 @@ package com.gijun.commerce.client.core.store
 
 import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.platform.KeyValueStore
+import com.gijun.commerce.client.core.rule.EmailRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,7 @@ class SessionStore(
         email: String,
         role: UserRole = UserRole.USER,
     ) {
-        val normalized = email.trim().lowercase()
+        val normalized = EmailRules.normalize(email)
         require(normalized.isNotEmpty()) { "이메일이 비어 있습니다" }
         storage.put(StorageKeys.DEMO_USER, normalized)
         storage.put(StorageKeys.DEMO_ROLE, role.name)

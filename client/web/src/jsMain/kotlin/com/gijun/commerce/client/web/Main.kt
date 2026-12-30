@@ -10,6 +10,7 @@ import com.gijun.commerce.client.web.app.Session
 import com.gijun.commerce.client.web.app.Theme
 import com.gijun.commerce.client.web.feature.admin.AdminPage
 import com.gijun.commerce.client.web.feature.auth.LoginPage
+import com.gijun.commerce.client.web.feature.auth.SignupPage
 import com.gijun.commerce.client.web.feature.cart.CartPage
 import com.gijun.commerce.client.web.feature.catalog.ProductPage
 import com.gijun.commerce.client.web.feature.catalog.ProductsPage
@@ -70,6 +71,7 @@ private fun Page(route: Route) {
         Route.Orders -> OrdersPage()
         is Route.Order -> OrderDetailPage(route.orderId)
         Route.Login -> LoginPage()
+        Route.Signup -> SignupPage()
         Route.Notices -> NoticesPage()
         is Route.Notice -> NoticePage(route.noticeId)
         Route.Faq -> FaqPage()

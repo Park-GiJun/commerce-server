@@ -20,6 +20,7 @@ object NavText {
             Route.Orders -> OrderText.LIST_TITLE
             is Route.Order -> OrderText.DETAIL_TITLE
             Route.Login -> AuthText.LOGIN
+            Route.Signup -> AuthText.SIGNUP
             Route.Notices, is Route.Notice -> SupportText.NOTICES
             Route.Faq -> SupportText.FAQ
             Route.Support -> SupportText.SUPPORT

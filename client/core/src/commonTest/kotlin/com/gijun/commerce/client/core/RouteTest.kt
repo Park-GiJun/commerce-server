@@ -16,6 +16,7 @@ class RouteTest :
             Route.parse("/cart/") shouldBe Route.Cart
             Route.parse("/orders?status=PAID") shouldBe Route.Orders
             Route.parse("/login#top") shouldBe Route.Login
+            Route.parse("/signup?next=%2Fcart") shouldBe Route.Signup
             Route.parse("/admin") shouldBe Route.Admin(AdminSection.CATEGORIES)
             Route.parse("/products/P0001") shouldBe Route.Product("P0001")
             Route.parse(Route.productUrl("P0001")) shouldBe Route.Product("P0001")
@@ -33,6 +34,7 @@ class RouteTest :
             Route.Products.requiresLogin shouldBe false
             Route.Product("P0001").requiresLogin shouldBe false
             Route.Login.requiresLogin shouldBe false
+            Route.Signup.requiresLogin shouldBe false
         }
 
         test("상품 상세에서는 상품 메뉴가 켜져 있다") {
@@ -52,6 +54,7 @@ class RouteTest :
             NavText.title(Route.Orders) shouldBe "주문 내역"
             NavText.title(Route.Order("O0001")) shouldBe "주문 상세"
             NavText.title(Route.Login) shouldBe "로그인"
+            NavText.title(Route.Signup) shouldBe "회원 가입"
             NavText.title(Route.Notices) shouldBe "공지사항"
             NavText.title(Route.Notice("N0001")) shouldBe "공지사항"
             NavText.title(Route.Faq) shouldBe "자주 묻는 질문"

@@ -34,6 +34,8 @@ sealed interface Route {
 
     data object Login : Route
 
+    data object Signup : Route
+
     data object Notices : Route
 
     data class Notice(
@@ -63,6 +65,7 @@ sealed interface Route {
         const val CHECKOUT_URL = "/checkout"
         const val ORDERS_URL = "/orders"
         const val LOGIN_URL = "/login"
+        const val SIGNUP_URL = "/signup"
         const val ADMIN_URL = "/admin"
         const val NOTICES_URL = "/notices"
         const val FAQ_URL = "/faq"
@@ -82,6 +85,7 @@ sealed interface Route {
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders
                 clean == LOGIN_URL -> Login
+                clean == SIGNUP_URL -> Signup
                 clean == NOTICES_URL -> Notices
                 clean == FAQ_URL -> Faq
                 clean == SUPPORT_URL -> Support

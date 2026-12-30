@@ -11,6 +11,7 @@ import com.gijun.commerce.client.contract.UserRole
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.CommerceApi
 import com.gijun.commerce.client.core.api.DisplayApi
+import com.gijun.commerce.client.core.model.AccessToken
 import com.gijun.commerce.client.core.model.AdminDisplayQuery
 import com.gijun.commerce.client.core.model.AdminExhibition
 import com.gijun.commerce.client.core.model.AdminExhibitionPage
@@ -45,6 +46,7 @@ import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Shortage
 import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.model.UploadedImage
+import com.gijun.commerce.client.core.model.User
 import com.gijun.commerce.client.core.platform.EpochClock
 import com.gijun.commerce.client.core.platform.KeyValueStore
 import com.gijun.commerce.client.core.rule.ImageFileRules
@@ -75,6 +77,24 @@ class DemoCommerceApi internal constructor(
     }
 
     fun uploadedImage(imageUrl: String): ImageFile? = uploads.get(imageUrl)
+
+    override suspend fun signup(
+        email: String,
+        password: String,
+    ): String = write { current, _ -> current.signUp(email, password) }
+
+    override suspend fun login(
+        email: String,
+        password: String,
+    ): AccessToken {
+        credentialEmail(email, password)
+        return AccessToken(TOKEN, clock.nowMillis() + TOKEN_MILLIS)
+    }
+
+    override suspend fun me(): User {
+        val email = user()
+        return User(email, email, DemoAccounts.roleOf(email))
+    }
 
     override suspend fun categories(): List<Category> = read { it.categoryTree(includeInactive = false) }
 
@@ -381,6 +401,8 @@ class DemoCommerceApi internal constructor(
 
     companion object {
         const val DEFAULT_RESERVATION_DELAY_MILLIS = 1_500L
+        private const val TOKEN = "demo"
+        private const val TOKEN_MILLIS = 30 * 60_000L
     }
 }
 

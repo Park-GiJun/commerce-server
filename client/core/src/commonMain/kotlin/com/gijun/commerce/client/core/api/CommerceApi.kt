@@ -1,6 +1,7 @@
 package com.gijun.commerce.client.core.api
 
 import com.gijun.commerce.client.contract.ApiErrorCode
+import com.gijun.commerce.client.core.model.AccessToken
 import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
@@ -19,6 +20,7 @@ import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.model.UploadedImage
+import com.gijun.commerce.client.core.model.User
 
 class ApiException(
     val code: String,
@@ -45,6 +47,18 @@ class ApiException(
 }
 
 interface CommerceApi {
+    suspend fun signup(
+        email: String,
+        password: String,
+    ): String
+
+    suspend fun login(
+        email: String,
+        password: String,
+    ): AccessToken
+
+    suspend fun me(): User
+
     suspend fun categories(): List<Category>
 
     suspend fun products(query: ProductQuery = ProductQuery()): ProductPage

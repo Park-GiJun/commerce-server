@@ -224,7 +224,26 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
   font-size: var(--ds-font-size-caption);
   line-height: var(--ds-font-line-height-caption);
 }
-
+.login-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ds-space-8);
+  color: var(--ds-color-text-secondary);
+  font-size: var(--ds-font-size-label);
+  line-height: var(--ds-font-line-height-label);
+}
+.login-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ds-density-control-md);
+  color: var(--cm-accent-soft-text);
+  font-weight: var(--ds-font-weight-semibold);
+}
+.login-switch a:hover { text-decoration: underline; }
+.password-control { display: flex; align-items: center; gap: var(--ds-space-4); }
+.password-control .ds-input { flex: 1; min-width: 0; }
+.password-control .ds-button { flex: none; }
 
 .sr-only {
   position: absolute;

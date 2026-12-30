@@ -173,10 +173,4 @@ object AdminText {
     fun shipped(trackingNo: String): String = "송장 번호 ${trackingNo}로 출고했습니다"
 
     const val DELIVERED = "배송 완료로 바꿨습니다"
-
-    fun signedInAs(admin: Boolean): String = if (admin) "관리자로 로그인했습니다" else "로그인했습니다"
-
-    fun loginNote(adminEmail: String): String =
-        "더미 로그인입니다. 이메일 형식만 보고 이 브라우저에 남깁니다. 관리자 화면은 ${adminEmail}로 로그인하면 보입니다. " +
-            "비밀번호와 토큰은 gateway에 붙일 때 생깁니다."
 }

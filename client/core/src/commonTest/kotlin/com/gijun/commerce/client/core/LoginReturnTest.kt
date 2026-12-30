@@ -37,5 +37,14 @@ class LoginReturnTest :
             LoginReturn.loginUrl("/login") shouldBe Route.LOGIN_URL
             LoginReturn.loginUrl("/login?next=%2Fcart") shouldBe Route.LOGIN_URL
             LoginReturn.next("?next=%2Flogin") shouldBe Route.MAIN_URL
+            LoginReturn.loginUrl("/signup?next=%2Fcart") shouldBe Route.LOGIN_URL
+            LoginReturn.next("?next=%2Fsignup") shouldBe Route.MAIN_URL
+        }
+
+        test("로그인과 가입을 오가도 돌아갈 곳이 남는다") {
+            LoginReturn.signupUrlKeeping("?next=%2Fcart") shouldBe "/signup?next=%2Fcart"
+            LoginReturn.loginUrlKeeping("?next=%2Fcart") shouldBe "/login?next=%2Fcart"
+            LoginReturn.signupUrlKeeping("") shouldBe Route.SIGNUP_URL
+            LoginReturn.loginUrlKeeping("?next=https%3A%2F%2Fexample.com") shouldBe Route.LOGIN_URL
         }
     })

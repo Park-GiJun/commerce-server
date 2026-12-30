@@ -8,9 +8,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.gijun.commerce.client.core.nav.RankingKind
+import com.gijun.commerce.client.core.nav.RankingParams
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
+import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
+import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Icon
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -109,6 +113,11 @@ fun PopularTicker(refreshKey: Any?) {
                 Div({ classes("popular-panel-head") }) {
                     P({ classes("popular-panel-title") }) { Text(DisplayText.POPULAR) }
                     P({ classes("display-area-sub") }) { Text(DisplayText.POPULAR_SUB) }
+                    AppLink(RankingParams(RankingKind.POPULAR).toUrl(), "card-more", "display-area-more") {
+                        Span({ classes("sr-only") }) { Text(DisplayText.POPULAR + " ") }
+                        Span { Text(UiText.MORE) }
+                        Icon("chevron-right")
+                    }
                 }
                 RankList(ranked, "popular-list")
             }

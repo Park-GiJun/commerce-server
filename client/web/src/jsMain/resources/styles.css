@@ -441,6 +441,7 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  position: relative;
   overflow: hidden;
   background: var(--ds-card-bg);
   border: var(--ds-border-width) solid var(--ds-card-border);
@@ -448,6 +449,7 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
   transition: border-color var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
 }
 .product-card:hover { border-color: var(--cm-accent); }
+.product-card-mark { position: absolute; top: var(--ds-space-8); left: var(--ds-space-8); display: flex; }
 .product-card-category {
   overflow: hidden;
   color: var(--ds-color-text-tertiary);

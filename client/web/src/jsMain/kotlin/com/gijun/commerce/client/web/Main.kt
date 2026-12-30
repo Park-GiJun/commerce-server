@@ -18,6 +18,7 @@ import com.gijun.commerce.client.web.feature.checkout.CheckoutPage
 import com.gijun.commerce.client.web.feature.display.ExhibitionPage
 import com.gijun.commerce.client.web.feature.display.MainPage
 import com.gijun.commerce.client.web.feature.display.PopularTicker
+import com.gijun.commerce.client.web.feature.display.RankingsPage
 import com.gijun.commerce.client.web.feature.member.MePage
 import com.gijun.commerce.client.web.feature.order.OrderDetailPage
 import com.gijun.commerce.client.web.feature.order.OrdersPage
@@ -64,6 +65,7 @@ private fun Page(route: Route) {
     }
     when (route) {
         Route.Main -> MainPage()
+        Route.Rankings -> RankingsPage()
         is Route.Exhibition -> ExhibitionPage(route.exhibitionId)
         Route.Products, is Route.Category -> ProductsPage((route as? Route.Category)?.categoryId)
         is Route.Product -> ProductPage(route.productId)

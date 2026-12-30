@@ -13,6 +13,7 @@ object NavText {
         when (route) {
             Route.Main -> DisplayText.MAIN
             Route.Products, is Route.Category -> ShopText.PRODUCT
+            Route.Rankings -> DisplayText.RANKINGS
             is Route.Exhibition -> DisplayText.EXHIBITION
             is Route.Product -> route.productId
             Route.Cart -> CartText.TITLE

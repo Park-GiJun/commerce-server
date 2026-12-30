@@ -3,6 +3,8 @@ package com.gijun.commerce.client.web.feature.display
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Promotions
 import com.gijun.commerce.client.core.model.Recommendations
+import com.gijun.commerce.client.core.nav.RankingKind
+import com.gijun.commerce.client.core.nav.RankingParams
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.MainDisplay
 import com.gijun.commerce.client.core.state.Load
@@ -78,6 +80,7 @@ private fun DemoMainPage() {
         isEmpty = { it.isEmpty() },
         onRetry = realtimeRetry::again,
         sub = DisplayText.REALTIME_SUB,
+        moreUrl = RankingParams(RankingKind.REALTIME).toUrl(),
     ) { loaded -> RankList(loaded) }
     if (email == null) {
         SignInForRecommendations()

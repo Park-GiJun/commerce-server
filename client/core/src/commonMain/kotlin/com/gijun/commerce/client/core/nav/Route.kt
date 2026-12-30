@@ -10,6 +10,8 @@ sealed interface Route {
 
     data object Products : Route
 
+    data object Rankings : Route
+
     data class Exhibition(
         val exhibitionId: String,
     ) : Route
@@ -64,6 +66,7 @@ sealed interface Route {
     companion object {
         const val MAIN_URL = "/"
         const val PRODUCTS_URL = "/products"
+        const val RANKINGS_URL = "/rankings"
         const val CART_URL = "/cart"
         const val CHECKOUT_URL = "/checkout"
         const val ORDERS_URL = "/orders"
@@ -85,6 +88,7 @@ sealed interface Route {
             return when {
                 clean == MAIN_URL -> Main
                 clean == PRODUCTS_URL -> Products
+                clean == RANKINGS_URL -> Rankings
                 clean == CART_URL -> Cart
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders

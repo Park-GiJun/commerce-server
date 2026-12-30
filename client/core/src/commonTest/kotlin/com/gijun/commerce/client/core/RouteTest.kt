@@ -13,6 +13,7 @@ class RouteTest :
             Route.parse("/") shouldBe Route.Main
             Route.parse("") shouldBe Route.Main
             Route.parse("/products/") shouldBe Route.Products
+            Route.parse("/rankings?kind=REALTIME") shouldBe Route.Rankings
             Route.parse("/cart/") shouldBe Route.Cart
             Route.parse("/orders?status=PAID") shouldBe Route.Orders
             Route.parse("/login#top") shouldBe Route.Login
@@ -49,6 +50,7 @@ class RouteTest :
             NavText.title(Route.Main) shouldBe "홈"
             NavText.title(Route.Products) shouldBe "상품"
             NavText.title(Route.Category("C0001")) shouldBe "상품"
+            NavText.title(Route.Rankings) shouldBe "상품 순위"
             NavText.title(Route.Exhibition("E0001")) shouldBe "기획전"
             NavText.title(Route.Product("P0001")) shouldBe "P0001"
             NavText.title(Route.Cart) shouldBe "장바구니"

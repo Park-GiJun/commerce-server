@@ -9,6 +9,7 @@ import com.gijun.commerce.client.contract.ShipmentStatus
 import com.gijun.commerce.client.core.format.Format
 import com.gijun.commerce.client.core.model.Order
 import com.gijun.commerce.client.core.model.OrderLine
+import com.gijun.commerce.client.core.model.OrderPage
 import com.gijun.commerce.client.core.model.Payment
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Shortage
@@ -18,6 +19,7 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.AddressField
 import com.gijun.commerce.client.core.rule.AddressProblem
 import com.gijun.commerce.client.core.rule.AddressRules
+import com.gijun.commerce.client.core.rule.OrderPages
 import com.gijun.commerce.client.core.rule.OrderProgress
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.rule.PaymentWindow
@@ -63,6 +65,15 @@ class OrderFlowTest : FunSpec() {
             Route.Order(ORDER_ID).requiresLogin shouldBe true
             MenuItem.ORDERS.isActive(Route.Order(ORDER_ID)) shouldBe true
             MenuItem.CART.isActive(Route.Checkout) shouldBe true
+        }
+
+        test("다시 읽은 주문만 목록의 제자리에서 바뀐다") {
+            val other = order(OrderStatus.PAID).copy(orderId = "other")
+            val page = OrderPage(listOf(order(OrderStatus.PENDING), other), "next")
+            val fresh = order(OrderStatus.AWAITING_PAYMENT, NOW)
+
+            OrderPages.refreshed(page, listOf(fresh)) shouldBe OrderPage(listOf(fresh, other), "next")
+            OrderPages.refreshed(page, listOf(fresh.copy(orderId = "gone"))) shouldBe page
         }
 
         test("주문 내역 주소에 상태 필터가 담긴다") {

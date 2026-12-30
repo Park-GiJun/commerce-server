@@ -10,19 +10,26 @@ import com.gijun.commerce.client.web.app.Session
 import com.gijun.commerce.client.web.app.Theme
 import com.gijun.commerce.client.web.feature.admin.AdminPage
 import com.gijun.commerce.client.web.feature.auth.LoginPage
+import com.gijun.commerce.client.web.feature.auth.SignupPage
 import com.gijun.commerce.client.web.feature.cart.CartPage
 import com.gijun.commerce.client.web.feature.catalog.ProductPage
 import com.gijun.commerce.client.web.feature.catalog.ProductsPage
 import com.gijun.commerce.client.web.feature.checkout.CheckoutPage
 import com.gijun.commerce.client.web.feature.display.ExhibitionPage
+import com.gijun.commerce.client.web.feature.display.ExhibitionsPage
 import com.gijun.commerce.client.web.feature.display.MainPage
 import com.gijun.commerce.client.web.feature.display.PopularTicker
+import com.gijun.commerce.client.web.feature.display.RankingsPage
+import com.gijun.commerce.client.web.feature.display.RecommendationsPage
+import com.gijun.commerce.client.web.feature.member.MePage
 import com.gijun.commerce.client.web.feature.order.OrderDetailPage
 import com.gijun.commerce.client.web.feature.order.OrdersPage
 import com.gijun.commerce.client.web.feature.support.FaqPage
 import com.gijun.commerce.client.web.feature.support.NoticePage
 import com.gijun.commerce.client.web.feature.support.NoticesPage
+import com.gijun.commerce.client.web.feature.support.PrivacyPage
 import com.gijun.commerce.client.web.feature.support.SupportPage
+import com.gijun.commerce.client.web.feature.support.TermsPage
 import com.gijun.commerce.client.web.shell.Shell
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
@@ -62,6 +69,9 @@ private fun Page(route: Route) {
     }
     when (route) {
         Route.Main -> MainPage()
+        Route.Rankings -> RankingsPage()
+        Route.Recommendations -> RecommendationsPage()
+        Route.Exhibitions -> ExhibitionsPage()
         is Route.Exhibition -> ExhibitionPage(route.exhibitionId)
         Route.Products, is Route.Category -> ProductsPage((route as? Route.Category)?.categoryId)
         is Route.Product -> ProductPage(route.productId)
@@ -70,10 +80,14 @@ private fun Page(route: Route) {
         Route.Orders -> OrdersPage()
         is Route.Order -> OrderDetailPage(route.orderId)
         Route.Login -> LoginPage()
+        Route.Signup -> SignupPage()
+        Route.Me -> MePage()
         Route.Notices -> NoticesPage()
         is Route.Notice -> NoticePage(route.noticeId)
         Route.Faq -> FaqPage()
         Route.Support -> SupportPage()
+        Route.Terms -> TermsPage()
+        Route.Privacy -> PrivacyPage()
         is Route.Admin -> AdminPage(route.section)
         is Route.NotFound -> {
             PageHeader(ShellText.NOT_FOUND_TITLE, route.path)

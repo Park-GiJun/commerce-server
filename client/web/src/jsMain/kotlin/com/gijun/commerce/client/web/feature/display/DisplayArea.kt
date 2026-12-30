@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.core.text.ErrorText
+import com.gijun.commerce.client.web.feature.common.AreaHead
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
 import com.gijun.commerce.client.web.ui.Icon
@@ -34,6 +35,7 @@ fun <T> DisplayArea(
     onRetry: () -> Unit,
     sub: String? = null,
     titleHidden: Boolean = false,
+    moreUrl: String? = null,
     content: @Composable (T) -> Unit,
 ) {
     if (load is Load.Ready && isEmpty(load.value)) return
@@ -44,11 +46,8 @@ fun <T> DisplayArea(
         if (titleHidden) {
             H2({ classes("sr-only") }) { Text(title) }
         } else {
-            Div({ classes("display-area-head") }) {
-                H2({ classes("display-area-title") }) { Text(title) }
-                val shownSub = if (load is Load.Ready) sub else null
-                if (shownSub != null) P({ classes("display-area-sub") }) { Text(shownSub) }
-            }
+            val ready = load is Load.Ready
+            AreaHead(title, sub.takeIf { ready }, moreUrl.takeIf { ready })
         }
         when (load) {
             is Load.Loading -> Div({ classes("display-area-state", "display-area-slot", slot.className) }) { Spinner(loadingLabel) }

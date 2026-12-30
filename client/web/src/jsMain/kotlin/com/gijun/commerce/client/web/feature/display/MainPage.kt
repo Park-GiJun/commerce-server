@@ -3,6 +3,8 @@ package com.gijun.commerce.client.web.feature.display
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Promotions
 import com.gijun.commerce.client.core.model.Recommendations
+import com.gijun.commerce.client.core.nav.RankingKind
+import com.gijun.commerce.client.core.nav.RankingParams
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.MainDisplay
 import com.gijun.commerce.client.core.state.Load
@@ -69,6 +71,7 @@ private fun DemoMainPage() {
         slot = DisplaySlot.Exhibition,
         isEmpty = { it.isEmpty() },
         onRetry = exhibitionRetry::again,
+        moreUrl = Route.EXHIBITIONS_URL,
     ) { loaded -> ExhibitionTabs(loaded) }
     DisplayArea(
         title = DisplayText.REALTIME,
@@ -78,6 +81,7 @@ private fun DemoMainPage() {
         isEmpty = { it.isEmpty() },
         onRetry = realtimeRetry::again,
         sub = DisplayText.REALTIME_SUB,
+        moreUrl = RankingParams(RankingKind.REALTIME).toUrl(),
     ) { loaded -> RankList(loaded) }
     if (email == null) {
         SignInForRecommendations()
@@ -89,6 +93,7 @@ private fun DemoMainPage() {
             slot = DisplaySlot.Shelf,
             isEmpty = { it == null || it.items.isEmpty() },
             onRetry = recommendationRetry::again,
+            moreUrl = Route.RECOMMENDATIONS_URL,
             sub = (recommendations as? Load.Ready<Recommendations?>)?.value?.let { DisplayText.basis(it.basis) },
         ) { loaded -> if (loaded != null) ProductShelf(loaded.items, CARD_HEADING) }
     }

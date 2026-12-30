@@ -1,4 +1,4 @@
-package com.gijun.commerce.client.web.feature.order
+package com.gijun.commerce.client.web.feature.common
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Order
@@ -6,8 +6,6 @@ import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.OrderRules
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.core.text.PaymentText
-import com.gijun.commerce.client.web.feature.common.Price
-import com.gijun.commerce.client.web.feature.common.Thumb
 import com.gijun.commerce.client.web.platform.formatDateTime
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Icon

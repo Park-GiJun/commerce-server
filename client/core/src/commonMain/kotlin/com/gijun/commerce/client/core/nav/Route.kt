@@ -10,6 +10,12 @@ sealed interface Route {
 
     data object Products : Route
 
+    data object Rankings : Route
+
+    data object Exhibitions : Route
+
+    data object Recommendations : Route
+
     data class Exhibition(
         val exhibitionId: String,
     ) : Route
@@ -34,6 +40,10 @@ sealed interface Route {
 
     data object Login : Route
 
+    data object Signup : Route
+
+    data object Me : Route
+
     data object Notices : Route
 
     data class Notice(
@@ -44,6 +54,10 @@ sealed interface Route {
 
     data object Support : Route
 
+    data object Terms : Route
+
+    data object Privacy : Route
+
     data class Admin(
         val section: AdminSection,
     ) : Route
@@ -52,21 +66,29 @@ sealed interface Route {
         val path: String,
     ) : Route
 
-    val requiresLogin: Boolean get() = this == Cart || this == Checkout || this == Orders || this is Order || this is Admin
+    val requiresLogin: Boolean
+        get() = this == Cart || this == Checkout || this == Orders || this is Order || this == Me || this == Recommendations || this is Admin
 
     val requiresAdmin: Boolean get() = this is Admin
 
     companion object {
         const val MAIN_URL = "/"
         const val PRODUCTS_URL = "/products"
+        const val RANKINGS_URL = "/rankings"
+        const val EXHIBITIONS_URL = "/exhibitions"
+        const val RECOMMENDATIONS_URL = "/recommendations"
         const val CART_URL = "/cart"
         const val CHECKOUT_URL = "/checkout"
         const val ORDERS_URL = "/orders"
         const val LOGIN_URL = "/login"
+        const val SIGNUP_URL = "/signup"
+        const val ME_URL = "/me"
         const val ADMIN_URL = "/admin"
         const val NOTICES_URL = "/notices"
         const val FAQ_URL = "/faq"
         const val SUPPORT_URL = "/support"
+        const val TERMS_URL = "/terms"
+        const val PRIVACY_URL = "/privacy"
         private const val PRODUCT_PREFIX = "/products/"
         private const val CATEGORY_PREFIX = "/categories/"
         private const val ORDER_PREFIX = "/orders/"
@@ -78,15 +100,21 @@ sealed interface Route {
             return when {
                 clean == MAIN_URL -> Main
                 clean == PRODUCTS_URL -> Products
+                clean == RANKINGS_URL -> Rankings
+                clean == EXHIBITIONS_URL -> Exhibitions
+                clean == RECOMMENDATIONS_URL -> Recommendations
                 clean == CART_URL -> Cart
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders
                 clean == LOGIN_URL -> Login
+                clean == SIGNUP_URL -> Signup
+                clean == ME_URL -> Me
                 clean == NOTICES_URL -> Notices
                 clean == FAQ_URL -> Faq
                 clean == SUPPORT_URL -> Support
-                clean == ADMIN_URL -> Admin(AdminSection.DEFAULT)
-                AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.DEFAULT)
+                clean == TERMS_URL -> Terms
+                clean == PRIVACY_URL -> Privacy
+                AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.OVERVIEW)
                 clean.startsWith(PRODUCT_PREFIX) && CommerceRules.isProductId(clean.removePrefix(PRODUCT_PREFIX)) ->
                     Product(clean.removePrefix(PRODUCT_PREFIX))
                 clean.startsWith(CATEGORY_PREFIX) && CommerceRules.isCategoryId(clean.removePrefix(CATEGORY_PREFIX)) ->
@@ -136,6 +164,7 @@ enum class MenuItem(
 enum class AdminSection(
     val url: String,
 ) {
+    OVERVIEW(Route.ADMIN_URL),
     CATEGORIES(Route.ADMIN_URL + "/categories"),
     PRODUCTS(Route.ADMIN_URL + "/products"),
     INVENTORY(Route.ADMIN_URL + "/inventory"),
@@ -145,8 +174,6 @@ enum class AdminSection(
     ;
 
     companion object {
-        val DEFAULT = CATEGORIES
-
         fun ofUrl(url: String): AdminSection? = entries.firstOrNull { it.url == url }
     }
 }

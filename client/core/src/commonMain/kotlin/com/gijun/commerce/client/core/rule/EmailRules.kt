@@ -1,7 +1,9 @@
 package com.gijun.commerce.client.core.rule
 
-object EmailRules {
-    private val EMAIL = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
+import com.gijun.commerce.client.contract.CommerceRules
 
-    fun isEmail(text: String): Boolean = EMAIL.matches(text.trim())
+object EmailRules {
+    fun normalize(text: String): String = text.trim().lowercase()
+
+    fun isEmail(text: String): Boolean = CommerceRules.isEmail(normalize(text))
 }

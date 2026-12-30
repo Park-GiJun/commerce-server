@@ -4,6 +4,7 @@ import com.gijun.commerce.client.contract.ApiPaths
 import com.gijun.commerce.client.contract.ApiQuery
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.CommerceApi
+import com.gijun.commerce.client.core.model.AccessToken
 import com.gijun.commerce.client.core.model.AdminProductQuery
 import com.gijun.commerce.client.core.model.AdminShipmentQuery
 import com.gijun.commerce.client.core.model.Cart
@@ -22,12 +23,25 @@ import com.gijun.commerce.client.core.model.ShipmentPage
 import com.gijun.commerce.client.core.model.ShippingAddress
 import com.gijun.commerce.client.core.model.Stock
 import com.gijun.commerce.client.core.model.UploadedImage
+import com.gijun.commerce.client.core.model.User
 import com.gijun.commerce.client.core.text.GatewayText
 
 class GatewayCommerceApi(
     transport: HttpTransport,
 ) : CommerceApi {
     private val reader = GatewayReader(transport)
+
+    override suspend fun signup(
+        email: String,
+        password: String,
+    ): String = notConnected()
+
+    override suspend fun login(
+        email: String,
+        password: String,
+    ): AccessToken = notConnected()
+
+    override suspend fun me(): User = notConnected()
 
     override suspend fun categories(): List<Category> = list(read(ApiPaths.CATEGORIES)).map(::category)
 

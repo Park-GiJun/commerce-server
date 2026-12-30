@@ -39,12 +39,22 @@ object Router {
 
     fun goLogin() {
         if (route == Route.Login) return
+        if (route == Route.Signup) return switchToLogin()
         val url = LoginReturn.loginUrl(here())
         if (route.requiresLogin && !Session.isSignedIn) replace(url) else go(url)
     }
 
     fun leaveLogin() {
-        replace(LoginReturn.next(window.location.search))
+        replace(LoginReturn.next(search))
+    }
+
+    fun signOut() {
+        Session.signOut()
+        go(Route.MAIN_URL)
+    }
+
+    fun switchToLogin() {
+        replace(LoginReturn.loginUrlKeeping(search))
     }
 
     private fun here(): String = window.location.pathname + window.location.search

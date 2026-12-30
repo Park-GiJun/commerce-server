@@ -13,8 +13,7 @@ import com.gijun.commerce.client.core.model.OrderPage
 import com.gijun.commerce.client.core.model.OrderQuery
 import com.gijun.commerce.client.core.nav.OrderListParams
 import com.gijun.commerce.client.core.nav.Route
-import com.gijun.commerce.client.core.rule.OrderRules
-import com.gijun.commerce.client.core.rule.SettlingWait
+import com.gijun.commerce.client.core.rule.OrderPages
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.ErrorText
 import com.gijun.commerce.client.core.text.OrderText
@@ -23,7 +22,9 @@ import com.gijun.commerce.client.core.text.ShopText
 import com.gijun.commerce.client.core.text.UiText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
-import com.gijun.commerce.client.web.platform.BrowserClock
+import com.gijun.commerce.client.web.feature.common.OrderCard
+import com.gijun.commerce.client.web.feature.common.orderLinkId
+import com.gijun.commerce.client.web.feature.common.rememberOrderWatch
 import com.gijun.commerce.client.web.platform.awaitNextFrame
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Button
@@ -37,7 +38,6 @@ import com.gijun.commerce.client.web.ui.focusById
 import com.gijun.commerce.client.web.ui.rememberRetry
 import com.gijun.commerce.client.web.ui.toast
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Li
@@ -46,9 +46,6 @@ import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 
-private const val TICK_MILLIS = 1_000L
-private const val EXPIRY_POLL_TICKS = 5
-
 @Composable
 fun OrdersPage() {
     val params = OrderListParams.parse(Router.search)
@@ -56,43 +53,14 @@ fun OrdersPage() {
     val retry = rememberRetry()
     var page by remember(query, retry.turn) { mutableStateOf<Load<OrderPage>>(Load.Loading) }
     var loadingMore by remember(query) { mutableStateOf(false) }
-    var now by remember { mutableStateOf(BrowserClock.nowMillis()) }
-    var settlingWaited by remember(query) { mutableStateOf(0L) }
     val latest by rememberUpdatedState(query)
     val scope = rememberCoroutineScope()
-    LaunchedEffect(query, retry.turn) { page =Load.of { Backend.api.orders(query) } }
-
-    suspend fun reload(orderIds: List<String>) {
-        val fresh = orderIds.mapNotNull { orderId -> (Load.of { Backend.api.order(orderId) } as? Load.Ready)?.value }
-        val shown = (page as? Load.Ready)?.value ?: return
-        val merged = shown.items.map { order -> fresh.firstOrNull { it.orderId == order.orderId } ?: order }
-        if (merged != shown.items) page = Load.Ready(shown.copy(items = merged))
-    }
-
-    val items = (page as? Load.Ready)?.value?.items.orEmpty()
-    val settling = items.filter { OrderRules.isSettling(it.status) }.map { it.orderId }
-    val timed = items.any { OrderRules.canCancel(it.status) }
-    LaunchedEffect(query, settling) {
-        val since = BrowserClock.nowMillis()
-        settlingWaited = 0L
-        while (settling.isNotEmpty()) {
-            delay(SettlingWait.pollMillis(settlingWaited))
-            reload(settling)
-            now = BrowserClock.nowMillis()
-            settlingWaited = now - since
+    LaunchedEffect(query, retry.turn) { page = Load.of { Backend.api.orders(query) } }
+    val watch =
+        rememberOrderWatch(query, (page as? Load.Ready)?.value?.items.orEmpty()) { fresh ->
+            val shown = (page as? Load.Ready)?.value ?: return@rememberOrderWatch
+            page = Load.Ready(OrderPages.refreshed(shown, fresh))
         }
-    }
-    LaunchedEffect(query, timed) {
-        var ticks = 0
-        while (timed) {
-            delay(TICK_MILLIS)
-            now = BrowserClock.nowMillis()
-            ticks++
-            if (ticks % EXPIRY_POLL_TICKS != 0) continue
-            val due = (page as? Load.Ready)?.value?.items.orEmpty().filter { OrderRules.isExpiryDue(it, now) }
-            if (due.isNotEmpty()) reload(due.map { it.orderId })
-        }
-    }
 
     PageHeader(OrderText.LIST_TITLE, OrderText.LIST_LEAD)
     Nav({
@@ -119,7 +87,7 @@ fun OrdersPage() {
             return@ListLoadView
         }
         Ul({ classes("order-list") }) {
-            loaded.items.forEach { order -> key(order.orderId) { Li { OrderCard(order, now, settlingWaited) } } }
+            loaded.items.forEach { order -> key(order.orderId) { Li { OrderCard(order, watch.now, watch.settlingWaitedMillis) } } }
         }
         val cursor = loaded.nextCursor
         if (cursor != null) {

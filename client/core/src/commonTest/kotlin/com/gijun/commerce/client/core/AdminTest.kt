@@ -38,7 +38,7 @@ class AdminTest :
 
         test("관리자 섹션마다 주소가 따로 있다") {
             AdminSection.entries.forEach { section -> Route.parse(section.url) shouldBe Route.Admin(section) }
-            Route.parse("/admin/") shouldBe Route.Admin(AdminSection.CATEGORIES)
+            Route.parse("/admin/") shouldBe Route.Admin(AdminSection.OVERVIEW)
             Route.parse("/admin/shipments?status=READY") shouldBe Route.Admin(AdminSection.SHIPMENTS)
             Route.parse("/admin/nowhere") shouldBe Route.NotFound("/admin/nowhere")
             Route.Admin(AdminSection.INVENTORY).requiresAdmin shouldBe true

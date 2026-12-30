@@ -6,7 +6,6 @@ import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.DisplayText
-import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.feature.common.Breadcrumb
@@ -25,6 +24,7 @@ import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Text
 
 private const val CARD_HEADING = 2
+private val LIST_CRUMB = Crumb(DisplayText.PROMOTIONS_AND_EXHIBITIONS, Route.EXHIBITIONS_URL)
 
 @Composable
 fun ExhibitionPage(exhibitionId: String) {
@@ -43,16 +43,16 @@ private fun DemoExhibitionPage(exhibitionId: String) {
     val load = rememberLoad(exhibitionId, retry.turn) { Backend.display.exhibition(exhibitionId) }
     val gone = ((load as? Load.Failed)?.cause as? ApiException)?.errorCode == ApiErrorCode.EXHIBITION_NOT_FOUND
     if (gone) {
-        Breadcrumb(listOf(Crumb(DisplayText.EXHIBITION)))
+        Breadcrumb(listOf(LIST_CRUMB, Crumb(DisplayText.EXHIBITION)))
         PageHeader(DisplayText.EXHIBITION)
         Card {
             StateBlock("gift", DisplayText.EXHIBITION_GONE_TITLE, DisplayText.EXHIBITION_GONE_BODY) {
-                Button(ShellText.GO_MAIN, ButtonVariant.Primary, icon = "house") { Router.go(Route.MAIN_URL) }
+                Button(DisplayText.PROMOTIONS_AND_EXHIBITIONS, ButtonVariant.Primary, icon = "gift") { Router.go(Route.EXHIBITIONS_URL) }
             }
         }
         return
     }
-    Breadcrumb(listOf(Crumb((load as? Load.Ready)?.value?.title ?: DisplayText.EXHIBITION)))
+    Breadcrumb(listOf(LIST_CRUMB, Crumb((load as? Load.Ready)?.value?.title ?: DisplayText.EXHIBITION)))
     LoadView(load, DisplayText.EXHIBITION_LOADING, retry::again) { exhibition ->
         PageHeader(exhibition.title, exhibition.description.ifEmpty { null })
         P({ classes("exhibition-period") }) {

@@ -28,8 +28,8 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 | 모듈 | 타깃 | 담는 것 |
 |---|---|---|
 | `contract` | js · jvm | 서버 계약을 옮긴 상수. API 경로 · 쿼리 · 헤더(`ApiPaths` · `AdminApiPaths` · `ApiQuery` · `ApiHeaders`), 에러코드(`ApiErrorCode`), 와이어 enum(`UserRole` · `ProductSort` · `ProductStatus` · `CategoryStatus` · `OrderStatus` · `PaymentStatus` · `ShipmentStatus` · `ReservationRejectReason` · `PaymentDeclineReason` · `CancelReason`), 판매 규칙 값과 ID 형식(`CommerceRules`). F001과 같은 철자다 |
-| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `ShopText` · `DisplayText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText` · `GatewayText` · `AuthText` · `CartText` · `AdminText` · `AdminLabelText`, 화면 제목 · 메뉴 이름 `NavText`, 영역을 가리지 않는 낱말 `UiText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
-| `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 역할(`DemoAccounts`), 고객 지원의 더미 `DemoSupportApi`와 글(`DemoSupportSeed`). 아래 "더미 백엔드" |
+| `core` | js · jvm | 화면 모델, 넘침을 막는 계산(`ExactMath`), 규칙의 순수 함수(`rule`: `OrderAmounts` · `CartRules` · `PaymentWindow` · `CardNumber` · `OrderRules` · `OrderProgress` · `AddressRules` · `MainDisplay` · `EmailRules` · `PasswordRules` · `OrderPages` · `Tally` · `SupportRules` · `ProductList`), 포맷, 라우트와 목록 주소의 `q` · `sort`(`ListParams`) · `status`(`OrderListParams`) · 자주 묻는 질문의 `category` · `q`(`FaqParams`) · 순위의 `kind`(`RankingParams`) · 로그인 뒤 돌아갈 곳 `next`(`LoginReturn`), 분류 트리 읽기(`CategoryTree`), 화면 문구(`ErrorText` · `ShellText` · `ShopText` · `DisplayText` · `SalesText` · `ProductSortText` · `OrderText` · `PaymentText` · `ShipmentText` · `CheckoutText` · `SupportText` · `GatewayText` · `AuthText` · `MeText` · `PolicyText` · `CartText` · `AdminText` · `AdminLabelText` · `OverviewText`, 화면 제목 · 메뉴 이름 `NavText`, 영역을 가리지 않는 낱말 `UiText`), `CommerceApi` · `DisplayApi` · `SupportApi` 포트와 `ApiException`, 플랫폼 포트(`KeyValueStore` · `EpochClock`), 공통 상태(`SessionStore` · `ThemeStore`, `StateFlow`), 불러오기 상태 `Load`, 저장 키 `StorageKeys` |
+| `demo` | js · jvm | `CommerceApi`의 더미 구현 `DemoCommerceApi`. 상태(`DemoState`) · 저장본(`DemoStore`) · 시드(`DemoSeed` · 생성물 `SeedCatalog`)와 분류 · 상품 · 상품 찾기(검색 · 정렬 · 커서 페이지) · 재고 · 장바구니 · 주문 · 결제 · 배송 · 관리자 목록의 순수 로직, 더미 계정의 가입과 역할(`DemoAccounts`), 고객 지원의 더미 `DemoSupportApi`와 글(`DemoSupportSeed`). 아래 "더미 백엔드" |
 | `web` | js | 브라우저 콘솔. Compose HTML 화면(`feature`), 셸(`shell`), 디자인 시스템 부품(`ui`), 공통 상태의 껍데기(`app`), 브라우저 어댑터(`platform`: `localStorage` · `Date.now()`), 정적 자원. 아래 "구조" |
 
 공통 모듈이 jvm으로도 컴파일되므로 `kotlinx.browser` · `kotlin.js.*` · `java.*`를 `contract` · `core` · `demo`에 쓰면 빌드가 깨진다.
@@ -38,32 +38,41 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 
 | 주소 | 화면 | 로그인 | 지금 |
 |---|---|---|---|
-| `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(제목 탭으로 하나만 펴 보인다. 앞 상품 4개) → 실시간랭킹(최근 1시간) → 맞춤상품(로그인한 회원만). 인기상품(최근 7일)은 본문이 아니라 상단 분류 줄의 순위 띠다 (아래 "디자인"). 영역마다 따로 부르고, 빈 영역은 숨긴다 |
+| `/` | 메인 (전시) | 없어도 됨 | 이벤트 띠 → 배너(앞 · 뒤 버튼) → 분류 바로가기 → 기획전(제목 탭으로 하나만 펴 보인다. 앞 상품 4개) → 실시간랭킹(최근 1시간) → 맞춤상품(로그인한 회원만). 인기상품(최근 7일)은 본문이 아니라 상단 분류 줄의 순위 띠다 (아래 "디자인"). 영역마다 따로 부르고, 빈 영역은 숨긴다. 기획전 · 실시간랭킹 · 맞춤상품의 "더 보기"가 모아 보기 화면으로 간다 |
 | `/products` | 전체 상품 | 없어도 됨 | 카드 목록. 검색어 · 정렬 · "더 보기"(20개씩). 상세에 갔다가 돌아오면 늘려 둔 목록이 그대로다 |
+| `/rankings` | 상품 순위 | 없어도 됨 | 인기상품(최근 7일) · 실시간랭킹(최근 1시간)을 칩(`?kind=`, 인기상품이 기본이라 주소에 적지 않는다)으로 바꾼다. 50위까지이고 "더 보기"는 없다 (F002 §2). 메인의 실시간랭킹과 순위 띠의 패널에서 들어온다 |
+| `/exhibitions` | 이벤트 · 기획전 모아 보기 | 없어도 됨 | 노출 중인 배너와 기획전 전부(공개 조회의 상한인 각 5건까지). 기획전은 앞 상품 4개와 상세로 가는 버튼 |
 | `/exhibitions/{exhibitionId}` | 기획전 상세 | 없어도 됨 | 기획전의 설명 · 기간 · 상품 전체. 노출 중이 아니면 안내가 나온다 |
 | `/categories/{categoryId}` | 분류의 상품 | 없어도 됨 | 그 분류와 아래 분류의 상품. 빵부스러기 · 옆 메뉴 · 좁히기 칩 |
 | `/products/{productId}` | 상품 상세 | 없어도 됨 | 대표 이미지, 이름 아래의 가격 · 배송비, 구매 상자(수량 · 상품 금액 · 장바구니 담기). 없는 상품이면 안내와 "전체 상품" 버튼이 나온다 |
+| `/recommendations` | 맞춤상품 | 필요 | 50개까지. 제목 아래에 고른 근거(`basis`)를 적는다 |
 | `/cart` | 장바구니 | 필요 | 줄마다 수량 바꾸기 · 빼기(토스트의 "되돌리기"로 같은 수량을 다시 담는다), 상품 금액 · 배송비 · 결제 금액, 주문하기 |
 | `/checkout` | 주문서 | 필요 | 배송지(받는 사람 1~50자 · 연락처 숫자와 하이픈 9~13자 · 주소 1~200자), 주문 상품, 결제 금액. 내면 주문 상세로 간다 |
 | `/orders` | 주문 내역 | 필요 | 최근 주문부터 20건씩 "더 보기", 상태 필터(`?status=`) |
 | `/orders/{orderId}` | 주문 상세 | 필요 | 진행 단계, 상태 안내, 결제 시한과 남은 시간, 카드 결제(거절 뒤 다시), 결제 전 취소, 배송 조회, 결제 내역. 거절된 주문의 모자란 상품, 취소 · 만료 뒤에 승인된 결제의 안내 |
-| `/admin` · `/admin/categories` | 관리자 · 분류 | 관리자 | 분류의 나무 목록(대분류마다 묶음 하나, 그 안에 중 · 소분류). 대 · 중 · 소분류 만들기, 이름 변경, 비활성화. 비활성 분류도 보인다 |
+| `/me` | 내 정보 | 필요 | 회원 정보(이메일 · 역할), 주문 상태별 바로 가기, 최근 주문 3건, 로그아웃. 회원 정보 수정 · 탈퇴 · 비밀번호 변경은 없다 (F001 §11). 상단 바의 이메일로, 1024px 이하에서는 접은 메뉴로 들어온다 |
+| `/admin` | 관리자 · 현황 | 관리자 | 출고를 기다리는 배송 · 공개 전 상품 · 재고가 없는 상품 · 노출 중인 이벤트 · 기획전의 건수와 그 섹션으로 가는 카드. 있는 목록 조회만 조합하고, 다 세지 못했으면 "50건 이상"처럼 적고 어디까지 셌는지 밝힌다 |
+| `/admin/categories` | 관리자 · 분류 | 관리자 | 분류의 나무 목록(대분류마다 묶음 하나, 그 안에 중 · 소분류). 대 · 중 · 소분류 만들기, 이름 변경, 비활성화. 비활성 분류도 보인다 |
 | `/admin/products` | 관리자 · 상품 | 관리자 | 공개 전을 포함한 상품 표(`?status=`, 20건씩 "더 보기"). 등록(대표 이미지 파일 올리기 또는 주소), 공개 |
 | `/admin/inventory` | 관리자 · 재고 | 관리자 | 공개한 상품의 가용 · 예약 재고 표. 입고 |
 | `/admin/shipments` | 관리자 · 배송 | 관리자 | 모든 회원의 배송 표(`?status=`). 출고(송장 번호, 확인 창을 거친다), 배송 완료. 768px 이하에서는 배송 생성 · 연락처 열을 뺀다 |
 | `/admin/promotions` | 관리자 · 이벤트 | 관리자 | 알림 띠 · 배너의 표(`?status=`). 초안으로 만들기, 공개, 종료(초안은 버리기). 고치는 기능은 없다 |
 | `/admin/exhibitions` | 관리자 · 기획전 | 관리자 | 기획전의 표(`?status=`)와 상품 보기. 상품을 골라 순서를 정해 초안으로 만들기, 공개, 종료 |
-| `/login` | 로그인 (더미) | - | 이메일 형식만 본다. `admin@example.com`이면 관리자다 |
+| `/signup` | 회원 가입 (더미) | - | 이메일 · 비밀번호의 형식만 본다. 이미 가입한 이메일이면 거절한다. 가입하면 이메일을 채운 로그인 화면으로 간다 |
+| `/login` | 로그인 (더미) | - | 이메일 · 비밀번호의 형식만 본다. 가입하지 않은 이메일도 받는다. `admin@example.com`이면 관리자다 |
 | `/support` | 고객센터 | 없어도 됨 | 바로 가기(주문 내역 · 배송 조회, 자주 묻는 질문, 공지사항), 가장 많이 묻는 질문 5개, 최근 공지 4개, 문의 안내(가상의 운영 시간 · 연락처). 문의를 쓰는 기능은 없다 |
 | `/notices` | 공지사항 | 없어도 됨 | 분류 꼬리표 · 제목 · 날짜의 목록. 중요 공지가 먼저, 그다음 최근 것부터 |
 | `/notices/{noticeId}` | 공지 상세 | 없어도 됨 | 제목 · 분류 · 날짜 · 본문. 없는 번호면 안내가 나온다 |
 | `/faq` | 자주 묻는 질문 | 없어도 됨 | 분류 칩(`?category=`)과 찾기(`?q=`, 질문 · 답에서 낱말이 모두 든 것), 펼치는 질문 목록 |
+| `/terms` · `/privacy` | 이용약관 · 개인정보 안내 | 없어도 됨 | 고정된 글(`PolicyText`). 실제 가게가 아니라는 것과, 이 브라우저에 남는 것 · 남기지 않는 것 · 서버로 가는 것. 꼬리말과 가입 화면에서 들어온다 |
 
-목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면(`/login?next=<보던 주소>`)으로 갔다가 보던 주소로 돌아온다. 돌아갈 곳이 주소에 있어 새로 고쳐도 남고, 돌아올 때 기록의 로그인 화면을 그 주소로 바꿔(`replaceState`) 뒤로 가기가 로그인 화면으로 가지 않는다. `next`는 `/`로 시작하는 콘솔 안의 경로만 받는다 (`LoginReturn`). 고객센터 · 공지사항 · 자주 묻는 질문은 꼬리말의 링크로 들어간다. 주문 내역 · 관리자의 상품 · 배송 주소의 `?status=`가 상태 필터다.
+목록 주소의 `?q=` · `?sort=`가 검색어와 정렬이다 (`sort`는 `LATEST`가 기본이라 주소에 적지 않는다). 상단 바의 검색창은 전체 상품에서 찾고, 옆 메뉴 · 칩으로 분류를 바꾸면 검색어와 정렬이 따라간다. 로그인이 필요한 일을 누르면 로그인 화면(`/login?next=<보던 주소>`)으로 갔다가 보던 주소로 돌아온다. 돌아갈 곳이 주소에 있어 새로 고쳐도 남고, 돌아올 때 기록의 로그인 화면을 그 주소로 바꿔(`replaceState`) 뒤로 가기가 로그인 화면으로 가지 않는다. `next`는 `/`로 시작하는 콘솔 안의 경로만 받고, 로그인과 가입 화면을 오가도 남는다 (`LoginReturn`). 고객센터 · 공지사항 · 자주 묻는 질문은 꼬리말의 링크로 들어간다. 주문 내역 · 관리자의 상품 · 배송 주소의 `?status=`가 상태 필터다.
 
 주문 상세는 `PENDING`이면 재고 예약 결과가 올 때까지, 시한이 지난 결제 대기면 만료될 때까지 다시 조회한다. 카드 번호는 입력 칸에만 있고 응답을 받으면 지운다.
 
-로그인은 형식만 보는 더미이고 `localStorage`의 `commerce-demo-user`에 이메일을, `commerce-demo-role`에 역할을 둔다. 역할은 더미가 이메일로 정한다(`DemoAccounts`). 관리자 메뉴는 `ADMIN`에게만 보이고, 회원이 관리자 주소를 열면 안내가 나온다. 테마는 `commerce-theme`, 더미 백엔드의 저장본은 `commerce-demo-state`에 둔다.
+비밀번호는 입력 칸의 상태에만 있다. 저장 · 로그 · 주소에 남기지 않고, 더미는 F001 §3의 형식(8자 이상, UTF-8 72바이트 이하)만 본 뒤 버린다. 공개 주소의 콘솔도 더미로 도므로 가입 · 로그인 화면에 다른 곳에서 쓰는 비밀번호를 넣지 말라고 적는다. 가입한 이메일은 더미의 저장본(`DemoState.signedUpEmails`)에 남아 중복 가입을 막는 데만 쓴다. 가입한 뒤 로그인 화면으로 넘기는 이메일은 주소에 싣지 않고 메모리(`SignedUpEmail`)로 넘긴다. gateway 모드에서 가입 · 내 정보는 연결되지 않았다고 답하고, 로그인은 화면만 도는 더미 그대로다.
+
+로그인은 형식만 보는 더미이고 `localStorage`의 `commerce-demo-user`에 이메일을, `commerce-demo-role`에 역할을 둔다. 역할은 더미가 이메일로 정한다(`DemoAccounts`). 관리자 메뉴는 `ADMIN`에게만 보이고, 회원이 관리자 주소를 열면 안내가 나온다. 테마는 `commerce-theme`, 더미 백엔드의 저장본은 `commerce-demo-state`에 둔다. 브라우저에 저장하는 것을 더하거나 바꾸면 개인정보 안내(`PolicyText.STORED`)도 함께 고친다. 로그인 · 주문이 gateway에 이어지면 `PolicyText`의 "남기지 않는 것" · "서버로 가는 것"을 다시 쓴다.
 
 ## 더미 백엔드 (`demo`)
 
@@ -75,7 +84,7 @@ Kotlin · Compose 버전을 바꾸면 `./gradlew kotlinUpgradeYarnLock`으로 `k
 - **시드**: 게이밍 주변기기 브랜드 Takt의 라인업이다. 분류 38개(대 3 · 중 11 · 소 24), 상품 144개(공개 143). 정본은 저장소의 [`infra/seed/catalog.json`](../infra/seed/README.md)이고 백엔드에 넣는 스크립트(`infra/seed/seed.sh`)와 같은 데이터다. `SeedCatalog.kt`는 그 파일에서 만든 것이라 직접 고치지 않는다. `catalog.json`을 고치면 `./gradlew :demo:generateSeed`로 다시 만들고, 어긋나면 `SeedCatalogFileTest`가 실패한다. 상품은 소분류마다 한 바퀴씩 돌아가며 넣어 최신순 첫 화면에 분류가 섞인다.
 - 공개 상품의 `imageUrl`은 `web`의 `/images/products/<slug>.webp`를 가리키고, 한 상품(Takt Coda 그립 테이프)은 이미지가 없다. 재고 0인 상품(Takt Rondo Pro 무선)은 주문이 거절되고, 카드 끝자리 `0000` · `9999`는 결제가 거절된다.
 - 규칙 테스트는 가게 데이터가 아니라 테스트 전용 작은 카탈로그(`FixtureCatalog`)에서 돈다. 가게 데이터를 고쳐도 규칙 테스트가 깨지지 않는다. 가게 데이터는 `SeedCatalogTest`가 따로 본다.
-- **전시(F002)**: `DemoCommerceApi`는 전시 포트 `DisplayApi`(F002 §6의 공개 · 관리자 API)도 구현한다. 이벤트(문서 · 코드의 "행사" `promotion`) · 기획전은 `DRAFT → PUBLISHED → ENDED`로만 바뀌고, 공개 상태이면서 기간 안일 때만 보인다. 결제가 승인되면 그 주문의 줄이 분 · 시 버킷과 회원의 구매 이력에 들어가고, 실시간랭킹(분 버킷 60개) · 인기상품(시 버킷 168개) · 맞춤상품이 거기서 나온다. 전시 시드(`DemoDisplaySeed`)는 기획전 일곱(노출 중 넷 · 시작 전 둘 · 초안 하나) · 배너 넷 · 띠 둘 · 지난 7일의 판매다. 배너 그림은 `web`의 `images/banners/<이름>.webp`(1280×448)다. 시드의 내용이나 저장본의 모양을 바꾸면 `DemoState.VERSION`을 올려 브라우저의 옛 저장본을 버린다. 버전은 `DemoStore`가 저장본의 `version` 칸에 항상 적고, 읽을 때 그 칸이 지금 값과 같을 때만 받는다(칸이 없는 저장본도 버린다). 규칙과 테스트의 짝은 [M4-08](../docs/plan/M4/08-main-display.md)이다. `mixed` 모드에서는 이벤트(띠 · 배너)와 기획전(목록 · 상세)을 gateway로 `display-service`에서 읽고(`GatewayDisplayApi`), 순위 · 맞춤상품은 더미에서 읽는다(`MixedDisplayApi`). 관리자의 이벤트 · 기획전은 `demo` 모드에서만 열리고(`Backend.DISPLAY_ADMIN`) 그 밖의 모드에서는 안내를 놓는다. 관리자 로그인이 gateway에 연결될 때까지 운영의 내용은 `infra/seed/display.sh`로 넣는다 ([infra/seed/README.md](../infra/seed/README.md), [M5-10](../docs/plan/M5/10-verify.md)). gateway 모드에서는 메인 · 기획전 상세도 안내를 놓고, 메인의 안내에서 전체 상품(`/products`)과 분류로 간다.
+- **전시(F002)**: `DemoCommerceApi`는 전시 포트 `DisplayApi`(F002 §6의 공개 · 관리자 API)도 구현한다. 이벤트(문서 · 코드의 "행사" `promotion`) · 기획전은 `DRAFT → PUBLISHED → ENDED`로만 바뀌고, 공개 상태이면서 기간 안일 때만 보인다. 결제가 승인되면 그 주문의 줄이 분 · 시 버킷과 회원의 구매 이력에 들어가고, 실시간랭킹(분 버킷 60개) · 인기상품(시 버킷 168개) · 맞춤상품이 거기서 나온다. 전시 시드(`DemoDisplaySeed`)는 기획전 일곱(노출 중 넷 · 시작 전 둘 · 초안 하나) · 배너 넷 · 띠 둘 · 지난 7일의 판매다. 배너 그림은 `web`의 `images/banners/<이름>.webp`(1280×448)다. 시드의 내용이나 저장본의 모양을 바꾸면 `DemoState.VERSION`을 올려 브라우저의 옛 저장본을 버린다. 버전은 `DemoStore`가 저장본의 `version` 칸에 항상 적고, 읽을 때 그 칸이 지금 값과 같을 때만 받는다(칸이 없는 저장본도 버린다). 규칙과 테스트의 짝은 [M4-08](../docs/plan/M4/08-main-display.md)이다. `mixed` 모드에서는 이벤트(띠 · 배너)와 기획전(목록 · 상세)을 gateway로 `display-service`에서 읽고(`GatewayDisplayApi`), 순위 · 맞춤상품은 더미에서 읽는다(`MixedDisplayApi`). 관리자의 이벤트 · 기획전은 `demo` 모드에서만 열리고(`Backend.DISPLAY_ADMIN`) 그 밖의 모드에서는 안내를 놓는다. 관리자 로그인이 gateway에 연결될 때까지 운영의 내용은 `infra/seed/display.sh`로 넣는다 ([infra/seed/README.md](../infra/seed/README.md), [M5-10](../docs/plan/M5/10-verify.md)). gateway 모드에서는 메인 · 순위 · 맞춤상품 · 이벤트와 기획전 모아 보기 · 기획전 상세도 안내를 놓고, 메인의 안내에서 전체 상품(`/products`)과 분류로 간다.
 - **고객 지원(공지사항 · 자주 묻는 질문)**: 포트는 `SupportApi`(`notices` · `notice` · `faqs`)이고 구현은 `DemoSupportApi` 하나다. 글은 고정 시드 `DemoSupportSeed`(공지 7 · 질문 24)이고 `DemoState`에 넣지 않아 저장본의 `version`과 무관하다. 이 영역을 가진 백엔드가 없어 **모드와 무관하게**(`demo` · `mixed` · `gateway`) 같은 글을 보여 준다. 글에 나오는 배송비 · 무료 배송 기준 · 결제 시한 · 유예 · 모의 결제의 카드 끝자리 · 장바구니 한도는 `CommerceRules`의 값으로 적는다. 글은 가게가 실제로 하는 것(F001 §2)과 맞아야 하고, 판매 규칙이 바뀌면 함께 고친다. 실제로 있는 것처럼 보이는 전화번호 · 주소 · 링크는 적지 않는다 (`SupportSeedTest`). 기록은 [M4-14](../docs/plan/M4/14-support-pages.md)이다.
 - **관리자 호출은 `ADMIN`만 받는다.** 아니면 403이다. 관리자의 상품 · 배송 목록은 생성 내림차순이고 `status` · `size` · `cursor`를 받는다.
 - **상품 이미지 올리기(ADR-0013)**: `uploadProductImage`는 형식(JPEG · PNG · WebP, 앞 바이트로 판정)과 크기(2MiB까지)를 보고 `/images/uploads/<UUID>.<확장자>`를 돌려준다. 그림은 `localStorage`의 `commerce-demo-upload:<주소>`에 두고, `web`의 `Backend.imageSrc`가 object URL로 바꿔 보여 준다. 규칙과 가정은 [M4-10](../docs/plan/M4/10-product-image-upload.md)이다.
@@ -93,6 +102,9 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | 중요 공지 | `pinned` | 목록의 맨 위에 고정하는 공지 |
 | 자주 묻는 질문 | `faq` | 질문 하나와 답. 번호(`faqId`) · 분류 · 질문 · 답의 문단. 시드에 적힌 순서가 많이 묻는 순서다 |
 | 질문 분류 | `FaqCategory` | 주문 · 결제(`ORDER_PAYMENT`) · 배송(`SHIPPING`) · 취소 · 반품(`CANCEL_RETURN`) · 회원(`MEMBER`) · 제품 · 보증(`PRODUCT_WARRANTY`) |
+| 순위의 종류 | `RankingKind` | 순위 화면이 보여 주는 순위. 인기상품(`POPULAR`) · 실시간랭킹(`REALTIME`). 뜻은 F002 §3 그대로다 |
+| 현황 | `AdminSection.OVERVIEW` | 관리자의 첫 화면. 이미 있는 목록 조회에서 센 건수(`Tally`)를 모은다. `Tally`는 찾은 것 · 본 개수 · 다 세지 못했는지를 갖는다 |
+| 이용약관 · 개인정보 안내 | `PolicyText` | 포트폴리오를 쓰는 안내. 법적 효력이 있는 약관이 아니다 |
 | 고객센터 | `Route.Support` | 자주 묻는 질문 · 공지 · 문의 안내를 모은 화면. 문의를 받는 창구가 아니다 |
 
 ## 구조
@@ -105,20 +117,21 @@ F001 · F002의 용어집에 없고 콘솔에만 있는 말이다. 백엔드로 
 | `platform/` | 브라우저 어댑터: `BrowserStorage` · `BrowserClock` · `FetchTransport` · `ImageFiles`, 시각 포맷, `StateFlow` → Compose 상태 | 없음 |
 | `app/` | `core` · `demo`의 공통 상태를 Compose 상태로 옮겨 화면에 내주는 얇은 껍데기: `Backend` · `Session` · `Theme` · `Router` · `ScrollRestore` · `CategoryMenu` · `CartBadge`. 화면은 `Backend.api`(`CommerceApi`) · `Backend.display`(`DisplayApi`) · `Backend.support`(`SupportApi`)만 부른다 | `platform` |
 | `ui/` | 도메인을 모르는 부품. 디자인 시스템을 감싼 것이다: `Button` · `Card` · `PageHeader` · `StateBlock` · `Spinner` · `LoadView`(`ListLoadView` · `rememberLoad` · `rememberRetry`) · `SubmitState` · `Icon` · `AppLink` · `AmountRow` · `Field` · `FormField` · `FilterChips` · `DsGrid`(고른 행 `currentKey` · 정렬 끄기 `sortable` · 열 숨기기 `hiddenKeys`) · `DsObject` · `DsElements`(`confirm` · `toast`와 토스트의 동작 `ToastAction`) · `GridHtml`(`escapeHtml` · 표 안의 버튼 · 배지 · 표 안 버튼에 초점 주기 `focusGridActionSoon`) · `CursorListState`(커서로 잇는 목록의 상태: 불러오기 · 더 보기 · 바뀐 행 반영 · 처리 중인 행. 키 함수만 받는다) · `MoreButton` · `Narrow`(`rememberNarrow`, 768px 이하) · `Focus` · `Attempt` | `platform`, `app`의 `Router` |
-| `shell/` | 셸: `Shell`(건너뛰기 링크 · 머리말 · 본문 · 꼬리말의 뼈대와 열림 상태) · `TopBar`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 링크) | `platform`, `app`, `ui` |
-| `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `ShippingFeeMark` · `ProductCard` · `QuantityStepper` · `Breadcrumb`(`Crumb` · `categoryCrumbs`) · `OrderLineRow` · `ShipmentStatusBadge` · `DisplayUnconnected` | `platform`, `app`, `ui` |
+| `shell/` | 셸: `Shell`(건너뛰기 링크 · 머리말 · 본문 · 꼬리말의 뼈대와 열림 상태) · `TopBar`(상단 바) · `SearchBox` · `CategoryBar` · `ShellFoot`(꼬리말의 고객 지원 · 약관 링크) | `platform`, `app`, `ui` |
+| `feature/common/` | 두 영역 이상이 쓰는 도메인 부품: `Thumb` · `Price` · `ShippingFeeMark` · `ProductCard` · `QuantityStepper` · `Breadcrumb`(`Crumb` · `categoryCrumbs`) · `OrderLineRow` · `ShipmentStatusBadge` · `OrderStatusBadge` · `OrderCard` · `OrderWatch`(보이는 주문의 재고 확인 · 만료를 다시 읽고 남은 시간을 흐르게 한다) · `AreaHead`(영역의 제목 · 설명 · "더 보기") · `DisplayUnconnected` | `platform`, `app`, `ui` |
 | `feature/<영역>/` | 화면. 아래 표 | `platform`, `app`, `ui`, `feature/common` |
 
 | 영역 | 화면 (`<Name>Page`) | 조각 |
 |---|---|---|
-| `feature/display` | `MainPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `DisplayLink` · `Shortcuts` · `ExhibitionTabs` · `ExhibitionRow` · `RankList` · `ProductShelf` · `RankMark` · `SignInForRecommendations` · `PopularTicker`(셸의 분류 줄 오른쪽에 `Main.kt`가 꽂는다). 화면 밖의 상태는 `PopularRanking`(순위 띠가 부른 인기상품, 메인이 함께 읽는다) · `MainMemory`(고른 기획전 탭 · 배너) |
+| `feature/display` | `MainPage` · `RankingsPage` · `RecommendationsPage` · `ExhibitionsPage` · `ExhibitionPage` | `DisplayArea` · `StripNotice` · `BannerCarousel` · `BannerSlide` · `DisplayLink` · `Shortcuts` · `ExhibitionTabs` · `ExhibitionRow` · `RankList` · `ProductShelf` · `RankedShelf`(순위 번호를 단 상품 카드) · `RankMark` · `SignInForRecommendations` · `PopularTicker`(셸의 분류 줄 오른쪽에 `Main.kt`가 꽂는다). 화면 밖의 상태는 `PopularRanking`(순위 띠가 부른 인기상품, 메인이 함께 읽는다) · `MainMemory`(고른 기획전 탭 · 배너) |
 | `feature/catalog` | `ProductsPage` · `ProductPage` | `ProductListState`(목록과 "더 보기", 조건별로 남겨 두는 마지막 결과) · `SortSelect` · `SideMenu` · `CategoryChips` · `BuyBox` |
 | `feature/cart` | `CartPage` | `CartLineRow` · `CartSummary` |
 | `feature/checkout` | `CheckoutPage` | `CheckoutForm` · `AddressInput` · `CheckoutSummary` |
-| `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderCard` · `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` · `OrderStatusBadge` |
-| `feature/auth` | `LoginPage` | - |
-| `feature/support` | `SupportPage` · `NoticesPage` · `NoticePage` · `FaqPage` | `SupportCrumbs` · `SupportShortcuts` · `SupportContact` · `NoticeList` · `NoticeCategoryBadge` · `FaqList` · `FaqSearch` |
-| `feature/admin` | `AdminPage` | `AdminLayout`(오른쪽 패널의 제목 · 안내 · 폼) · `PanelHint` · `PanelLoad`(패널이 기대는 보조 데이터의 불러오기 · 실패 · 다시 시도). 섹션은 `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `category`만 표 대신 나무 목록(`CategoryTreeList` · `CategoryRow`, 행의 동작을 묶은 `CategoryActions`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
+| `feature/order` | `OrdersPage` · `OrderDetailPage` | `OrderDetailState` · `OrderSide` · `StatusNoteCard` · `LateApprovalCard` · `ShortagesCard` · `PaymentDeadline` · `PayBox` · `ShipmentCard` · `PaymentsCard` · `Steps` |
+| `feature/auth` | `LoginPage` · `SignupPage` | `CredentialForm`(두 화면이 같이 쓰는 폼) · `CredentialLinks` · `CredentialFields` · `CredentialState` · `SignedUpEmail` |
+| `feature/member` | `MePage` | `RecentOrders` |
+| `feature/support` | `SupportPage` · `NoticesPage` · `NoticePage` · `FaqPage` · `TermsPage` · `PrivacyPage` | `SupportCrumbs` · `SupportShortcuts` · `SupportContact` · `NoticeList` · `NoticeCategoryBadge` · `FaqList` · `FaqSearch` · `PolicyArticle`(약관 · 개인정보 안내의 본문) |
+| `feature/admin` | `AdminPage` | `AdminLayout`(오른쪽 패널의 제목 · 안내 · 폼) · `PanelHint` · `PanelLoad`(패널이 기대는 보조 데이터의 불러오기 · 실패 · 다시 시도). 섹션은 `overview`(현황. 표와 폼 없이 `OverviewCard`와 세는 함수 `OverviewLoads`) · `category` · `product` · `inventory` · `shipment` · `promotion` · `exhibition`이고 저마다 `Admin<Name>Section`과 표의 행 · 열(`<Name>Grid`) · 폼(`<Name>Form`)을 둔다. `category`만 표 대신 나무 목록(`CategoryTreeList` · `CategoryRow`, 행의 동작을 묶은 `CategoryActions`)을 둔다. `display`는 이벤트 · 기획전 두 섹션이 같이 쓰는 표의 열(`DisplayStatusGrid`) · 확인 창(`ConfirmDisplayAction`) · 입력 칸(`Display<Name>Field`)이다 |
 
 정적 자원은 `web/src/jsMain/resources`에 있다.
 

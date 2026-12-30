@@ -10,6 +10,18 @@ import com.gijun.commerce.client.contract.ProductSort
 import com.gijun.commerce.client.contract.ProductStatus
 import com.gijun.commerce.client.contract.ReservationRejectReason
 import com.gijun.commerce.client.contract.ShipmentStatus
+import com.gijun.commerce.client.contract.UserRole
+
+data class User(
+    val userId: String,
+    val email: String,
+    val role: UserRole,
+)
+
+data class AccessToken(
+    val accessToken: String,
+    val expiresAtMillis: Long,
+)
 
 data class Category(
     val categoryId: String,

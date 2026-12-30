@@ -6,8 +6,11 @@ import com.gijun.commerce.client.contract.DisplayStatus
 import com.gijun.commerce.client.contract.PromotionPlacement
 import com.gijun.commerce.client.core.api.ApiException
 import com.gijun.commerce.client.core.api.UnconnectedDisplayApi
+import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
 import com.gijun.commerce.client.core.nav.AdminDisplayParams
 import com.gijun.commerce.client.core.nav.AdminSection
+import com.gijun.commerce.client.core.nav.RankingKind
+import com.gijun.commerce.client.core.nav.RankingParams
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.rule.BucketSale
 import com.gijun.commerce.client.core.rule.BucketSlot
@@ -21,7 +24,7 @@ import com.gijun.commerce.client.core.rule.Recommendation
 import com.gijun.commerce.client.core.rule.SalesRanking
 import com.gijun.commerce.client.core.rule.SalesWindow
 import com.gijun.commerce.client.core.state.Load
-import com.gijun.commerce.client.core.gateway.GatewayCommerceApi
+import com.gijun.commerce.client.core.text.DisplayText
 import com.gijun.commerce.client.core.text.GatewayText
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -181,6 +184,19 @@ class DisplayTest : FunSpec() {
             (failed.cause as ApiException).code shouldBe GatewayCommerceApi.NOT_CONNECTED
             (Load.of { UnconnectedDisplayApi.realtimeRanking() } as Load.Failed).message shouldBe GatewayText.NOT_CONNECTED
             (Load.of { UnconnectedDisplayApi.adminExhibitions() } as Load.Failed).message shouldBe GatewayText.NOT_CONNECTED
+        }
+
+        test("순위 주소는 고른 순위를 담고 인기상품이 기본이다") {
+            RankingParams().toUrl() shouldBe Route.RANKINGS_URL
+            RankingParams(RankingKind.REALTIME).toUrl() shouldBe "/rankings?kind=REALTIME"
+            RankingParams.parse("?kind=REALTIME") shouldBe RankingParams(RankingKind.REALTIME)
+            RankingParams.parse("?kind=nothing") shouldBe RankingParams(RankingKind.POPULAR)
+            RankingParams.parse("") shouldBe RankingParams(RankingKind.POPULAR)
+        }
+
+        test("순위의 끝에는 50위까지인지 다 본 것인지 적는다") {
+            DisplayText.rankingEnd(DisplayRules.RANKING_SIZE_MAX).contains("50위까지") shouldBe true
+            DisplayText.rankingEnd(12).contains("12개") shouldBe true
         }
     }
 

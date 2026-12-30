@@ -171,6 +171,9 @@ class GatewayTest :
 
             val errors =
                 listOf(
+                    shouldThrow<ApiException> { api.signup("buyer@example.com", "12345678") },
+                    shouldThrow<ApiException> { api.login("buyer@example.com", "12345678") },
+                    shouldThrow<ApiException> { api.me() },
                     shouldThrow<ApiException> { api.cart() },
                     shouldThrow<ApiException> { api.setCartLine("P0001", 1) },
                     shouldThrow<ApiException> { api.orders() },

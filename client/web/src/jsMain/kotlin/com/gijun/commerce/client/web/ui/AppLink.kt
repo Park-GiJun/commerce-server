@@ -10,6 +10,7 @@ fun AppLink(
     vararg classNames: String,
     current: Boolean = false,
     id: String? = null,
+    replace: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     A(href = url, attrs = {
@@ -19,7 +20,7 @@ fun AppLink(
         onClick { event ->
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.button.toInt() != 0) return@onClick
             event.preventDefault()
-            Router.go(url)
+            if (replace) Router.replace(url) else Router.go(url)
         }
     }) { content() }
 }

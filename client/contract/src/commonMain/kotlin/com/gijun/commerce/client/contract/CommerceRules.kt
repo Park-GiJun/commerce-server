@@ -30,7 +30,11 @@ object CommerceRules {
     const val RECIPIENT_PHONE_MIN_LENGTH = 9
     const val RECIPIENT_PHONE_MAX_LENGTH = 13
     const val ADDRESS_MAX_LENGTH = 200
+    const val EMAIL_MAX_LENGTH = 254
+    const val PASSWORD_MIN_LENGTH = 8
+    const val PASSWORD_MAX_BYTES = 72
 
+    private const val EMAIL_SEPARATOR = '@'
     private val PRODUCT_ID = Regex("^P[0-9]{4,9}$")
     private val CATEGORY_ID = Regex("^C[0-9]{4,9}$")
     private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -59,6 +63,18 @@ object CommerceRules {
     fun isProductDescription(trimmed: String): Boolean = trimmed.length <= PRODUCT_DESCRIPTION_MAX_LENGTH
 
     fun isTrackingNo(value: String): Boolean = TRACKING_NO.matches(value)
+
+    fun isEmail(value: String): Boolean {
+        val at = value.indexOf(EMAIL_SEPARATOR)
+        return value.length <= EMAIL_MAX_LENGTH &&
+            value.none { it.isWhitespace() } &&
+            at > 0 &&
+            at < value.length - 1 &&
+            at == value.lastIndexOf(EMAIL_SEPARATOR)
+    }
+
+    fun isPassword(value: String): Boolean =
+        value.length >= PASSWORD_MIN_LENGTH && value.encodeToByteArray().size <= PASSWORD_MAX_BYTES
 
     fun isPageSize(size: Int): Boolean = size in PAGE_SIZE_MIN..PAGE_SIZE_MAX
 

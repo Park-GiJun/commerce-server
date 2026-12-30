@@ -19,7 +19,13 @@ object Session {
 
     val isAdmin: Boolean get() = role == UserRole.ADMIN
 
-    fun signIn(email: String) = store.signIn(email, DemoAccounts.roleOf(email))
+    suspend fun signIn(
+        email: String,
+        password: String,
+    ) {
+        if (Backend.DEMO_MODE) Backend.api.login(email, password)
+        store.signIn(email, DemoAccounts.roleOf(email))
+    }
 
     fun signOut() = store.signOut()
 }

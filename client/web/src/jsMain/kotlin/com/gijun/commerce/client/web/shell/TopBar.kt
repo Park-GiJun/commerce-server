@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.MenuItem
 import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.AuthText
+import com.gijun.commerce.client.core.text.MeText
 import com.gijun.commerce.client.core.text.NavText
 import com.gijun.commerce.client.core.text.ShellText
 import com.gijun.commerce.client.core.text.ShopText
@@ -55,6 +56,12 @@ fun TopBar(
                     if (item == MenuItem.CART) CartCount()
                 }
             }
+            if (Session.isSignedIn) {
+                AppLink(Route.ME_URL, TOP_NAV_ITEM, "shell-nav-me", current = route == Route.Me) {
+                    Icon("user")
+                    Span { Text(MeText.TITLE) }
+                }
+            }
             A(href = DESIGN_URL, attrs = {
                 classes(TOP_NAV_ITEM)
                 attr("title", ShellText.DESIGN_TITLE)
@@ -65,7 +72,7 @@ fun TopBar(
         }
         search()
         Div({ classes("shell-tools") }) {
-            Account()
+            Account(route)
             AppLink(
                 Route.CART_URL,
                 "ds-button",
@@ -102,20 +109,17 @@ private fun CartCount() {
 }
 
 @Composable
-private fun Account() {
+private fun Account(route: Route) {
     val email = Session.email
     if (email == null) {
         Button(AuthText.LOGIN, ButtonVariant.Secondary, icon = "log-in", small = true) { Router.goLogin() }
         return
     }
-    Span({
-        classes("shell-user")
-        attr("title", email)
-    }) { Text(email) }
-    Button(ShellText.LOGOUT, ButtonVariant.Secondary, icon = "log-out", small = true) {
-        Session.signOut()
-        Router.go(Route.MAIN_URL)
+    AppLink(Route.ME_URL, "shell-user", current = route == Route.Me) {
+        Span({ classes("sr-only") }) { Text(MeText.TITLE + " ") }
+        Text(email)
     }
+    Button(ShellText.LOGOUT, ButtonVariant.Secondary, icon = "log-out", small = true) { Router.signOut() }
 }
 
 private val MenuItem.iconName: String

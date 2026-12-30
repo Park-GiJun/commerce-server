@@ -22,9 +22,11 @@ fun ProductCard(
     headingLevel: Int,
     category: String? = null,
     id: String? = null,
+    mark: (@Composable () -> Unit)? = null,
 ) {
     AppLink(Route.productUrl(productId), "product-card", id = id) {
         Thumb(imageUrl, "product-card-image")
+        if (mark != null) Div({ classes("product-card-mark") }) { mark() }
         Div({ classes("product-card-body") }) {
             if (!category.isNullOrEmpty()) P({ classes("product-card-category") }) { Text(category) }
             CardName(name, headingLevel)

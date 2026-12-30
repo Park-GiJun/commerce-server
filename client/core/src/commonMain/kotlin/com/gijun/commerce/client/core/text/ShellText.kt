@@ -19,7 +19,7 @@ object ShellText {
     const val LARGE_CATEGORIES = "대분류"
     const val LOGIN_REQUIRED_TITLE = "로그인이 필요합니다"
     const val LOGIN_REQUIRED_HEADLINE = "로그인한 뒤에 볼 수 있습니다"
-    const val LOGIN_REQUIRED_BODY = "장바구니와 주문 내역은 내 것만 보입니다."
+    const val LOGIN_REQUIRED_BODY = "회원마다 다르게 보이는 화면입니다. 로그인하면 이 화면으로 돌아옵니다."
     const val NOT_FOUND_TITLE = "없는 화면"
     const val NOT_FOUND_HEADLINE = "이 주소에는 화면이 없습니다"
     const val NOT_FOUND_BODY = "주소를 다시 확인하거나 첫 화면에서 시작해 주세요."

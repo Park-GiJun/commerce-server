@@ -18,6 +18,7 @@ import com.gijun.commerce.client.web.feature.checkout.CheckoutPage
 import com.gijun.commerce.client.web.feature.display.ExhibitionPage
 import com.gijun.commerce.client.web.feature.display.MainPage
 import com.gijun.commerce.client.web.feature.display.PopularTicker
+import com.gijun.commerce.client.web.feature.member.MePage
 import com.gijun.commerce.client.web.feature.order.OrderDetailPage
 import com.gijun.commerce.client.web.feature.order.OrdersPage
 import com.gijun.commerce.client.web.feature.support.FaqPage
@@ -72,6 +73,7 @@ private fun Page(route: Route) {
         is Route.Order -> OrderDetailPage(route.orderId)
         Route.Login -> LoginPage()
         Route.Signup -> SignupPage()
+        Route.Me -> MePage()
         Route.Notices -> NoticesPage()
         is Route.Notice -> NoticePage(route.noticeId)
         Route.Faq -> FaqPage()

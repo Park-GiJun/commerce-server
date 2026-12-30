@@ -48,6 +48,11 @@ object Router {
         replace(LoginReturn.next(search))
     }
 
+    fun signOut() {
+        Session.signOut()
+        go(Route.MAIN_URL)
+    }
+
     fun switchToLogin() {
         replace(LoginReturn.loginUrlKeeping(search))
     }

@@ -9,6 +9,7 @@ import com.gijun.commerce.client.core.state.Load
 import com.gijun.commerce.client.core.text.CheckoutText
 import com.gijun.commerce.client.core.text.OrderText
 import com.gijun.commerce.client.web.feature.common.OrderLineRow
+import com.gijun.commerce.client.web.feature.common.OrderStatusBadge
 import com.gijun.commerce.client.web.platform.formatDateTime
 import com.gijun.commerce.client.web.ui.AppLink
 import com.gijun.commerce.client.web.ui.Button

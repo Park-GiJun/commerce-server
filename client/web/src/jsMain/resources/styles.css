@@ -87,6 +87,7 @@ a { color: inherit; text-decoration: none; }
 }
 .shell-nav-item:hover { color: var(--cm-accent); }
 .shell-nav-item[aria-current="page"] { color: var(--ds-color-text-primary); border-bottom-color: var(--cm-accent); }
+.shell-nav-me { display: none; }
 .shell-tools { display: flex; align-items: center; gap: var(--ds-space-8); }
 .shell-search { display: flex; align-items: center; gap: var(--ds-space-4); flex: 0 1 calc(var(--ds-space-64) * 5.5); min-width: calc(var(--ds-space-64) * 2.5); margin-left: auto; }
 .shell-search-input { flex: 1; min-width: 0; }
@@ -99,6 +100,7 @@ a { color: inherit; text-decoration: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.shell-user:hover, .shell-user[aria-current="page"] { color: var(--ds-color-text-primary); text-decoration: underline; }
 .shell-menu-button { display: none; }
 
 .shell-main { flex: 1; width: 100%; min-width: 0; font-size: var(--ds-density-font-size); line-height: var(--ds-density-line-height); }
@@ -829,6 +831,13 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
 .order-card-amount { grid-area: amount; white-space: nowrap; }
 .order-card-foot { display: flex; justify-content: flex-end; gap: var(--ds-space-8); }
 
+.me-layout { display: grid; grid-template-columns: calc(var(--ds-space-64) * 4.5) minmax(0, 1fr); gap: var(--ds-space-24); align-items: start; }
+.me-layout .field-row { grid-template-columns: var(--ds-space-64) minmax(0, 1fr); }
+.me-main { display: flex; flex-direction: column; gap: var(--ds-space-24); min-width: 0; }
+
+@media (max-width: 1024px) {
+  .me-layout { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 768px) {
   .order-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "note" "side" "main"; grid-template-rows: none; }
   .order-side { position: static; }
@@ -967,6 +976,7 @@ ds-grid.is-clickable .ds-grid-body .ds-grid-row { cursor: pointer; }
   letter-spacing: var(--ds-font-letter-spacing-tight);
 }
 .display-area-sub { color: var(--ds-color-text-secondary); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); }
+.display-area-more { align-self: center; margin-left: auto; }
 .display-area-state {
   display: flex;
   flex-wrap: wrap;
@@ -1391,6 +1401,7 @@ a.banner-slide:hover .banner-go { text-decoration: underline; }
 @media (max-width: 1024px) {
   .shell-user { display: none; }
   .shell-menu-button, .shell-cart-quick { display: inline-flex; }
+  .shell-nav-me { display: flex; }
   .shell-nav {
     position: absolute;
     top: 100%;

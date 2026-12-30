@@ -17,6 +17,7 @@ class RouteTest :
             Route.parse("/orders?status=PAID") shouldBe Route.Orders
             Route.parse("/login#top") shouldBe Route.Login
             Route.parse("/signup?next=%2Fcart") shouldBe Route.Signup
+            Route.parse("/me/") shouldBe Route.Me
             Route.parse("/admin") shouldBe Route.Admin(AdminSection.CATEGORIES)
             Route.parse("/products/P0001") shouldBe Route.Product("P0001")
             Route.parse(Route.productUrl("P0001")) shouldBe Route.Product("P0001")
@@ -30,6 +31,7 @@ class RouteTest :
         test("회원 화면은 로그인이 필요하다") {
             Route.Cart.requiresLogin shouldBe true
             Route.Orders.requiresLogin shouldBe true
+            Route.Me.requiresLogin shouldBe true
             Route.Admin(AdminSection.PRODUCTS).requiresLogin shouldBe true
             Route.Products.requiresLogin shouldBe false
             Route.Product("P0001").requiresLogin shouldBe false
@@ -55,6 +57,7 @@ class RouteTest :
             NavText.title(Route.Order("O0001")) shouldBe "주문 상세"
             NavText.title(Route.Login) shouldBe "로그인"
             NavText.title(Route.Signup) shouldBe "회원 가입"
+            NavText.title(Route.Me) shouldBe "내 정보"
             NavText.title(Route.Notices) shouldBe "공지사항"
             NavText.title(Route.Notice("N0001")) shouldBe "공지사항"
             NavText.title(Route.Faq) shouldBe "자주 묻는 질문"

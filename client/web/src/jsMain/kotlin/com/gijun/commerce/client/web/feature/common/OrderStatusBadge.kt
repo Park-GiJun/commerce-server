@@ -1,4 +1,4 @@
-package com.gijun.commerce.client.web.feature.order
+package com.gijun.commerce.client.web.feature.common
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.model.Order

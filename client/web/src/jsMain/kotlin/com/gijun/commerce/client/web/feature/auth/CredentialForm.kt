@@ -41,6 +41,17 @@ internal fun CredentialForm(
             Button(submitLabel, ButtonVariant.Primary, block = true, submit = true, busy = state.form.busy)
             P({ classes("login-note") }) { Text(note) }
         }
-        P({ classes("login-switch") }) { foot() }
+        foot()
+    }
+}
+
+@Composable
+internal fun CredentialLinks(
+    label: String,
+    links: @Composable () -> Unit,
+) {
+    P({ classes("login-switch") }) {
+        Text(label)
+        links()
     }
 }

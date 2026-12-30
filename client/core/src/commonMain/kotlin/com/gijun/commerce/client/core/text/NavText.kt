@@ -28,6 +28,8 @@ object NavText {
             Route.Notices, is Route.Notice -> SupportText.NOTICES
             Route.Faq -> SupportText.FAQ
             Route.Support -> SupportText.SUPPORT
+            Route.Terms -> PolicyText.TERMS
+            Route.Privacy -> PolicyText.PRIVACY
             is Route.Admin -> adminTitle(route.section)
             is Route.NotFound -> ShellText.NOT_FOUND_TITLE
         }

@@ -54,6 +54,10 @@ sealed interface Route {
 
     data object Support : Route
 
+    data object Terms : Route
+
+    data object Privacy : Route
+
     data class Admin(
         val section: AdminSection,
     ) : Route
@@ -83,6 +87,8 @@ sealed interface Route {
         const val NOTICES_URL = "/notices"
         const val FAQ_URL = "/faq"
         const val SUPPORT_URL = "/support"
+        const val TERMS_URL = "/terms"
+        const val PRIVACY_URL = "/privacy"
         private const val PRODUCT_PREFIX = "/products/"
         private const val CATEGORY_PREFIX = "/categories/"
         private const val ORDER_PREFIX = "/orders/"
@@ -106,6 +112,8 @@ sealed interface Route {
                 clean == NOTICES_URL -> Notices
                 clean == FAQ_URL -> Faq
                 clean == SUPPORT_URL -> Support
+                clean == TERMS_URL -> Terms
+                clean == PRIVACY_URL -> Privacy
                 AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.OVERVIEW)
                 clean.startsWith(PRODUCT_PREFIX) && CommerceRules.isProductId(clean.removePrefix(PRODUCT_PREFIX)) ->
                     Product(clean.removePrefix(PRODUCT_PREFIX))

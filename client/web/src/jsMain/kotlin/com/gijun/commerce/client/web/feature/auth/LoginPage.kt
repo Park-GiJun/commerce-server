@@ -28,7 +28,8 @@ fun LoginPage() {
             Router.leaveLogin()
         },
     ) {
-        Text(AuthText.SIGNUP_ASK)
-        AppLink(LoginReturn.signupUrlKeeping(Router.search), replace = true) { Text(AuthText.SIGNUP) }
+        CredentialLinks(AuthText.SIGNUP_ASK) {
+            AppLink(LoginReturn.signupUrlKeeping(Router.search), replace = true) { Text(AuthText.SIGNUP) }
+        }
     }
 }

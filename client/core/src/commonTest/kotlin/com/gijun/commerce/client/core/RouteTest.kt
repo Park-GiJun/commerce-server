@@ -21,6 +21,8 @@ class RouteTest :
             Route.parse("/login#top") shouldBe Route.Login
             Route.parse("/signup?next=%2Fcart") shouldBe Route.Signup
             Route.parse("/me/") shouldBe Route.Me
+            Route.parse("/terms") shouldBe Route.Terms
+            Route.parse("/privacy") shouldBe Route.Privacy
             Route.parse("/admin") shouldBe Route.Admin(AdminSection.OVERVIEW)
             Route.parse("/admin/categories") shouldBe Route.Admin(AdminSection.CATEGORIES)
             Route.parse("/products/P0001") shouldBe Route.Product("P0001")
@@ -45,6 +47,8 @@ class RouteTest :
             Route.Product("P0001").requiresLogin shouldBe false
             Route.Login.requiresLogin shouldBe false
             Route.Signup.requiresLogin shouldBe false
+            Route.Terms.requiresLogin shouldBe false
+            Route.Privacy.requiresLogin shouldBe false
         }
 
         test("상품 상세에서는 상품 메뉴가 켜져 있다") {
@@ -73,6 +77,8 @@ class RouteTest :
             NavText.title(Route.Notice("N0001")) shouldBe "공지사항"
             NavText.title(Route.Faq) shouldBe "자주 묻는 질문"
             NavText.title(Route.Support) shouldBe "고객센터"
+            NavText.title(Route.Terms) shouldBe "이용약관"
+            NavText.title(Route.Privacy) shouldBe "개인정보 안내"
             NavText.title(Route.NotFound("/nowhere")) shouldBe "없는 화면"
             AdminSection.entries.map { NavText.title(Route.Admin(it)) } shouldBe
                 listOf("관리자 · 현황", "관리자 · 분류", "관리자 · 상품", "관리자 · 재고", "관리자 · 배송", "관리자 · 이벤트", "관리자 · 기획전")

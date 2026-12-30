@@ -1354,6 +1354,11 @@ a.banner-slide:hover .banner-go { text-decoration: underline; }
 .notice-body { gap: var(--ds-space-16); padding: var(--ds-space-24); font-size: var(--ds-font-size-body-lg); line-height: var(--ds-font-line-height-prose); }
 .notice-body p { max-width: var(--ds-prose-max-width); overflow-wrap: anywhere; }
 .notice-foot { display: flex; }
+.policy-body { gap: var(--ds-space-32); }
+.policy-section { display: flex; flex-direction: column; gap: var(--ds-space-8); }
+.policy-stored { display: flex; flex-direction: column; max-width: var(--ds-prose-max-width); }
+.policy-stored > li { padding: var(--ds-space-8) 0; border-top: var(--ds-border-width) solid var(--ds-color-border-subtle); }
+.policy-stored code { color: var(--ds-color-text-secondary); font-family: var(--ds-font-family-mono); font-size: var(--ds-font-size-label); line-height: var(--ds-font-line-height-label); overflow-wrap: anywhere; }
 
 .faq-search { display: flex; gap: var(--ds-space-8); width: 100%; max-width: var(--cm-form-width); }
 .faq-search .ds-input { flex: 1; min-width: 0; }

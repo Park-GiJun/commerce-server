@@ -27,7 +27,9 @@ import com.gijun.commerce.client.web.feature.order.OrdersPage
 import com.gijun.commerce.client.web.feature.support.FaqPage
 import com.gijun.commerce.client.web.feature.support.NoticePage
 import com.gijun.commerce.client.web.feature.support.NoticesPage
+import com.gijun.commerce.client.web.feature.support.PrivacyPage
 import com.gijun.commerce.client.web.feature.support.SupportPage
+import com.gijun.commerce.client.web.feature.support.TermsPage
 import com.gijun.commerce.client.web.shell.Shell
 import com.gijun.commerce.client.web.ui.Button
 import com.gijun.commerce.client.web.ui.ButtonVariant
@@ -84,6 +86,8 @@ private fun Page(route: Route) {
         is Route.Notice -> NoticePage(route.noticeId)
         Route.Faq -> FaqPage()
         Route.Support -> SupportPage()
+        Route.Terms -> TermsPage()
+        Route.Privacy -> PrivacyPage()
         is Route.Admin -> AdminPage(route.section)
         is Route.NotFound -> {
             PageHeader(ShellText.NOT_FOUND_TITLE, route.path)

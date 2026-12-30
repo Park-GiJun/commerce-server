@@ -2,7 +2,9 @@ package com.gijun.commerce.client.web.feature.auth
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.nav.LoginReturn
+import com.gijun.commerce.client.core.nav.Route
 import com.gijun.commerce.client.core.text.AuthText
+import com.gijun.commerce.client.core.text.PolicyText
 import com.gijun.commerce.client.web.app.Backend
 import com.gijun.commerce.client.web.app.Router
 import com.gijun.commerce.client.web.ui.AppLink
@@ -28,7 +30,12 @@ fun SignupPage() {
             Router.switchToLogin()
         },
     ) {
-        Text(AuthText.LOGIN_ASK)
-        AppLink(LoginReturn.loginUrlKeeping(Router.search), replace = true) { Text(AuthText.LOGIN) }
+        CredentialLinks(PolicyText.SIGNUP_BEFORE) {
+            AppLink(Route.TERMS_URL) { Text(PolicyText.TERMS) }
+            AppLink(Route.PRIVACY_URL) { Text(PolicyText.PRIVACY) }
+        }
+        CredentialLinks(AuthText.LOGIN_ASK) {
+            AppLink(LoginReturn.loginUrlKeeping(Router.search), replace = true) { Text(AuthText.LOGIN) }
+        }
     }
 }

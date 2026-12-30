@@ -12,6 +12,8 @@ sealed interface Route {
 
     data object Rankings : Route
 
+    data object Exhibitions : Route
+
     data class Exhibition(
         val exhibitionId: String,
     ) : Route
@@ -67,6 +69,7 @@ sealed interface Route {
         const val MAIN_URL = "/"
         const val PRODUCTS_URL = "/products"
         const val RANKINGS_URL = "/rankings"
+        const val EXHIBITIONS_URL = "/exhibitions"
         const val CART_URL = "/cart"
         const val CHECKOUT_URL = "/checkout"
         const val ORDERS_URL = "/orders"
@@ -89,6 +92,7 @@ sealed interface Route {
                 clean == MAIN_URL -> Main
                 clean == PRODUCTS_URL -> Products
                 clean == RANKINGS_URL -> Rankings
+                clean == EXHIBITIONS_URL -> Exhibitions
                 clean == CART_URL -> Cart
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders

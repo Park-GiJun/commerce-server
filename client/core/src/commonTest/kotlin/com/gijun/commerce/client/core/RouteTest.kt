@@ -14,6 +14,7 @@ class RouteTest :
             Route.parse("") shouldBe Route.Main
             Route.parse("/products/") shouldBe Route.Products
             Route.parse("/rankings?kind=REALTIME") shouldBe Route.Rankings
+            Route.parse("/exhibitions/") shouldBe Route.Exhibitions
             Route.parse("/cart/") shouldBe Route.Cart
             Route.parse("/orders?status=PAID") shouldBe Route.Orders
             Route.parse("/login#top") shouldBe Route.Login
@@ -27,6 +28,7 @@ class RouteTest :
         test("모르는 경로와 잘못된 상품 번호는 NotFound 다") {
             Route.parse("/nowhere") shouldBe Route.NotFound("/nowhere")
             Route.parse("/products/abc") shouldBe Route.NotFound("/products/abc")
+            Route.parse("/exhibitions/abc") shouldBe Route.NotFound("/exhibitions/abc")
         }
 
         test("회원 화면은 로그인이 필요하다") {
@@ -51,6 +53,7 @@ class RouteTest :
             NavText.title(Route.Products) shouldBe "상품"
             NavText.title(Route.Category("C0001")) shouldBe "상품"
             NavText.title(Route.Rankings) shouldBe "상품 순위"
+            NavText.title(Route.Exhibitions) shouldBe "이벤트 · 기획전"
             NavText.title(Route.Exhibition("E0001")) shouldBe "기획전"
             NavText.title(Route.Product("P0001")) shouldBe "P0001"
             NavText.title(Route.Cart) shouldBe "장바구니"

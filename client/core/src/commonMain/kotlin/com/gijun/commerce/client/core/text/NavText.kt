@@ -14,6 +14,7 @@ object NavText {
             Route.Main -> DisplayText.MAIN
             Route.Products, is Route.Category -> ShopText.PRODUCT
             Route.Rankings -> DisplayText.RANKINGS
+            Route.Exhibitions -> DisplayText.PROMOTIONS_AND_EXHIBITIONS
             is Route.Exhibition -> DisplayText.EXHIBITION
             is Route.Product -> route.productId
             Route.Cart -> CartText.TITLE

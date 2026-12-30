@@ -71,6 +71,7 @@ private fun DemoMainPage() {
         slot = DisplaySlot.Exhibition,
         isEmpty = { it.isEmpty() },
         onRetry = exhibitionRetry::again,
+        moreUrl = Route.EXHIBITIONS_URL,
     ) { loaded -> ExhibitionTabs(loaded) }
     DisplayArea(
         title = DisplayText.REALTIME,

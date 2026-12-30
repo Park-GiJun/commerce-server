@@ -2,7 +2,6 @@ package com.gijun.commerce.client.web.feature.support
 
 import androidx.compose.runtime.Composable
 import com.gijun.commerce.client.core.text.PolicySection
-import com.gijun.commerce.client.core.text.PolicyText
 import com.gijun.commerce.client.core.text.StoredItem
 import com.gijun.commerce.client.web.ui.PageHeader
 import org.jetbrains.compose.web.dom.Article
@@ -15,13 +14,7 @@ import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 
 @Composable
-fun TermsPage() = PolicyPage(PolicyText.TERMS, PolicyText.TERMS_LEAD, PolicyText.TERMS_SECTIONS)
-
-@Composable
-fun PrivacyPage() = PolicyPage(PolicyText.PRIVACY, PolicyText.PRIVACY_LEAD, PolicyText.PRIVACY_SECTIONS)
-
-@Composable
-private fun PolicyPage(
+internal fun PolicyArticle(
     title: String,
     lead: String,
     sections: List<PolicySection>,

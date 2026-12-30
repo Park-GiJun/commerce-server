@@ -44,14 +44,3 @@ internal fun CredentialForm(
         foot()
     }
 }
-
-@Composable
-internal fun CredentialLinks(
-    label: String,
-    links: @Composable () -> Unit,
-) {
-    P({ classes("login-switch") }) {
-        Text(label)
-        links()
-    }
-}

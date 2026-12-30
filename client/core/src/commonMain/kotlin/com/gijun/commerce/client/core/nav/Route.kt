@@ -106,8 +106,7 @@ sealed interface Route {
                 clean == NOTICES_URL -> Notices
                 clean == FAQ_URL -> Faq
                 clean == SUPPORT_URL -> Support
-                clean == ADMIN_URL -> Admin(AdminSection.DEFAULT)
-                AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.DEFAULT)
+                AdminSection.ofUrl(clean) != null -> Admin(AdminSection.ofUrl(clean) ?: AdminSection.OVERVIEW)
                 clean.startsWith(PRODUCT_PREFIX) && CommerceRules.isProductId(clean.removePrefix(PRODUCT_PREFIX)) ->
                     Product(clean.removePrefix(PRODUCT_PREFIX))
                 clean.startsWith(CATEGORY_PREFIX) && CommerceRules.isCategoryId(clean.removePrefix(CATEGORY_PREFIX)) ->
@@ -157,6 +156,7 @@ enum class MenuItem(
 enum class AdminSection(
     val url: String,
 ) {
+    OVERVIEW(Route.ADMIN_URL),
     CATEGORIES(Route.ADMIN_URL + "/categories"),
     PRODUCTS(Route.ADMIN_URL + "/products"),
     INVENTORY(Route.ADMIN_URL + "/inventory"),
@@ -166,8 +166,6 @@ enum class AdminSection(
     ;
 
     companion object {
-        val DEFAULT = CATEGORIES
-
         fun ofUrl(url: String): AdminSection? = entries.firstOrNull { it.url == url }
     }
 }

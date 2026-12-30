@@ -44,6 +44,7 @@ object NavText {
 
     fun label(section: AdminSection): String =
         when (section) {
+            AdminSection.OVERVIEW -> OverviewText.TITLE
             AdminSection.CATEGORIES -> ShopText.CATEGORY
             AdminSection.PRODUCTS -> ShopText.PRODUCT
             AdminSection.INVENTORY -> INVENTORY

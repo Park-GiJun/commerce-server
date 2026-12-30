@@ -21,7 +21,8 @@ class RouteTest :
             Route.parse("/login#top") shouldBe Route.Login
             Route.parse("/signup?next=%2Fcart") shouldBe Route.Signup
             Route.parse("/me/") shouldBe Route.Me
-            Route.parse("/admin") shouldBe Route.Admin(AdminSection.CATEGORIES)
+            Route.parse("/admin") shouldBe Route.Admin(AdminSection.OVERVIEW)
+            Route.parse("/admin/categories") shouldBe Route.Admin(AdminSection.CATEGORIES)
             Route.parse("/products/P0001") shouldBe Route.Product("P0001")
             Route.parse(Route.productUrl("P0001")) shouldBe Route.Product("P0001")
         }
@@ -74,7 +75,7 @@ class RouteTest :
             NavText.title(Route.Support) shouldBe "고객센터"
             NavText.title(Route.NotFound("/nowhere")) shouldBe "없는 화면"
             AdminSection.entries.map { NavText.title(Route.Admin(it)) } shouldBe
-                listOf("관리자 · 분류", "관리자 · 상품", "관리자 · 재고", "관리자 · 배송", "관리자 · 이벤트", "관리자 · 기획전")
+                listOf("관리자 · 현황", "관리자 · 분류", "관리자 · 상품", "관리자 · 재고", "관리자 · 배송", "관리자 · 이벤트", "관리자 · 기획전")
             MenuItem.entries.map { NavText.label(it) } shouldBe listOf("상품", "장바구니", "주문 내역", "관리자")
         }
     })

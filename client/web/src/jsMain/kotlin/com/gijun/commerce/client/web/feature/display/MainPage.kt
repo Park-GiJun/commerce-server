@@ -93,6 +93,7 @@ private fun DemoMainPage() {
             slot = DisplaySlot.Shelf,
             isEmpty = { it == null || it.items.isEmpty() },
             onRetry = recommendationRetry::again,
+            moreUrl = Route.RECOMMENDATIONS_URL,
             sub = (recommendations as? Load.Ready<Recommendations?>)?.value?.let { DisplayText.basis(it.basis) },
         ) { loaded -> if (loaded != null) ProductShelf(loaded.items, CARD_HEADING) }
     }

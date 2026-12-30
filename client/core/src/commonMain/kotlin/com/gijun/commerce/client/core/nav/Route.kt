@@ -14,6 +14,8 @@ sealed interface Route {
 
     data object Exhibitions : Route
 
+    data object Recommendations : Route
+
     data class Exhibition(
         val exhibitionId: String,
     ) : Route
@@ -61,7 +63,7 @@ sealed interface Route {
     ) : Route
 
     val requiresLogin: Boolean
-        get() = this == Cart || this == Checkout || this == Orders || this is Order || this == Me || this is Admin
+        get() = this == Cart || this == Checkout || this == Orders || this is Order || this == Me || this == Recommendations || this is Admin
 
     val requiresAdmin: Boolean get() = this is Admin
 
@@ -70,6 +72,7 @@ sealed interface Route {
         const val PRODUCTS_URL = "/products"
         const val RANKINGS_URL = "/rankings"
         const val EXHIBITIONS_URL = "/exhibitions"
+        const val RECOMMENDATIONS_URL = "/recommendations"
         const val CART_URL = "/cart"
         const val CHECKOUT_URL = "/checkout"
         const val ORDERS_URL = "/orders"
@@ -93,6 +96,7 @@ sealed interface Route {
                 clean == PRODUCTS_URL -> Products
                 clean == RANKINGS_URL -> Rankings
                 clean == EXHIBITIONS_URL -> Exhibitions
+                clean == RECOMMENDATIONS_URL -> Recommendations
                 clean == CART_URL -> Cart
                 clean == CHECKOUT_URL -> Checkout
                 clean == ORDERS_URL -> Orders

@@ -15,6 +15,7 @@ class RouteTest :
             Route.parse("/products/") shouldBe Route.Products
             Route.parse("/rankings?kind=REALTIME") shouldBe Route.Rankings
             Route.parse("/exhibitions/") shouldBe Route.Exhibitions
+            Route.parse("/recommendations") shouldBe Route.Recommendations
             Route.parse("/cart/") shouldBe Route.Cart
             Route.parse("/orders?status=PAID") shouldBe Route.Orders
             Route.parse("/login#top") shouldBe Route.Login
@@ -35,6 +36,9 @@ class RouteTest :
             Route.Cart.requiresLogin shouldBe true
             Route.Orders.requiresLogin shouldBe true
             Route.Me.requiresLogin shouldBe true
+            Route.Recommendations.requiresLogin shouldBe true
+            Route.Rankings.requiresLogin shouldBe false
+            Route.Exhibitions.requiresLogin shouldBe false
             Route.Admin(AdminSection.PRODUCTS).requiresLogin shouldBe true
             Route.Products.requiresLogin shouldBe false
             Route.Product("P0001").requiresLogin shouldBe false
@@ -53,6 +57,7 @@ class RouteTest :
             NavText.title(Route.Products) shouldBe "상품"
             NavText.title(Route.Category("C0001")) shouldBe "상품"
             NavText.title(Route.Rankings) shouldBe "상품 순위"
+            NavText.title(Route.Recommendations) shouldBe "맞춤상품"
             NavText.title(Route.Exhibitions) shouldBe "이벤트 · 기획전"
             NavText.title(Route.Exhibition("E0001")) shouldBe "기획전"
             NavText.title(Route.Product("P0001")) shouldBe "P0001"

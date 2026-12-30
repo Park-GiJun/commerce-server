@@ -33,6 +33,8 @@ object DisplayText {
     const val RANKING_KIND = "순위 고르기"
     const val RANKING_LOADING = "순위를 불러오는 중"
     const val RECOMMENDATIONS = "맞춤상품"
+    const val RECOMMENDATIONS_EMPTY_TITLE = "골라 드릴 상품이 아직 없습니다"
+    const val RECOMMENDATIONS_EMPTY_BODY = "최근 7일 동안 결제된 상품이 생기면 여기에 모입니다."
     const val RECOMMENDATIONS_SIGN_IN = "로그인하면 내가 산 분류의 인기상품을 골라 보여 드립니다"
     const val LOADING_PROMOTIONS = "이벤트를 불러오는 중"
     const val LOADING_EXHIBITIONS = "기획전을 불러오는 중"

@@ -1,6 +1,6 @@
 # M4. 콘솔: 더미 백엔드로 화면을 먼저 만들고 gateway에 붙인다
 
-> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이고, 15~22(화면 다듬기 · 문구 · 마무리)는 끝났다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
+> 상태: 진행 중. 00~05 · 08 · 09 · 13 · 14는 끝났고, 06 · 07 · 10 · 12에 남은 단계가 있고, 11은 시작 전이고, 15~22(화면 다듬기 · 문구 · 마무리)는 끝났고, 24(빠져 있던 화면)는 진행 중이다 · 작성: 2026-12-07 · 근거: [F001 §2 · §6](../design/F001-core-commerce-loop.md) · [ADR-0011](../adr/0011-console-client-kmp-compose-html.md) · [ADR-0006](../adr/0006-api-version-by-header.md) · [ADR-0015](../adr/0015-shared-api-contract-source.md) · [F002](../design/F002-display-main.md). 선행: M0. 단계 06은 M1의 해당 API가 선행이다
 
 ## 목표
 
@@ -48,6 +48,7 @@
 | 21 | [M4/21-admin-wiring-and-text.md](M4/21-admin-wiring-and-text.md) | 공통 부품 연결과 화면 문구 옮기기 3: 관리자 화면 | 15 · 18 |
 | 22 | [M4/22-console-polish-wrapup.md](M4/22-console-polish-wrapup.md) | 화면 다듬기의 마무리: 겹친 낱말 합치기, `core`의 `text` 밖 한글 옮기기, 주문 버튼 · 표 안 버튼, 장바구니 빼기의 되돌리기, 완료 기준 확인(768px 이하 · 키보드 한 바퀴 · dark · 느린 응답과 실패) | 19 · 20 · 21 |
 | 23 | [M4/23-design-diagrams.md](M4/23-design-diagrams.md) | 설계 그림 모음: 설계 문서를 그린 그림 22장과 목록(`/design/`), 원본 · 다시 만드는 스크립트(`docs/diagrams/`), 상단 바의 「설계」 링크, 콘솔 nginx 의 `/design/` | 07 |
+| 24 | [M4/24-missing-screens.md](M4/24-missing-screens.md) | 빠져 있던 화면: 가입과 로그인의 비밀번호 칸, 내 정보, 순위 전체, 이벤트 · 기획전 모아 보기, 맞춤상품 전체, 관리자 현황(`/admin`), 이용약관 · 개인정보 안내. 더미까지이고 gateway에 잇는 것은 06 | 05 · 08 · 14 · 22 |
 
 단계 파일은 그 단계를 시작할 때 만든다. 진행 상황은 단계 파일에만 적는다.
 
